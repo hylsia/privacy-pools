@@ -1,3 +1,7 @@
+import { isMainnetChainId } from "../../shared/privacy/mainnetTargets";
+import { requireDedicatedASPSigner } from "./aspSignerPolicy";
+import { readASPWorkerMonitor, effectivePublisherServices } from "./aspWorkerMonitor";
+import { workerIsHealthy } from "../../shared/privacy/aspAutomation";
 /**
  * Association-set publisher (ASP), screening policy v1, and the per-pool runtime the relayer and the pools explorer
  * share with it.
@@ -49,6 +53,8 @@ import {
   type Address,
   type Hex,
 } from "viem";
+import { V2_ERC20_PROTOCOL } from "../../shared/privacy/protocols";
+import { PRIVACY_POOL_V2_ERC20_ABI } from "../../shared/privacy/v2/abi";
 import { PRIVACY_POOL_ABI } from "../../shared/privacy/abi";
 import type {
   ASPScreening,
@@ -90,11 +96,11 @@ import type { ASPRootUpdatedEvent, PoolEvent } from "../../shared/privacy/types"
 import { blockTimestamps, forgetBlockTimes, headTimestamp, resetBlockTimes } from "./blockTimes";
 import { getPublicClient, makeWalletClient } from "./chain";
 import { chainConfig, privacyConfig, type PrivacyChainConfig } from "./config";
-import { isV2Protocol, V2_ETH_PROTOCOL } from "../../shared/privacy/protocols";
+import { isV2Protocol, isFinalV2Protocol } from "../../shared/privacy/protocols";
 import { PRIVACY_POOL_V2_ABI } from "../../shared/privacy/v2/abi";
 import { describeError, isInsufficientFunds } from "./errors";
 import { EXCLUSIONS_SETTLE_SECONDS, readExclusions, resetExclusionsCache, type ExclusionsState } from "./exclusions";
-import { forgetFunding, publisherServices, readFunding, resetFundingCache } from "./funding";
+import { forgetFunding, readFunding, resetFundingCache } from "./funding";
 
 export { describeError };
 
@@ -268,20 +274,23 @@ export function isContractLevelError(err: unknown): boolean {
 
 async function checkContract({ cfg, pool, scope }: UsablePool, key: string): Promise<void> {
   const client = getPublicClient(cfg.chainId);
-  const [rpcChainId, code, onChainScope] = await Promise.all([
+  // All checks are public reads. Batch them together so a cold mainnet preflight does not spend several
+  // sequential RPC round trips before the capacity/pool read can begin.
+  const contractRead = <T>(work: Promise<T>) => work.catch((err: unknown) => {
+    if (isContractLevelError(err)) return null;
+    throw err;
+  });
+  const [rpcChainId, code, onChainScope, observedProtocol, observedAsset] = await Promise.all([
     client.getChainId(),
     client.getCode({ address: pool }),
-    client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "SCOPE" }).catch((err: unknown) => {
-      if (isContractLevelError(err)) return null; // no contract there, or not this one
-      throw err; // the RPC itself failed: rpc_error, not remembered
-    }),
+    contractRead(client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "SCOPE" })),
+    isV2Protocol(cfg.protocol)
+      ? contractRead(client.readContract({ address: pool, abi: PRIVACY_POOL_V2_ABI, functionName: "PROTOCOL_VERSION" }))
+      : cfg.protocol,
+    cfg.protocol === V2_ERC20_PROTOCOL
+      ? contractRead(client.readContract({ address: pool, abi: PRIVACY_POOL_V2_ERC20_ABI, functionName: "ASSET" }))
+      : null,
   ]);
-  const observedProtocol = isV2Protocol(cfg.protocol)
-    ? await client.readContract({ address: pool, abi: PRIVACY_POOL_V2_ABI, functionName: "PROTOCOL_VERSION" }).catch((err: unknown) => {
-        if (isContractLevelError(err)) return null;
-        throw err;
-      })
-    : cfg.protocol;
   let failure: { reason: "wrong_chain" | "contract_check_failed"; detail: string } | null = null;
   if (rpcChainId !== cfg.chainId) failure = { reason: "wrong_chain", detail: `its RPC node answers chain id ${rpcChainId}` };
   else if (!code || code === "0x") failure = { reason: "contract_check_failed", detail: "there is no contract at the pool address" };
@@ -289,6 +298,8 @@ async function checkContract({ cfg, pool, scope }: UsablePool, key: string): Pro
     failure = { reason: "contract_check_failed", detail: "SCOPE() is not this pool's scope on this chain" };
   } else if (cfg.recordScope !== null && onChainScope !== cfg.recordScope) {
     failure = { reason: "contract_check_failed", detail: "SCOPE() does not match the deployment record" };
+  } else if (cfg.protocol === V2_ERC20_PROTOCOL && observedAsset?.toLowerCase() !== cfg.asset?.toLowerCase()) {
+    failure = { reason: "contract_check_failed", detail: "ASSET() does not match the selected issuer token" };
   } else if (observedProtocol !== cfg.protocol) {
     failure = { reason: "contract_check_failed", detail: "the contract does not match the selected protocol" };
   }
@@ -804,7 +815,7 @@ export function screeningOf(s: ScreenedSet): ASPScreening {
   const invalid = s.exclusions.status === "invalid";
   return {
     walletPublishable: s.policyError === null && !s.settling,
-    publicationMode: config.chainId === 1 && config.protocol === V2_ETH_PROTOCOL && config.aspPostmanPrivateKey === null ? "wallet" : "server",
+    publicationMode: isMainnetChainId(config.chainId) && isFinalV2Protocol(config.protocol) && config.aspPostmanPrivateKey === null ? "wallet" : "server",
     policyVersion: ASP_POLICY_VERSION,
     delaySeconds: s.delaySeconds,
     confirmations: s.confirmations,
@@ -867,7 +878,9 @@ async function buildStatus(cfg: PrivacyChainConfig, pool: Address, fresh: boolea
     client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "aspPostman" }),
     readFunding(cfg.chainId),
   ]);
-  const { aspPublishBlock } = publisherServices(cfg, postman, funding);
+  const { aspPublishBlock } = await effectivePublisherServices(cfg, postman, funding);
+  const automation = await readASPWorkerMonitor(cfg, postman);
+  const automatic = automation?.state === "verified" && workerIsHealthy(automation.worker);
   const block: PublisherBlock | null = s.policyError ? "policy_error" : aspPublishBlock;
   return {
     chainId: cfg.chainId,
@@ -880,7 +893,8 @@ async function buildStatus(cfg: PrivacyChainConfig, pool: Address, fresh: boolea
     canPublish: block === null,
     publishBlock: block,
     head: s.head.block.toString(),
-    screening: screeningOf(s),
+    screening: { ...screeningOf(s), publisher: postman, ...(automation ? { automation } : {}),
+      ...(automatic ? { publicationMode: "server" as const, autoPublish: { running: true, seconds: automation.worker.intervalSeconds } } : {}) },
   };
 }
 
@@ -1022,6 +1036,7 @@ async function decideAndSend(cfg: PrivacyChainConfig, pool: Address): Promise<Se
   const wallet = makeWalletClient(cfg.aspPostmanPrivateKey, cfg.chainId);
   const postman = await client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "aspPostman" });
   if (postman.toLowerCase() !== wallet.account!.address.toLowerCase()) return result("not_postman", root);
+  await requireDedicatedASPSigner(cfg, client, wallet.account!.address);
 
   // 4. A post of this root answers for it: the contract accepts a duplicate root, which would use up a slot of its
   //    root history, so a root is not posted twice. Mined: published (unless it is the one-off repair of its record, or

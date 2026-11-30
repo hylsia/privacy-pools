@@ -3,8 +3,8 @@
  * always written beside it (NetworkLabel does both).
  *
  * - Robinhood Chain Testnet: the official feather (RobinhoodFeather), unmodified, at 20px or more.
- * - The local development chains: a neutral monogram in the app's own colours, their letter ("A", "B"). Never
- *   another chain's logo: the ETH glyph already means the asset (PoolMark, the deposit form).
+ * - Ethereum: the existing Ethereum symbol asset.
+ * - Local development chains: a neutral monogram in the app's own colours, their letter ("A", "B").
  *
  * Keep marks out of animated or disabled containers (sheets, dialogs, menus that zoom or fade, disabled buttons): the
  * feather must never be faded, filtered or transformed (RobinhoodChain.tsx). Menus use NetworkMenu, whose content
@@ -105,6 +105,9 @@ export function NetworkMark({
         <RobinhoodFeather size={s} decorative />
       </span>
     );
+  }
+  if (network.mark === "ethereum") {
+    return <img src="/crypto-icons/eth.svg" alt="" width={s} height={s} draggable={false} className={cn("block shrink-0 select-none", className)} />;
   }
   return (
     <span

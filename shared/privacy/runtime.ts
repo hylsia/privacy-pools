@@ -1,7 +1,7 @@
 /** Protocol-specific browser behavior. Version selection is explicit and fixed for one build. */
 import { PROTOCOL_VERSION } from "./constants";
 import { PRIVACY_POOL_ABI } from "./abi";
-import { PRIVACY_POOL_V2_ABI } from "./v2/abi";
+import { PRIVACY_POOL_V2_ABI, PRIVACY_POOL_V2_ERC20_ABI } from "./v2/abi";
 import { discoverNotes, type DiscoveryResult } from "./indexer";
 import {
   computePrecommitment,
@@ -25,6 +25,7 @@ import {
 } from "./vault";
 import {
   protocolDefinition,
+  V2_ERC20_PROTOCOL,
   isV2Protocol,
   type PrivacyProtocol,
 } from "./protocols";
@@ -35,7 +36,7 @@ export function protocolRuntime(protocol: PrivacyProtocol) {
   const v2 = isV2Protocol(protocol);
   return Object.freeze({
     protocol,
-    abi: v2 ? PRIVACY_POOL_V2_ABI : PRIVACY_POOL_ABI,
+    abi: protocol === V2_ERC20_PROTOCOL ? PRIVACY_POOL_V2_ERC20_ABI : v2 ? PRIVACY_POOL_V2_ABI : PRIVACY_POOL_ABI,
     generateSeed,
     deriveMasterKeys: (seed: Uint8Array) =>
       isV2Protocol(protocol)

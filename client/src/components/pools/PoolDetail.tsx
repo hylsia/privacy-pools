@@ -1,3 +1,4 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 import { useMemo } from "react";
 import { Link } from "wouter";
 import { ArrowDownToLine, ArrowUpFromLine, DoorOpen, ExternalLink } from "@/components/icons";
@@ -11,7 +12,7 @@ import { networkById, type PoolId } from "@shared/privacy/networks";
 import { age, ago, ethAmount, minFeeText, plural, short, signedEth } from "./format";
 import Sparkline from "./Sparkline";
 import { MetricList, MetricRow } from "./MetricList";
-import { poolHref, PUBLISHER_WAIT_NOTE, publisherNote, publisherUp, relayerDownNote, relayerUp, TERMS, vaultHref, type PoolRow } from "./types";
+import { poolHref, poolInMaintenance, PUBLISHER_WAIT_NOTE, publisherNote, publisherUp, relayerDownNote, relayerUp, TERMS, vaultHref, type PoolRow } from "./types";
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return <MetricRow label={label} value={value} sub={hint} />;
@@ -76,7 +77,7 @@ export default function PoolDetail({ pool, onOpenChange }: { pool: PoolRow | nul
               <div className="flex items-center gap-3">
                 <PoolMark size="sm" />
                 <div className="min-w-0">
-                  <SheetTitle className="text-base">ETH Privacy Pool</SheetTitle>
+                  <SheetTitle className="text-base">{ASSET_SYMBOL} Privacy Pool</SheetTitle>
                   <SheetDescription className="text-xs">
                     {network?.name ?? "Unknown network"} · chain {pool.chainId} · age {age(pool.deployedAt, now)}
                   </SheetDescription>
@@ -167,9 +168,9 @@ export default function PoolDetail({ pool, onOpenChange }: { pool: PoolRow | nul
               {ours && (
                 <div className="flex gap-2">
                   {/* a closed pool gets a real disabled button: `disabled` on Button asChild would land on the link and do nothing */}
-                  {pool.dead ? (
+                  {pool.dead || poolInMaintenance(pool) ? (
                     <Button disabled className={`flex-1 rounded-full ${FILLED}`}>
-                      <ArrowDownToLine className="mr-1.5 h-4 w-4" aria-hidden /> Deposits closed
+                      <ArrowDownToLine className="mr-1.5 h-4 w-4" aria-hidden /> {pool.dead ? "Deposits closed" : "Maintenance"}
                     </Button>
                   ) : (
                     <Button asChild className="flex-1 rounded-full">

@@ -1,3 +1,4 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from "recharts";
@@ -322,10 +323,10 @@ function ActivityCalendar({ events, network }: { events: MyEvent[]; network: Net
       </div>
       <p className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <ArrowDownToLine className="h-3 w-3 text-[color:var(--flow-in)]" aria-hidden /> deposited (ETH)
+          <ArrowDownToLine className="h-3 w-3 text-[color:var(--flow-in)]" aria-hidden /> deposited ({ASSET_SYMBOL})
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <ArrowUpFromLine className="h-3 w-3 text-[color:var(--flow-out)]" aria-hidden /> withdrawn or ragequit (ETH)
+          <ArrowUpFromLine className="h-3 w-3 text-[color:var(--flow-out)]" aria-hidden /> withdrawn or ragequit ({ASSET_SYMBOL})
         </span>
       </p>
     </div>
@@ -463,7 +464,7 @@ export default function Portfolio() {
 
   return (
     <PoolsShell>
-      <div className="mx-auto w-full max-w-7xl space-y-5">
+      <div className="w-full min-w-0 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="flex items-center gap-2.5 font-display text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">

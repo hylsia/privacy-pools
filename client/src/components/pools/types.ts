@@ -1,4 +1,6 @@
-import { MULTI_NETWORK } from "@/privacy/config";
+import { MULTI_NETWORK, PRIVACY_NETWORKS } from "@/privacy/config";
+import { applicationDepositPolicy } from "@shared/privacy/applicationPolicy";
+import type { ApplicationDepositPolicy } from "@shared/privacy/applicationPolicy";
 import type { PoolDetailAnswer, PoolsAnswer, PoolSummaryEntry, PublisherBlock } from "@shared/privacy/api";
 import { networkById } from "@shared/privacy/networks";
 
@@ -9,6 +11,14 @@ export type PoolRow = PoolSummaryEntry;
 export type PoolActivityRow = PoolRow["recent"][number];
 export type PoolDetailResponse = PoolDetailAnswer;
 export type PoolHealth = PoolDetailResponse["health"];
+
+/** A stale or older API can never reopen a deposit route forbidden by the built-in registry policy. */
+export function poolInMaintenance(p: { chainId?: number; pool?: string; appDeposits?: ApplicationDepositPolicy }): boolean {
+  if (p.appDeposits?.allowed === false) return true;
+  const ref = PRIVACY_NETWORKS.find(entry => entry.pool && entry.network.chainId === p.chainId &&
+    entry.pool.pool.toLowerCase() === p.pool?.toLowerCase())?.pool;
+  return !!ref && !applicationDepositPolicy(ref).allowed;
+}
 
 /**
  * The relayer can send a withdrawal now: the pool has one, and the server does not report it unavailable (its own
@@ -31,23 +41,23 @@ export function publisherUp(p: { aspCanPublish?: boolean }): boolean {
 export function publisherNote(p: { aspCanPublish?: boolean; aspPublishBlock?: PublisherBlock | null }): string {
   if (publisherUp(p)) return "publishes the association-set root";
   return p.aspPublishBlock === "publisher_unfunded"
-    ? "temporarily unable to post roots (too little testnet ETH for gas)"
+    ? "temporarily unable to post roots (too little ETH for gas)"
     : p.aspPublishBlock === "policy_error"
       ? "publishing paused until the operator fixes a problem with its screening list"
       : "this app's server cannot post roots for it right now";
 }
 
 /**
- * The relayer's note while it cannot send a withdrawal. Paying your own gas is offered as the way round only while the
- * publisher can post roots: otherwise a deposit no root covers waits whatever the route.
+ * A missing relayer does not prevent self-paid submission for an already included, spendable note.
+ * New deposits without valid root inclusion still wait for the ASP regardless of who pays gas.
  */
-export function relayerDownNote(p: { aspCanPublish?: boolean }): string {
-  return publisherUp(p) ? "temporarily unavailable; paying your own gas still works" : "temporarily unavailable";
+export function relayerDownNote(_p: { aspCanPublish?: boolean }): string {
+  return "unavailable; self-paid withdrawal needs ETH, a spendable note and valid root inclusion";
 }
 
 /** The pool's newest deposits wait for the publisher before a private withdrawal: said next to every pointer at a deposit. */
 export const PUBLISHER_WAIT_NOTE =
-  "Right now the association-set publisher cannot post roots, so a new deposit waits for it before a private withdrawal; ragequit works at any time.";
+  "New root publication needs attention or operator approval. New deposits must pass screening and be included in a published root before private withdrawal. Already included notes may still be withdrawn. Public exit requires an unspent note, proof, the original depositor wallet and gas.";
 
 // ─── links ────────────────────────────────────────────────────────────────────
 
@@ -83,11 +93,11 @@ export const TERMS = {
   },
   balance: {
     label: "Pool balance",
-    hint: "ETH currently held by the pool contract. Amounts are public; who owns each note is not.",
+    hint: "Selected asset currently held by the pool contract. Amounts are public; who owns each note is not.",
   },
   activity: {
     label: "Activity",
-    hint: "Deposits, withdrawals and ragequits in the selected interval: transactions first, ETH moved second. Steady activity gives withdrawals more cover.",
+    hint: "Deposits, withdrawals and ragequits in the selected interval: transactions first, amount moved second. Steady activity gives withdrawals more cover.",
   },
   net: {
     label: "Net deposits",
@@ -121,7 +131,7 @@ export const COLUMNS: { key: ColumnKey; label: string; hint: string }[] = [
   {
     key: "status",
     label: "Status",
-    hint: "Open: takes deposits and private withdrawals (the publisher posts the first association-set root once a deposit has passed screening). Awaiting association set: the publisher cannot post a root right now, so private withdrawals of deposits no root covers wait; ragequit works. Publisher unavailable, under the status: the same wait for deposits made after the last root. Deposits closed: no new deposits; withdrawals and ragequit still work.",
+    hint: "Open: accepts app deposits, subject to beta limits and readiness checks. Maintenance: new app deposits are disabled; existing notes and exits remain accessible under their normal conditions. New deposits still need screening and inclusion in a published root before private withdrawal. Awaiting association set: the publisher cannot post a root right now, so private withdrawals of deposits no root covers wait. Deposits closed: the contract no longer accepts deposits; withdrawals and ragequit follow their normal conditions.",
   },
 ];
 

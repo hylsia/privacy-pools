@@ -1,0 +1,19 @@
+Compiling 26 files with Solc 0.8.28
+Solc 0.8.28 finished in 1.47s
+Compiler run successful!
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/v2/PrivacyPoolV2.sol:228:32
+    │
+228 │         if (w.deadline != 0 && block.timestamp > w.deadline) revert Expired();
+    │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+
+warning[block-timestamp]: usage of `block.timestamp` in a comparison may be manipulated by validators
+    ╭▸ src/v2/PrivacyPoolV2ERC20.sol:243:32
+    │
+243 │         if (w.deadline != 0 && block.timestamp > w.deadline) revert Expired();
+    │                                ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    │
+    ╰ help: https://book.getfoundry.sh/reference/forge/forge-lint#block-timestamp
+

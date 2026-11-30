@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-23T17:34:10.031Z",
+  "workspace": "ceremonies/independent-ceremony-2026-11-24",
+  "archive": "ceremonies/independent-ceremony-2026-11-24.tar.gz",
+  "archiveSha256": "e6a9a0dffcd9b065a89faae6def298f6387f8aaf321d1f6aeb109959c77fbfb2",
+  "archiveBytes": 93170702,
+  "manifestSha256": "62ea456039bc6e7ac8a45c3449307d7f90d2dee9d0bd6d27082749426602b6dd",
+  "fileCount": 99,
+  "sourceReviewRequired": true,
+  "independentParticipantsEstablished": false,
+  "independentAudit": false,
+  "productionReady": false,
+  "broadcastAllowed": false,
+  "mainnetTransactionsSent": 0
+}

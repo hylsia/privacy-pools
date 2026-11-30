@@ -1,0 +1,42 @@
+Generation: built-in image_gen tool; opaque background.
+
+Use case: infographic-diagram.
+Asset type: a polished English-language comparison infographic for Hylsia's audience, high-resolution portrait 4:5 poster, suitable for sharing and a website editorial section.
+Primary request: compare Hylsia with Tornado Cash Classic fairly, based on documented designs and public security evidence. This is an educational comparison, not a claim of superiority or legal compliance.
+Style: premium dark fintech editorial design, aligned with Hylsia's website. Near-black charcoal #101115 background, matte rounded cards, fine restrained lavender borders, elegant off-white typography, soft lavender #B9A4FF for Hylsia and mint green #76E0B6 for Tornado Cash Classic. Subtle concentric privacy rings, minimal soft lighting. Clean modern Swiss typography, unusually careful grid alignment, generous left/right margins, abundant negative space. No busy circuitry, no excessive gradients. Main body text large and legible, not tiny.
+Composition: title and short subtitle at top; two equal-width comparison cards with aligned headings and equal visual weight. Hylsia on left, Tornado Cash Classic on right. At the top of Hylsia's card, a small adorable sleeping white fox with a fluffy curled tail, lavender ribbon and a tiny gold star detail, eyes gently closed. It is a fox, not a human or cat. The mascot occupies no more than 12% of the poster and never obscures text. At the top of the Tornado card, a similarly sized refined mint-green abstract whirlwind emblem. Give neither side trophies, ratings, red crosses, or winner badges.
+Below the card headers, each column has "CORE DESIGN" and "SECURITY EVIDENCE". Add subtle illustrative line icons: private pool, receipt, audit document, and setup participants, without checkmarks that imply certification. Bottom: a shared-visibility statement and concise takeaway.
+
+Render this exact English text, preserving meaning and spelling:
+Top title: "Hylsia vs Tornado Cash Classic"
+Subtitle: "Privacy design and public security evidence"
+
+Left heading: "HYLSIA"
+Left small tag: "Experimental beta"
+Left CORE DESIGN bullets:
+"ASP-screened association sets"
+"Flexible USDC + partial withdrawals"
+"Recipient-signed Funds Origin receipts"
+Left SECURITY EVIDENCE bullets:
+"Documented single-operator setup"
+"No independent audit for this beta"
+
+Right heading: "TORNADO CASH CLASSIC"
+Right small tag: "Established protocol"
+Right CORE DESIGN bullets:
+"Fixed-denomination pools"
+"Zero-knowledge withdrawal proofs"
+"No ASP eligibility publisher"
+Right SECURITY EVIDENCE bullets:
+"Public ABDK audit reports"
+"Multiparty trusted setup"
+
+Shared bottom strip heading: "WHAT STAYS PUBLIC"
+Shared bottom strip text: "Transactions, amounts and timing remain public."
+Supporting small text: "Funds Origin does not export the selected deposit or note secrets."
+Takeaway, clear readable text: "Distinct features do not establish greater security."
+Footer: "Screening is not legal clearance. Audits are not guarantees."
+Small source line: "Sources: tornado-core documentation and Hylsia release documentation."
+Date small but readable: "27 November 2026"
+
+Constraints: no claims of guaranteed anonymity, no claim Hylsia is audited, no claim screening makes funds clean or legally compliant, no false assertion that Tornado has no disclosure tools, no invented audit seals, do not include financial performance, price charts, rankings, numerical security scores, or legal-status judgments. Avoid crowded tables and small illegible text. All text in English. Opaque background.

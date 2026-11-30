@@ -7,7 +7,7 @@ export function loadRuntimeSecrets(
 ): void {
   for (const [name, path] of Object.entries(env)) {
     if (
-      !/^PRIVACY_(RELAYER|ASP_POSTMAN)_PRIVATE_KEY(?:_\d+)?_FILE$/.test(name) ||
+      !/^PRIVACY_(RELAYER|ASP_POSTMAN)_PRIVATE_KEY(?:_\d+)?(?:_(?:USDC|USDG))?_FILE$/.test(name) ||
       !path
     )
       continue;

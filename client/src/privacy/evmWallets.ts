@@ -63,7 +63,7 @@ function announcements(browser: WalletBrowser): Map<string, Provider> {
 }
 
 /** No fallback to a generic window.ethereum: another extension may own that slot. */
-function providerFor(id: WalletId): Provider | undefined {
+export function providerFor(id: WalletId): Provider | undefined {
   if (typeof window === "undefined") return undefined;
   const browser = window as WalletBrowser;
   const announced = announcements(browser).get(RDNS[id]);
@@ -104,15 +104,52 @@ function wallet(
         // Keep the exact provider object for this connector. A later change of the browser's
         // default wallet cannot redirect a switch, signature or transaction to another extension.
         let selected: Provider | undefined;
+        let authorizing = false;
+        const base = injected({
+          target: {
+            id,
+            name: stock.name,
+            provider: () => (selected ??= providerFor(id)),
+          },
+        })(config);
         return {
-          ...injected({
-            target: {
-              id,
-              name: stock.name,
-              provider: () => (selected ??= providerFor(id)),
-            },
-          })(config),
+          ...base,
           ...details,
+          connect: async function (
+            this: typeof base,
+            parameters: Parameters<typeof base.connect>[0]
+          ) {
+            authorizing = true;
+            try {
+              return await base.connect.call(this, parameters);
+            } finally {
+              authorizing = false;
+            }
+          } as typeof base.connect,
+          async isAuthorized() {
+            if (
+              (await config.storage?.getItem("recentConnectorId")) !== this.id
+            )
+              return false;
+            return base.isAuthorized.call(this);
+          },
+          async onConnect(info) {
+            if (
+              !authorizing &&
+              (await config.storage?.getItem("recentConnectorId")) !== this.id
+            )
+              return;
+            return base.onConnect.call(this, info);
+          },
+          async onAccountsChanged(accounts) {
+            if (
+              accounts.length &&
+              !authorizing &&
+              (await config.storage?.getItem("recentConnectorId")) !== this.id
+            )
+              return;
+            return base.onAccountsChanged.call(this, accounts);
+          },
         };
       }),
   };

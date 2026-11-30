@@ -1,0 +1,34 @@
+{
+  "operatorAuthorized": true,
+  "independentReview": false,
+  "trustModel": "single-operator",
+  "protocol": "hylsia-pp-v2-erc20",
+  "chainId": 1,
+  "assetId": "usdc",
+  "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+  "releaseId": "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+  "artifactManifestSha256": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+  "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "minDepositUnits": "0",
+  "authorizationBasis": {
+    "existingMainnetRequest": "[English translation] Yes, deploy the ETH Robinhood Chain pools now.",
+    "stablecoinRequest": "[English translation] Add and arrange the ETH and Robinhood logos neatly; perhaps also include USDG or USDC to make it more complete, then tidy the header.",
+    "clarification": "[English translation] The currently deployed pools accept only native ETH; stablecoins need separate contracts and deployments.",
+    "userAnswer": "[English translation] Implement real stablecoin pools.",
+    "scope": "Separate canonical-token pools on supported mainnets; no user token transfers or deposits. Owner/publisher and single-operator final keys remain those of the existing authorized mainnet releases."
+  },
+  "acceptance": {
+    "path": "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-acceptance.json",
+    "sha256": "5aa4889e975c831fbad2ea8ac8b8096d3ea214c044c2dd02fd9e4420dcff2cf7"
+  },
+  "translation": {
+    "language": "en",
+    "date": "2026-11-29",
+    "originalSha256": "ba29fb624afa9ad591f31466420a5024dcbc4443d9072a7640e9e145b87bd8e0",
+    "originalGitCommit": "ec5b040dafdd5b77e84ce579c909eea7e142f4b5",
+    "originalGitBlob": "4b9a504a1ba0a3c975e7775eb036f6d1a8494f3c",
+    "notice": "English translation authorized by the project owner on 29 November 2026. This is not the byte-identical evidence used at deployment and does not authorize another deployment. Historical deployment and signing-allowlist hashes remain unchanged and refer to the original Git version."
+  }
+}

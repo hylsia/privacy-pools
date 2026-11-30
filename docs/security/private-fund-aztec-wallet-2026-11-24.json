@@ -1,0 +1,167 @@
+{
+  "clientDate": "2026-11-24",
+  "scope": "Private Fund wallet isolation only; existing Hylsia services retained",
+  "privateFund": {
+    "walletProtocol": "Aztec",
+    "sdkVersion": "6.0.0",
+    "sdkDiscovery": "Explicit user action only",
+    "walletPermissions": [
+      {
+        "type": "accounts",
+        "canGet": true
+      }
+    ],
+    "networkVersionChecked": true,
+    "emojiConfirmationRequired": true,
+    "sessionStorage": "Page memory only; cleared on disconnect, network change and page exit",
+    "fundingTransfersEnabled": false,
+    "approvedTokenPortalConfigured": false,
+    "ethereumExitRelayerConfigured": false,
+    "transactionsSigned": 0,
+    "mainnetTransfersSubmitted": 0,
+    "realExtensionBrowserValidated": false,
+    "polymarketCreditValidated": false
+  },
+  "existingHylsia": {
+    "sourceHashChecks": [
+      {
+        "file": "client/src/privacy/PrivacyProvider.tsx",
+        "beforeSha256": "90728759960539c7774a96c04472c45e4ae178ff4106ea8c90e793ebde6b108d",
+        "afterSha256": "90728759960539c7774a96c04472c45e4ae178ff4106ea8c90e793ebde6b108d"
+      },
+      {
+        "file": "client/src/privacy/wagmi.ts",
+        "beforeSha256": "5db9358db51fa3f3f52d2e5a4282319424883af22997276d759acb41d983042b",
+        "afterSha256": "5db9358db51fa3f3f52d2e5a4282319424883af22997276d759acb41d983042b"
+      },
+      {
+        "file": "client/src/providers/OnchainProvider.tsx",
+        "beforeSha256": "c397dd263cdc5b5943c6f72eba38333369faba705d0993af6b094426732335f6",
+        "afterSha256": "c397dd263cdc5b5943c6f72eba38333369faba705d0993af6b094426732335f6"
+      },
+      {
+        "file": "client/src/components/privacy/DepositPanel.tsx",
+        "beforeSha256": "0d744c8b11bb14f99cfbcb1d428cf567220b719cf9a149c3d4fd85c04920e13c",
+        "afterSha256": "0d744c8b11bb14f99cfbcb1d428cf567220b719cf9a149c3d4fd85c04920e13c"
+      },
+      {
+        "file": "client/src/components/privacy/WithdrawPanel.tsx",
+        "beforeSha256": "af1999dc8304014c6dd2b0cd9d4fa1157593996052e7afed05815a618688bcab",
+        "afterSha256": "af1999dc8304014c6dd2b0cd9d4fa1157593996052e7afed05815a618688bcab"
+      },
+      {
+        "file": "client/src/components/pools/DashboardWallet.tsx",
+        "beforeSha256": "920328ca6416156aea20e735681b0d296ee0aa5efaad3d1d661c911d5f0aafe1",
+        "afterSha256": "920328ca6416156aea20e735681b0d296ee0aa5efaad3d1d661c911d5f0aafe1"
+      },
+      {
+        "file": "server/privacy/relayer.ts",
+        "beforeSha256": "a6b7cbd0af7bfa44fe5e19e24f57edb9cd1a7dbce4493c5252d4bf7f35223f42",
+        "afterSha256": "a6b7cbd0af7bfa44fe5e19e24f57edb9cd1a7dbce4493c5252d4bf7f35223f42"
+      },
+      {
+        "file": "server/privacy/asp.ts",
+        "beforeSha256": "5b84bb04b21967159f7fc023e077b766915b0385e843ca85529bdc9696ef445b",
+        "afterSha256": "5b84bb04b21967159f7fc023e077b766915b0385e843ca85529bdc9696ef445b"
+      }
+    ],
+    "behavior": "Existing provider remains shared across Hylsia pages. Private Fund does not mount it. Returning from Aztec opens the existing encrypted vault locked.",
+    "historicalFundingReceipts": "Preserved in encrypted vault activity; tracking links now remain in the vault."
+  },
+  "validation": {
+    "testFilesPassed": 56,
+    "testsPassed": 781,
+    "postLayoutTargetedTestsPassed": 12,
+    "applicationTypecheck": "passed",
+    "privacyScriptsTypecheck": "passed",
+    "productionBuild": "passed",
+    "frozenTrackedArtifactsUnchanged": 17,
+    "realSdkEncryptedTransport": "passed: real ECDH/AES-GCM and permission approval/denial over an in-process MessageChannel; no HTTP calls",
+    "existingHylsiaAnvilProofFlow": "passed: deposit, backup, ASP publication, real relayed withdrawal, public exit and recovery; not an Aztec transfer",
+    "browserVisualInspection": "Unavailable: tab-scoped browser access host offline",
+    "releaseIntegrity": "passed: 230 SHA-256 file checks"
+  },
+  "dependencyReview": {
+    "newDirectPackages": {
+      "@aztec-labs/wallet-sdk": "6.0.0",
+      "@aztec-labs/aztec.js": "6.0.0"
+    },
+    "installerVersionChanges": [
+      {
+        "name": "node_modules/axios",
+        "before": "1.13.6",
+        "after": "1.21.1"
+      },
+      {
+        "name": "node_modules/follow-redirects",
+        "before": "1.15.11",
+        "after": "1.16.3"
+      },
+      {
+        "name": "node_modules/form-data",
+        "before": "4.0.5",
+        "after": "4.0.6"
+      },
+      {
+        "name": "node_modules/hasown",
+        "before": "2.0.2",
+        "after": "2.0.4"
+      },
+      {
+        "name": "node_modules/proxy-from-env",
+        "before": "1.1.0",
+        "after": "2.1.0"
+      },
+      {
+        "name": "node_modules/viem",
+        "before": "2.47.6",
+        "after": "2.57.1"
+      },
+      {
+        "name": "node_modules/ws",
+        "before": "8.20.0",
+        "after": "8.21.0"
+      },
+      {
+        "name": "node_modules/zod",
+        "before": "4.3.6",
+        "after": "4.4.3"
+      }
+    ],
+    "npmAuditCounts": {
+      "info": 0,
+      "low": 1,
+      "moderate": 39,
+      "high": 54,
+      "critical": 3,
+      "total": 97
+    },
+    "criticalAdvisories": [
+      {
+        "name": "proxy-addr",
+        "presentInBaselineLock": true
+      },
+      {
+        "name": "tinypool",
+        "presentInBaselineLock": true
+      },
+      {
+        "name": "vitest",
+        "presentInBaselineLock": true
+      }
+    ],
+    "note": "Audit findings remain, including transitive SDK dependencies. No broad audit-fix upgrade was performed. These checks do not constitute a security audit or establish production funding readiness."
+  },
+  "release": {
+    "directory": "output/private-fund-release-v4",
+    "manifestSha256": "5e9d0cd5faf12d57b27ce0b2d71172b65703c290bec47af5919fce1d5ab64a51",
+    "fileCount": 230,
+    "deployed": false
+  },
+  "remaining": [
+    "Configure and verify the exact Aztec USDC token portal, token and bridge for the pinned rollup.",
+    "Implement scoped transfer permissions, fee payment, Ethereum exit-relayer settlement and durable recovery.",
+    "Validate the complete route on Testnet, then an authorized live transfer and Polymarket credit.",
+    "Verify with an actual compatible wallet extension and deploy through the existing Hylsia hosting project."
+  ]
+}

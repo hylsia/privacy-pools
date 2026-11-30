@@ -38,6 +38,9 @@ vi.mock("../../client/src/privacy/PrivacyProvider", () => ({
     busy: view.busy,
   }),
 }));
+vi.mock("../../client/src/privacy/useWalletSession", () => ({
+  useWalletSession: () => ({ ...view.account, connect: view.connect, disconnect: view.disconnect, switchNetwork: view.switchChainAsync }),
+}));
 import DashboardWallet from "../../client/src/components/pools/DashboardWallet";
 
 const target = { name: "Robinhood Chain Testnet", chainId: 46630 };

@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "destination": "https://sourcify.dev/server",
+  "independentAudit": false,
+  "trustModel": "single-operator",
+  "deployments": [
+    {
+      "chainId": 1,
+      "asset": "usdc",
+      "address": "0x02845158aef237047B741af64178494fe2757fFA",
+      "releaseId": "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+      "artifactManifestSha256": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+      "payload": "1-usdc.json",
+      "payloadSha256": "cfd4aafa186d4298c089aa44035ac93982e9462f085cbe5b361dd14fc7eb30d9",
+      "creationTransactionHash": "0x4785aabfe24ebd264445e26e36fa5327c9968e8b82144131429d2a1839ccd214",
+      "compilerVersion": "0.8.28+commit.7893614a",
+      "constructorArguments": "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480000000000000000000000005636835544d9d49f43dfda695a51dcb398dde6cf0000000000000000000000005636835544d9d49f43dfda695a51dcb398dde6cf0000000000000000000000003482c211042894457b48f1870fc83731cd085b130000000000000000000000000170a74750475bf45ded1b1873d63ca583ee42ea0000000000000000000000000000000000000000000000000000000000000000",
+      "sources": [
+        {
+          "path": "lib/poseidon-solidity/PoseidonT3.sol",
+          "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c"
+        },
+        {
+          "path": "lib/poseidon-solidity/PoseidonT4.sol",
+          "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f"
+        },
+        {
+          "path": "src/MerkleTreeWithHistory.sol",
+          "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb"
+        },
+        {
+          "path": "src/interfaces/IVerifiers.sol",
+          "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f"
+        },
+        {
+          "path": "src/v2/PrivacyPoolV2ERC20.sol",
+          "sha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37"
+        }
+      ],
+      "publicUrl": "https://repo.sourcify.dev/1/0x02845158aef237047B741af64178494fe2757fFA",
+      "status": "verified",
+      "checkedAt": "2026-11-23T17:37:35.198Z",
+      "lookup": {
+        "matchId": "59773787",
+        "creationMatch": "match",
+        "runtimeMatch": "exact_match",
+        "verifiedAt": "2026-11-23T17:33:26Z",
+        "match": "exact_match",
+        "chainId": "1",
+        "address": "0x02845158aef237047B741af64178494fe2757fFA"
+      },
+      "submission": {
+        "verificationId": "6632726d-cd83-4e74-bd62-53f11ff82df6"
+      },
+      "verificationId": "6632726d-cd83-4e74-bd62-53f11ff82df6",
+      "job": {
+        "isJobCompleted": true,
+        "verificationId": "6632726d-cd83-4e74-bd62-53f11ff82df6",
+        "jobStartTime": "2026-11-23T17:33:26Z",
+        "jobFinishTime": "2026-11-23T17:33:26Z",
+        "compilationTime": "455",
+        "externalVerifications": {
+          "etherscan": {
+            "error": "Daily limit of 500 source code submissions reached"
+          },
+          "routescan": {
+            "verificationId": "15eb28fc-2498-5b86-9f6b-4b825fbf22eb",
+            "statusUrl": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=contract&action=checkverifystatus&chainid=1&guid=15eb28fc-2498-5b86-9f6b-4b825fbf22eb",
+            "explorerUrl": "https://routescan.io/address/0x02845158aef237047B741af64178494fe2757fFA?chainid=1",
+            "contractApiUrl": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=contract&action=getabi&chainid=1&address=0x02845158aef237047B741af64178494fe2757fFA"
+          },
+          "blockscout": {
+            "verificationId": "02845158aef237047b741af64178494fe2757ffa6b0478e6",
+            "statusUrl": "https://eth.blockscout.com/api?module=contract&action=checkverifystatus&chainid=1&guid=02845158aef237047b741af64178494fe2757ffa6b0478e6",
+            "explorerUrl": "https://eth.blockscout.com//address/0x02845158aef237047B741af64178494fe2757fFA",
+            "contractApiUrl": "https://eth.blockscout.com/api?module=contract&action=getabi&chainid=1&address=0x02845158aef237047B741af64178494fe2757fFA"
+          }
+        },
+        "contract": {
+          "match": "exact_match",
+          "creationMatch": "match",
+          "runtimeMatch": "exact_match",
+          "chainId": "1",
+          "address": "0x02845158aef237047B741af64178494fe2757fFA",
+          "verifiedAt": "2026-11-23T17:33:26Z",
+          "matchId": "59773787"
+        }
+      }
+    },
+    {
+      "chainId": 1,
+      "asset": "usdg",
+      "address": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+      "releaseId": "00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857",
+      "artifactManifestSha256": "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+      "payload": "1-usdg.json",
+      "payloadSha256": "918f83c67a73f23051749c087a0043b10872d8ddb23627bbb77720ee8b3afe3b",
+      "creationTransactionHash": "0x4a0c783566816a4d92774d401a1d0f5aeb530e58b2d8f5c011a829863b5af16f",
+      "compilerVersion": "0.8.28+commit.7893614a",
+      "constructorArguments": "0x000000000000000000000000e343167631d89b6ffc58b88d6b7fb0228795491d0000000000000000000000005636835544d9d49f43dfda695a51dcb398dde6cf0000000000000000000000005636835544d9d49f43dfda695a51dcb398dde6cf0000000000000000000000003482c211042894457b48f1870fc83731cd085b130000000000000000000000000170a74750475bf45ded1b1873d63ca583ee42ea0000000000000000000000000000000000000000000000000000000000000000",
+      "sources": [
+        {
+          "path": "lib/poseidon-solidity/PoseidonT3.sol",
+          "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c"
+        },
+        {
+          "path": "lib/poseidon-solidity/PoseidonT4.sol",
+          "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f"
+        },
+        {
+          "path": "src/MerkleTreeWithHistory.sol",
+          "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb"
+        },
+        {
+          "path": "src/interfaces/IVerifiers.sol",
+          "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f"
+        },
+        {
+          "path": "src/v2/PrivacyPoolV2ERC20.sol",
+          "sha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37"
+        }
+      ],
+      "publicUrl": "https://repo.sourcify.dev/1/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+      "status": "verified",
+      "checkedAt": "2026-11-23T17:37:36.282Z",
+      "lookup": {
+        "matchId": "59773789",
+        "creationMatch": "match",
+        "runtimeMatch": "exact_match",
+        "verifiedAt": "2026-11-23T17:33:28Z",
+        "match": "exact_match",
+        "chainId": "1",
+        "address": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83"
+      },
+      "submission": {
+        "verificationId": "33496f57-8ab3-4f20-933f-dfa48c1a69a4"
+      },
+      "verificationId": "33496f57-8ab3-4f20-933f-dfa48c1a69a4",
+      "job": {
+        "isJobCompleted": true,
+        "verificationId": "33496f57-8ab3-4f20-933f-dfa48c1a69a4",
+        "jobStartTime": "2026-11-23T17:33:27Z",
+        "jobFinishTime": "2026-11-23T17:33:28Z",
+        "compilationTime": "479",
+        "externalVerifications": {
+          "etherscan": {
+            "error": "Daily limit of 500 source code submissions reached"
+          },
+          "routescan": {
+            "verificationId": "9a1ca537-e3c3-5dec-93f1-c64998eba106",
+            "statusUrl": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=contract&action=checkverifystatus&chainid=1&guid=9a1ca537-e3c3-5dec-93f1-c64998eba106",
+            "explorerUrl": "https://routescan.io/address/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83?chainid=1",
+            "contractApiUrl": "https://api.routescan.io/v2/network/mainnet/evm/1/etherscan/api?module=contract&action=getabi&chainid=1&address=0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83"
+          },
+          "blockscout": {
+            "verificationId": "5f6979743d0e7b69d4ae11ae039f780fbbd4ca836b0478e8",
+            "statusUrl": "https://eth.blockscout.com/api?module=contract&action=checkverifystatus&chainid=1&guid=5f6979743d0e7b69d4ae11ae039f780fbbd4ca836b0478e8",
+            "explorerUrl": "https://eth.blockscout.com//address/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+            "contractApiUrl": "https://eth.blockscout.com/api?module=contract&action=getabi&chainid=1&address=0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83"
+          }
+        },
+        "contract": {
+          "match": "exact_match",
+          "creationMatch": "match",
+          "runtimeMatch": "exact_match",
+          "chainId": "1",
+          "address": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+          "verifiedAt": "2026-11-23T17:33:28Z",
+          "matchId": "59773789"
+        }
+      }
+    },
+    {
+      "chainId": 4663,
+      "asset": "usdg",
+      "address": "0x02845158aef237047B741af64178494fe2757fFA",
+      "releaseId": "27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77",
+      "artifactManifestSha256": "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+      "payload": "4663-usdg.json",
+      "payloadSha256": "eb14ddd627b1e6f63b7b9b106dd4b23baa2ce5cdad6c1a3ca4f61cb3f871fd84",
+      "creationTransactionHash": "0xb43a0ad53f62cac7da680c64703bf36f8f9e0de3a5bc656af5296ca194df2309",
+      "compilerVersion": "0.8.28+commit.7893614a",
+      "constructorArguments": "0x0000000000000000000000005fc5360d0400a0fd4f2af552add042d716f1d1680000000000000000000000005636835544d9d49f43dfda695a51dcb398dde6cf0000000000000000000000005636835544d9d49f43dfda695a51dcb398dde6cf0000000000000000000000003482c211042894457b48f1870fc83731cd085b130000000000000000000000000170a74750475bf45ded1b1873d63ca583ee42ea0000000000000000000000000000000000000000000000000000000000000000",
+      "sources": [
+        {
+          "path": "lib/poseidon-solidity/PoseidonT3.sol",
+          "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c"
+        },
+        {
+          "path": "lib/poseidon-solidity/PoseidonT4.sol",
+          "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f"
+        },
+        {
+          "path": "src/MerkleTreeWithHistory.sol",
+          "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb"
+        },
+        {
+          "path": "src/interfaces/IVerifiers.sol",
+          "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f"
+        },
+        {
+          "path": "src/v2/PrivacyPoolV2ERC20.sol",
+          "sha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37"
+        }
+      ],
+      "publicUrl": "https://repo.sourcify.dev/4663/0x02845158aef237047B741af64178494fe2757fFA",
+      "status": "verified",
+      "checkedAt": "2026-11-23T17:37:36.897Z",
+      "lookup": {
+        "matchId": "59773790",
+        "creationMatch": "match",
+        "runtimeMatch": "exact_match",
+        "verifiedAt": "2026-11-23T17:33:30Z",
+        "match": "exact_match",
+        "chainId": "4663",
+        "address": "0x02845158aef237047B741af64178494fe2757fFA"
+      },
+      "submission": {
+        "verificationId": "c75dd7cd-4e34-46d7-93c5-8bf4d9d51761"
+      },
+      "verificationId": "c75dd7cd-4e34-46d7-93c5-8bf4d9d51761",
+      "job": {
+        "isJobCompleted": true,
+        "verificationId": "c75dd7cd-4e34-46d7-93c5-8bf4d9d51761",
+        "jobStartTime": "2026-11-23T17:33:30Z",
+        "jobFinishTime": "2026-11-23T17:33:30Z",
+        "compilationTime": "449",
+        "externalVerifications": {
+          "etherscan": {
+            "verificationId": "rifzy2ujy3aunryinthxug7euhndcljcf1wdsmbcbe2jxeazkf",
+            "statusUrl": "https://api.etherscan.io/v2/api?chainid=4663&module=contract&action=checkverifystatus&guid=rifzy2ujy3aunryinthxug7euhndcljcf1wdsmbcbe2jxeazkf",
+            "explorerUrl": "https://robin.etherscan.io//address/0x02845158aef237047B741af64178494fe2757fFA",
+            "contractApiUrl": "https://api.etherscan.io/v2/api?chainid=4663&module=contract&action=getabi&address=0x02845158aef237047B741af64178494fe2757fFA"
+          },
+          "blockscout": {
+            "verificationId": "02845158aef237047b741af64178494fe2757ffa6b0478eb",
+            "statusUrl": "https://robinhoodchain.blockscout.com/api?module=contract&action=checkverifystatus&chainid=4663&guid=02845158aef237047b741af64178494fe2757ffa6b0478eb",
+            "explorerUrl": "https://robinhoodchain.blockscout.com//address/0x02845158aef237047B741af64178494fe2757fFA",
+            "contractApiUrl": "https://robinhoodchain.blockscout.com/api?module=contract&action=getabi&chainid=4663&address=0x02845158aef237047B741af64178494fe2757fFA"
+          }
+        },
+        "contract": {
+          "match": "exact_match",
+          "creationMatch": "match",
+          "runtimeMatch": "exact_match",
+          "chainId": "4663",
+          "address": "0x02845158aef237047B741af64178494fe2757fFA",
+          "verifiedAt": "2026-11-23T17:33:30Z",
+          "matchId": "59773790"
+        }
+      }
+    }
+  ]
+}

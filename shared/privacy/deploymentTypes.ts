@@ -5,6 +5,8 @@
  * Hand-written (the generator imports it), so the record's shape and the generated list live in separate files.
  * The first nine fields are required; the others come from newer deploy and sync runs and are optional.
  */
+import type { PoolAssetId } from "./assets";
+
 export interface PoolDeployment {
   chainId: number;
   pool: `0x${string}`;
@@ -33,4 +35,8 @@ export interface PoolDeployment {
   /** V2 ETH content-bound release and exact artifact manifest bytes. Never inferred from an address override. */
   releaseId?: string;
   artifactManifestSha256?: string;
+  /** ERC-20 pools bind scope to this immutable token; absent means native ETH. */
+  asset?: `0x${string}`;
+  assetId?: PoolAssetId;
+  assetDecimals?: number;
 }

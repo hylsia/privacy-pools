@@ -1,8 +1,16 @@
 import type { RequestHandler } from "express";
+import { isOriginArea } from "../../client/src/areas";
 
 /** Custom RPC/relayer selection permits HTTPS endpoints; localhost HTTP is for explicitly selected local nodes. */
 export function securityHeaders(production: boolean): RequestHandler {
-  return (_req, res, next) => {
+  return (req, res, next) => {
+    if (
+      /^\/pools\/(private-fund|vault|portfolio|stealth|monero(?:\/local)?)\/?$/.test(req.path) ||
+      isOriginArea(req.path)
+    )
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (isOriginArea(req.path) || /^\/pools\/(stealth|monero(?:\/local)?)\/?$/.test(req.path))
+      res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");

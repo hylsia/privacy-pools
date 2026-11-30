@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "assembledAt": "2026-11-22T13:55:58.848Z",
+  "chainId": 4663,
+  "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+  "releaseId": "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  "artifactManifestSha256": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+  "trustModel": "single-operator",
+  "independentReview": false,
+  "deploymentRecordSha256": "8132512db5e3729ad06f789040770a2052645db40f7397bfb6c14edab5a60eff",
+  "receiptAndRuntimeVerification": {
+    "status": "passed",
+    "method": "Exact-package deployer --operator-authorized --reconcile validated canonical receipts, scope, roles, final verifier bytecode and pool runtime with library links and immutables; independent deployment sync --check-onchain --chain 4663 also passed",
+    "rpcHost": "rpc.mainnet.chain.robinhood.com",
+    "receiptsConfirmed": 5
+  },
+  "parameters": {
+    "protocol": "hylsia-pp-v2-eth",
+    "scope": "10331948814408676251683703389373820073260293226276727322470677389033395648065",
+    "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "aspPostman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "withdrawVerifier": "0x3482C211042894457b48F1870Fc83731cd085B13",
+    "commitmentVerifier": "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+    "minDepositWei": "0",
+    "deployBlock": "120668703"
+  },
+  "verifierCodeHash": {
+    "withdraw": "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+    "commitment": "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+  },
+  "poolRuntimeKeccak256": "0xbad77b96f60443791fce04bc49a3f45f0d6db78a3a8085633bca030fd9604005",
+  "receipts": [
+    {
+      "name": "PoseidonT3",
+      "transactionHash": "0x626e460229bb2b171058176202761f50d7f00440e618ebdad1cb098125dfeebc",
+      "status": "success",
+      "blockNumber": "120668595",
+      "gasUsed": "3621515",
+      "effectiveGasPriceWei": "20024000",
+      "gasCostWei": "72517216360000"
+    },
+    {
+      "name": "PoseidonT4",
+      "transactionHash": "0xe04c31d15e3b3d5e8802c2104d744649f2df5609b17958c217d834d7d2e17c57",
+      "status": "success",
+      "blockNumber": "120668627",
+      "gasUsed": "2756712",
+      "effectiveGasPriceWei": "20008000",
+      "gasCostWei": "55156293696000"
+    },
+    {
+      "name": "WithdrawVerifierV2ETH",
+      "transactionHash": "0xab012d9a397033b09079adf335b100b63dd0237eae3023aa9c57b2791531946c",
+      "status": "success",
+      "blockNumber": "120668659",
+      "gasUsed": "446001",
+      "effectiveGasPriceWei": "20100000",
+      "gasCostWei": "8964620100000"
+    },
+    {
+      "name": "CommitmentVerifierV2ETH",
+      "transactionHash": "0xbb79d663597706e89294aa3188ab43bdff82f950451524ac69b1cfc28f4dddc0",
+      "status": "success",
+      "blockNumber": "120668685",
+      "gasUsed": "406490",
+      "effectiveGasPriceWei": "20246000",
+      "gasCostWei": "8229796540000"
+    },
+    {
+      "name": "PrivacyPoolV2ETH",
+      "transactionHash": "0x6fca5826b1d7a28db8143026cbddf9a76e3ef14594df1b21197bf2c5805bb407",
+      "status": "success",
+      "blockNumber": "120668703",
+      "gasUsed": "3323617",
+      "effectiveGasPriceWei": "20032000",
+      "gasCostWei": "66578695744000"
+    }
+  ],
+  "gasUsed": "10554335",
+  "totalGasCostWei": "211446622440000",
+  "totalGasCostEth": "0.00021144662244",
+  "approvedSimulationBudgetEth": "0.001",
+  "deployerBalanceSnapshotEth": "0.00578855337756",
+  "confirmedNonce": 5,
+  "pendingNonce": 5,
+  "poolBalanceSnapshotEth": "0",
+  "applicationSourceActivated": true,
+  "hostingPublished": false,
+  "mainnetDepositWithdrawalTransactionsSent": 0,
+  "validation": {
+    "applicationTypecheck": "passed",
+    "privacyScriptsTypecheck": "passed",
+    "vitest": {
+      "tests": 658,
+      "files": 43,
+      "result": "passed"
+    },
+    "productionBuild": "passed",
+    "nativeEthLocalE2E": "passed-including-wallet-only-ASP-and-self-paid-withdrawal",
+    "builtRobinhoodProvingFilesExact": 7,
+    "frozenV1FilesUnchanged": 37
+  },
+  "sourceVerification": {
+    "sourcify": "passed",
+    "checkedAt": "2026-11-22T13:57:37.434348+00:00",
+    "sourceProvenance": "docs/security/robinhood-mainnet-public-source-provenance.json",
+    "sourceSubmission": "previously-public-Ethereum-source-only",
+    "contracts": [
+      {
+        "name": "WithdrawVerifierV2ETH",
+        "address": "0x3482C211042894457b48F1870Fc83731cd085B13",
+        "verificationId": "6c23ff5c-62fa-4542-b8e1-dfb0976f85bc",
+        "match": "exact_match",
+        "creationMatch": "exact_match",
+        "runtimeMatch": "exact_match",
+        "chainId": "4663",
+        "verifiedAt": "2026-11-22T13:55:06Z",
+        "matchId": "59713676"
+      },
+      {
+        "name": "CommitmentVerifierV2ETH",
+        "address": "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+        "verificationId": "11ffb816-f1ec-4690-abdb-d5b1d0d5b49f",
+        "match": "exact_match",
+        "creationMatch": "exact_match",
+        "runtimeMatch": "exact_match",
+        "chainId": "4663",
+        "verifiedAt": "2026-11-22T13:55:09Z",
+        "matchId": "59713677"
+      },
+      {
+        "name": "PrivacyPoolV2ETH",
+        "address": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+        "verificationId": "ab419bfe-eee2-4f39-b34b-65da378567a4",
+        "match": "exact_match",
+        "creationMatch": "match",
+        "runtimeMatch": "exact_match",
+        "chainId": "4663",
+        "verifiedAt": "2026-11-22T13:55:13Z",
+        "matchId": "59713678"
+      }
+    ],
+    "blockscoutApi": "Direct API returned HTTP 403 Cloudflare challenge; Sourcify forwarded external verification jobs, whose explorer completion is not claimed here"
+  }
+}

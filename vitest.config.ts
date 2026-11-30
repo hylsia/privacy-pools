@@ -15,6 +15,13 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Keep legacy fixtures independent of a developer's selected mainnet .env profile.
+    // Mainnet tests explicitly select their own chain, protocol and activation flag.
+    env: {
+      VITE_PRIVACY_CHAIN_IDS: "46630",
+      VITE_PRIVACY_PROTOCOL: "hylsia-pp-v1",
+      VITE_PRIVACY_ENABLE_MAINNET_APP: "false",
+    },
     include: ["server/**/*.test.ts", "server/**/*.spec.ts"],
     testTimeout: 20000,
   },

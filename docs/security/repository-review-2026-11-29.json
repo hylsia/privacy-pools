@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-29",
+  "timezone": "Asia/Makassar",
+  "reviewedAt": "2026-11-29T12:11:19.441157+00:00",
+  "scope": "Current first-party checkout and nonignored additions; Git history, vendored dependencies, ignored local releases and private runtime files are excluded",
+  "securityCertification": false,
+  "productionAudit": {
+    "command": "npm audit --omit=dev --json",
+    "exitCode": 1,
+    "lockfileSha256": "381ecf51d03411b6cfe1e4312734183efb55e6835241ff476b14e552388756e2",
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 35,
+      "high": 50,
+      "critical": 1,
+      "total": 86
+    },
+    "evidence": "docs/security/repository-production-audit-2026-11-29.json",
+    "dependenciesChanged": false
+  },
+  "authorizationTranslation": {
+    "evidence": "docs/security/authorization-language-translations-2026-11-29.json",
+    "originalGitBlobsAndTranslatedDigestsChecked": true,
+    "pins": [
+      {
+        "registry": "config/operator-mainnet-deployments.json",
+        "path": "docs/security/robinhood-mainnet-single-operator-release.json",
+        "retainsOriginalPin": true,
+        "translatedBytesMatchPin": false
+      },
+      {
+        "registry": "config/erc20-operator-deployments.json",
+        "path": "docs/security/robinhood-mainnet-usdg-v2-2026-11-23-authorization.json",
+        "retainsOriginalPin": true,
+        "translatedBytesMatchPin": false
+      },
+      {
+        "registry": "config/erc20-operator-deployments.json",
+        "path": "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-authorization.json",
+        "retainsOriginalPin": true,
+        "translatedBytesMatchPin": false
+      },
+      {
+        "registry": "config/erc20-operator-deployments.json",
+        "path": "docs/security/ethereum-mainnet-usdg-v2-2026-11-23-authorization.json",
+        "retainsOriginalPin": true,
+        "translatedBytesMatchPin": false
+      }
+    ],
+    "validationBypassed": false
+  },
+  "validation": {
+    "appTypeCheck": "passed",
+    "scriptTypeCheck": "passed",
+    "defaultTestsPassed": 1160,
+    "optInTestsSkipped": 8,
+    "productionBuild": "passed",
+    "trackedFrozenHashesUnchanged": 17,
+    "markdownLinks": {
+      "checked": 448,
+      "missing": []
+    },
+    "figureRenderer": {
+      "language": "en",
+      "textBoundsChecked": 91,
+      "result": "passed"
+    },
+    "rasterAndPdfLanguage": {
+      "assetsInspected": 34,
+      "errors": [],
+      "languageCandidates": []
+    },
+    "credentialPatternScan": {
+      "scope": "Limited obvious credential patterns in current nonignored files; not a complete secret audit",
+      "candidatePaths": []
+    },
+    "firstPartyTextLanguage": {
+      "filesScanned": 700,
+      "candidates": [],
+      "method": "Local phrase scan plus manual review; Git history and vendored/ignored files excluded"
+    }
+  },
+  "gitHistoryRewritten": false,
+  "existingReadmeDeletionPreserved": true,
+  "hostingDeployed": false,
+  "onChainTransactionsSent": 0,
+  "diagram": {
+    "path": "output/diagrams/hylsia-private-fund-flowchart-v1.png",
+    "prompt": "output/diagrams/hylsia-private-fund-flowchart-v1.prompt.txt",
+    "tool": "built-in image_gen.imagegen"
+  }
+}

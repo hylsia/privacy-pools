@@ -1,0 +1,21 @@
+{
+  "title": "Private Funding to Polymarket",
+  "language": "English",
+  "generator": "built-in image_gen",
+  "mode": "generate",
+  "image": "source-privacy-transaction-v1.png",
+  "prompt": "source-privacy-transaction-v1.prompt.txt",
+  "width": 1672,
+  "height": 941,
+  "imageSha256": "07094ed42fa0f0d801fe485ddf82ab601def8302acb23f8296ddff4f6c272026",
+  "promptSha256": "9b6d13e6a5fe5aa3240768052b4001a07ecd8b9334988e57c40c1e28ca78947e",
+  "scope": "Current Hylsia Privacy Pools transaction illustration; not the archived Aztec architecture",
+  "statusDisclosure": "DEVELOPMENT PREVIEW \u00b7 MAINNET NOT ACTIVE",
+  "privacyDisclosure": "Other eligible participants are required. Amounts, timing, bridge activity, destination balances and trades remain public.",
+  "inspected": {
+    "fundsLane": "source wallet \u2192 Hylsia pool \u2192 Polymarket bridge \u2192 Polymarket account",
+    "authorizationLane": "local ZK proof \u2192 relayer \u2192 pool",
+    "relayerTokenCustodyImplied": false,
+    "guaranteedAnonymityClaim": false
+  }
+}

@@ -1,5 +1,6 @@
 import { router } from "./_core/trpc";
 import { privacyRouter } from "./privacy/router";
+import { aztecRouter } from "./aztec/router";
 
 // ─── App Router ───────────────────────────────────────────────────────────────
 // Hylsia's whole API is the public privacy.* router (server/privacy/router.ts). client/src/lib/trpc.ts types its
@@ -7,6 +8,7 @@ import { privacyRouter } from "./privacy/router";
 
 export const appRouter = router({
   privacy: privacyRouter,
+  aztec: aztecRouter,
 });
 
 export type AppRouter = typeof appRouter;

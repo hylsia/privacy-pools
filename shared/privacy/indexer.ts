@@ -5,7 +5,7 @@
  * discovery — the user's master keys. Used by the browser app, the server-side
  * association-set provider and the e2e prototype.
  */
-import type { Address, PublicClient } from "viem";
+import { parseEventLogs, type Address, type PublicClient } from "viem";
 import { PRIVACY_POOL_ABI } from "./abi";
 import { TREE_DEPTH } from "./constants";
 import { SNARK_SCALAR_FIELD } from "./constants";
@@ -53,8 +53,15 @@ function isRangeError(err: unknown): boolean {
 
 type PoolLog = Awaited<ReturnType<typeof getChunkLogs>>[number];
 
-function getChunkLogs(client: PublicClient, pool: Address, fromBlock: bigint, toBlock: bigint, protocol?: PrivacyProtocol) {
+async function getChunkLogs(client: PublicClient, pool: Address, fromBlock: bigint, toBlock: bigint, protocol?: PrivacyProtocol) {
   const events = isV2Protocol(protocol) ? PRIVACY_POOL_V2_ABI.filter(item => item.type === "event") : POOL_EVENTS;
+  // Robinhood's public RPC limits OR-topic queries to 100,000 blocks even for one sparse contract. Address-only
+  // queries support wider history scans. Keep the same pool address and strictly decode the same event ABI locally;
+  // administrative/unknown events never become deposits, withdrawals or association roots.
+  if (client.chain?.id === 4663) {
+    const logs = await client.getLogs({ address: pool, fromBlock, toBlock });
+    return parseEventLogs({ abi: events, logs, strict: true });
+  }
   return client.getLogs({ address: pool, events, fromBlock, toBlock, strict: true });
 }
 

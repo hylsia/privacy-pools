@@ -1,4 +1,10 @@
 import { formatEther, parseEther } from "viem";
+import { formatAssetAmount, parseAssetAmount } from "@shared/privacy/assets";
+import { POOL_ASSET_ID, POOL_ASSET } from "./config";
+
+export const ASSET_SYMBOL = POOL_ASSET.symbol;
+export const formatPoolAmount = (value: bigint, maximumFraction = 6) => formatAssetAmount(value, POOL_ASSET_ID, maximumFraction);
+export const parsePoolAmount = (value: string) => parseAssetAmount(value, POOL_ASSET_ID);
 
 export const shortHex = (v: string, n = 6) => (v.length > 2 * n + 2 ? `${v.slice(0, n + 2)}…${v.slice(-n)}` : v);
 

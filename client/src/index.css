@@ -1,9 +1,33 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
-
 @import "tailwindcss";
 @import "tw-animate-css";
 /* Font Awesome base styles go in the base layer so Tailwind size utilities (h-4 w-4 …) override its 1em default. */
 @import "@fortawesome/fontawesome-svg-core/styles.css" layer(base);
+
+/* Shared, same-origin dashboard fonts; upstream licenses are in public/fonts. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url(/fonts/inter-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url(/fonts/jetbrains-mono-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/space-grotesk-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -716,19 +740,19 @@ textarea:focus {
   outline: none;
 }
 
-/* Primary buttons — interactive gradient */
-button[class*="bg-primary"],
-[class*="bg-primary"][role="button"] {
+/* Filled buttons only. Conditional and translucent utilities keep their own state styles. */
+button.bg-primary,
+[role="button"].bg-primary {
   background: var(--primary) !important;
   box-shadow: 0 0 12px rgba(174,180,255,0.15), 0 2px 8px rgba(0,0,0,0.2) !important;
   transition: all 0.2s ease !important;
-  color: #000000 !important;
+  color: var(--primary-foreground) !important;
 }
 
-button[class*="bg-primary"]:hover {
+button.bg-primary:hover {
   box-shadow: 0 0 22px rgba(174,180,255,0.3), 0 4px 16px rgba(174,180,255,0.15) !important;
   transform: translateY(-1px) !important;
-  color: #000000 !important;
+  color: var(--primary-foreground) !important;
 }
 
 /* Text color on hover for elements with primary background */
@@ -736,18 +760,6 @@ button[class*="bg-primary"]:hover {
 .hover\:bg-primary\/15:hover,
 .hover\:bg-primary\/20:hover {
   color: var(--primary) !important;
-}
-
-/* Filter/tab buttons: when active (bg-primary) show white text */
-button.bg-primary,
-button[class*="bg-primary/"] {
-  color: #000000 !important;
-}
-
-/* Hover on outline/ghost buttons that turn primary on hover */
-button:hover[class*="hover:bg-primary"],
-button:hover[class*="hover:border-primary"] {
-  color: #000000 !important;
 }
 
 /* Recharts */
@@ -790,4 +802,14 @@ button:hover[class*="hover:border-primary"] {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+}
+@media print {
+  .origin-controls, [data-sonner-toaster] { display: none !important; }
+  .origin-workspace .shell-header, .origin-workspace .shell-sidebar, .origin-workspace .shell-context, .origin-workspace .shell-footer, .origin-workspace .shell-skip-link { display: none !important; }
+  .origin-workspace .shell-main, .origin-workspace .shell-content { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  body:has(.origin-workspace) [data-slot="popover-content"], body:has(.origin-workspace) [data-slot="sheet-content"], body:has(.origin-workspace) [data-slot="sheet-overlay"] { display: none !important; }
+  .origin-workspace { background: white !important; color: black !important; padding: 0 !important; min-height: 0 !important; }
+  .origin-print-view { background: white !important; color: black !important; border: 0 !important; margin: 0 !important; padding: 0 !important; }
+  .origin-print-view * { color: black !important; }
+  .origin-print-view dl > div { break-inside: avoid; }
 }

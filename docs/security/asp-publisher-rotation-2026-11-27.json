@@ -1,0 +1,22 @@
+{
+  "inspection": {
+    "chainId": 1,
+    "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+    "blockNumber": "26501310",
+    "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "expectedPublisher": "0xbfda403d07e5B68d5b0fC0e3518D5BA8ACEA7221",
+    "roleReady": false,
+    "balanceWei": "0",
+    "requiredGasWei": "21004533600000",
+    "funded": false
+  },
+  "unsigned": {
+    "chainId": 1,
+    "from": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "to": "0x02845158aef237047B741af64178494fe2757fFA",
+    "value": "0",
+    "data": "0x442fe2e6000000000000000000000000bfda403d07e5b68d5b0fc0e3518d5ba8acea7221"
+  },
+  "simulation": "passed_eth_call_only"
+}

@@ -178,4 +178,6 @@ deployment receipts remain outstanding.
 The mainnet app/CLI release refusal remains active. There is no public deployment command for this candidate.
 The separate [native ETH production target](native-eth-v2.md) now has a final-artifact packager and dedicated
 deployer; it uses its own protocol/backup domain and requires actual final ceremony keys and independent
-release review. No `4663.json` record exists, and balances/notes do not migrate between protocols or pools.
+release review on the default reviewed route. A separately owner-authorized single-operator native ETH
+release is now [deployed on Robinhood mainnet](robinhood-mainnet.md), with an actual `4663.json` receipt
+record. Balances and notes do not migrate between protocols or pools.

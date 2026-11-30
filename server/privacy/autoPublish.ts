@@ -151,6 +151,9 @@ export function startAutoPublisher(
     /** test hooks: the watcher's check interval and settle time (default 15 s and 30 s) */
     exclusionsCheckSeconds?: number;
     exclusionsSettleSeconds?: number;
+    /** Dedicated workers add fresh role/code/gas checks; ordinary schedulers retain the same tick. */
+    tick?: typeof autoPublishTick;
+    onTick?: (chainId: number, result: AutoPublishTick) => void;
   } = {},
 ): AutoPublisher | null {
   const log = o.log ?? ((line: string) => console.log(line));
@@ -212,11 +215,13 @@ export function startAutoPublisher(
       timers.delete(c.chainId);
       let tick: AutoPublishTick;
       try {
-        tick = await autoPublishTick(c.chainId);
+        try { tick = await (o.tick ?? autoPublishTick)(c.chainId); }
+        catch { tick = { outcome: "failed", detail: "publisher preflight failed; nothing was sent" }; }
       } finally {
         busy = false;
       }
       if (stopped) return;
+      o.onTick?.(c.chainId, tick);
       // quiet: every new post (each one a transaction this tick sent), and one line per change of state
       const state = tick.outcome === "policy_error" ? `policy_error|${tick.detail}` : tick.outcome;
       if (tick.outcome === "posted") {

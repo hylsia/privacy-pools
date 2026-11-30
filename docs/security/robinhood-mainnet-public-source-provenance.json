@@ -1,0 +1,129 @@
+[
+  {
+    "contract": "WithdrawVerifierV2ETH",
+    "publicSource": "https://sourcify.dev/server/v2/contract/1/0x3482C211042894457b48F1870Fc83731cd085B13?fields=metadata,sources",
+    "sourceChainId": 1,
+    "targetChainId": 4663,
+    "sourceRuntimeMatch": "exact_match",
+    "sourceFiles": [
+      {
+        "path": "src/verifiers/WithdrawVerifierV2ETH.sol",
+        "sha256": "84f7dd15fe411dc726550fd8b9e0a154a76e09ac87383e1a6aadd41ae3eba95f",
+        "identicalToPublicEthereumSource": true
+      }
+    ],
+    "allSubmittedSourcesAlreadyPublic": true,
+    "compilerVersion": "0.8.28+commit.7893614a",
+    "compilerSettings": {
+      "compilationTarget": {
+        "src/verifiers/WithdrawVerifierV2ETH.sol": "WithdrawVerifierV2ETH"
+      },
+      "evmVersion": "shanghai",
+      "libraries": {},
+      "metadata": {
+        "bytecodeHash": "ipfs"
+      },
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "remappings": [
+        ":forge-std/=lib/forge-std/",
+        ":poseidon-solidity/=lib/poseidon-solidity/"
+      ]
+    }
+  },
+  {
+    "contract": "CommitmentVerifierV2ETH",
+    "publicSource": "https://sourcify.dev/server/v2/contract/1/0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea?fields=metadata,sources",
+    "sourceChainId": 1,
+    "targetChainId": 4663,
+    "sourceRuntimeMatch": "exact_match",
+    "sourceFiles": [
+      {
+        "path": "src/verifiers/CommitmentVerifierV2ETH.sol",
+        "sha256": "376297c44d7933c2c0c1262ab71f834d57d77505bc923ea55f8645df4960b04d",
+        "identicalToPublicEthereumSource": true
+      }
+    ],
+    "allSubmittedSourcesAlreadyPublic": true,
+    "compilerVersion": "0.8.28+commit.7893614a",
+    "compilerSettings": {
+      "compilationTarget": {
+        "src/verifiers/CommitmentVerifierV2ETH.sol": "CommitmentVerifierV2ETH"
+      },
+      "evmVersion": "shanghai",
+      "libraries": {},
+      "metadata": {
+        "bytecodeHash": "ipfs"
+      },
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "remappings": [
+        ":forge-std/=lib/forge-std/",
+        ":poseidon-solidity/=lib/poseidon-solidity/"
+      ]
+    }
+  },
+  {
+    "contract": "PrivacyPoolV2ETH",
+    "publicSource": "https://sourcify.dev/server/v2/contract/1/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?fields=metadata,sources",
+    "sourceChainId": 1,
+    "targetChainId": 4663,
+    "sourceRuntimeMatch": "exact_match",
+    "sourceFiles": [
+      {
+        "path": "src/v2/PrivacyPoolV2ETH.sol",
+        "sha256": "5a9b96c23bdf612d62aaeed85d2dc8720157d0b15d71e604e17304fc654b2ead",
+        "identicalToPublicEthereumSource": true
+      },
+      {
+        "path": "src/v2/PrivacyPoolV2.sol",
+        "sha256": "69a8c13e59b99b1ddfdbc9c982c1898b3705957ca9b68c85a6f399dc979ca557",
+        "identicalToPublicEthereumSource": true
+      },
+      {
+        "path": "src/interfaces/IVerifiers.sol",
+        "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f",
+        "identicalToPublicEthereumSource": true
+      },
+      {
+        "path": "lib/poseidon-solidity/PoseidonT3.sol",
+        "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c",
+        "identicalToPublicEthereumSource": true
+      },
+      {
+        "path": "lib/poseidon-solidity/PoseidonT4.sol",
+        "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f",
+        "identicalToPublicEthereumSource": true
+      },
+      {
+        "path": "src/MerkleTreeWithHistory.sol",
+        "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb",
+        "identicalToPublicEthereumSource": true
+      }
+    ],
+    "allSubmittedSourcesAlreadyPublic": true,
+    "compilerVersion": "0.8.28+commit.7893614a",
+    "compilerSettings": {
+      "compilationTarget": {
+        "src/v2/PrivacyPoolV2ETH.sol": "PrivacyPoolV2ETH"
+      },
+      "evmVersion": "shanghai",
+      "libraries": {},
+      "metadata": {
+        "bytecodeHash": "ipfs"
+      },
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "remappings": [
+        ":forge-std/=lib/forge-std/",
+        ":poseidon-solidity/=lib/poseidon-solidity/"
+      ]
+    }
+  }
+]

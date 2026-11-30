@@ -1,61 +1,780 @@
-/* Two-series flow palette (deposits in, withdrawals out), validated with the dataviz validator
-   (lightness band, chroma floor, CVD separation, normal-vision floor, contrast vs the card):
-     light  #4a44c4 / #0284c7 on #FFFFFF  CVD ΔE 11.7 (deutan), normal ΔE 16.1, both >= 3:1
-     dark   #8b6cf6 / #14a3b8 on #10133A  CVD ΔE 13.5 (deutan), normal ΔE 20.9, both >= 3:1
-   Withdrawals are not gold or amber: on the landing gold means "your note" only (scene/Monoliths.tsx),
-   rose is caution and emerald is "open". The dark deposit violet is the landing's --violet-hi. */
-:root {
-  --flow-in: #4a44c4;
+/* Dashboard tokens also reach portalled menus, without changing the landing page. */
+html:has(.dashboard-shell) {
+  --background: #f6f7fa;
+  --foreground: #1d2029;
+  --card: #ffffff;
+  --card-foreground: #1d2029;
+  --popover: #ffffff;
+  --popover-foreground: #1d2029;
+  --primary: #6d4bd3;
+  --primary-foreground: #ffffff;
+  --secondary: #efebfa;
+  --secondary-foreground: #5236a6;
+  --muted: #eef0f5;
+  --muted-foreground: #646b7c;
+  --accent: #efebfa;
+  --accent-foreground: #5236a6;
+  --border: #dfe3ec;
+  --input: #f6f7fa;
+  --ring: #6d4bd340;
+  --chart-1: #6d4bd3;
+  --chart-2: #0284c7;
+  --chart-4: #646b7c;
+  --chart-5: #1d2029;
+  --flow-in: #6d4bd3;
   --flow-out: #0284c7;
-}
-.dark {
-  --flow-in: #8b6cf6;
-  --flow-out: #14a3b8;
+  --shell-surface: #ffffff;
+  --shell-selected: #efebfa;
+  --shell-feature: #faf8ff;
 }
 
-/* The desktop sidebar (PoolsShell.tsx). The layout holds a 68px rail of icons. Its panel opens to 14rem OVER the
-   content while the pointer is on it, and closes when the pointer leaves, so the page never reflows; there is no button
-   and nothing is remembered. Short delays keep a pointer that only crosses the rail from opening it, and one that slips
-   off for a moment from closing it. Hover counts only where the device can hover (a touch screen keeps the icons, which
-   are links); a keyboard user's focus inside opens it too (:focus-visible, so a link clicked with the mouse does not
-   hold it open). Labels and titles (.rail-fade) fade in once the panel has started to open. */
-.shell-rail {
-  width: 68px;
-  transition:
-    width 200ms ease-out 150ms,
-    box-shadow 200ms ease-out 150ms;
+html.dark:has(.dashboard-shell) {
+  --background: #111216;
+  --foreground: #eeeff4;
+  --card: #1a1b21;
+  --card-foreground: #eeeff4;
+  --popover: #1e1f27;
+  --popover-foreground: #eeeff4;
+  --primary: #b9a5ff;
+  --primary-foreground: #1a122d;
+  --secondary: #2b253e;
+  --secondary-foreground: #d6caff;
+  --muted: #25262e;
+  --muted-foreground: #a0a4b4;
+  --accent: #2b253e;
+  --accent-foreground: #d6caff;
+  --border: #30323d;
+  --input: #191a20;
+  --ring: #b9a5ff50;
+  --chart-1: #b9a5ff;
+  --chart-2: #38b5d0;
+  --chart-4: #a0a4b4;
+  --chart-5: #eeeff4;
+  --flow-in: #b9a5ff;
+  --flow-out: #38b5d0;
+  --shell-surface: #16171c;
+  --shell-selected: #2b253e;
+  --shell-feature: #201d2b;
 }
-.shell-rail .rail-fade {
-  opacity: 0;
-  transition: opacity 120ms ease-out;
+
+html:has(.dashboard-shell) {
+  scroll-padding-top: 6rem;
 }
-@media (hover: hover) {
-  .shell-rail:hover {
-    width: 14rem;
-    transition-delay: 80ms;
-    box-shadow:
-      inset -1px 0 0 color-mix(in oklab, var(--border) 80%, transparent),
-      18px 0 36px -24px rgb(0 0 0 / 0.45);
+
+html:has(.dashboard-shell) body::before,
+html:has(.dashboard-shell) body::after {
+  display: none;
+}
+
+.dashboard-shell {
+  --shell-page-gutter: 1rem;
+  --shell-content-width: 80rem;
+  line-height: 1.5;
+}
+
+/* Header controls, context, pages and footer share one set of horizontal edges. */
+.shell-header-main,
+.shell-main {
+  padding-inline: var(--shell-page-gutter);
+}
+
+.shell-container {
+  width: 100%;
+  min-width: 0;
+  max-width: var(--shell-content-width);
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .dashboard-shell {
+    --shell-page-gutter: 1.5rem;
   }
-  .shell-rail:hover .rail-fade {
-    opacity: 1;
-    transition-delay: 180ms;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-shell {
+    --shell-page-gutter: 2rem;
   }
 }
-.shell-rail:has(:focus-visible) {
-  width: 14rem;
-  transition-delay: 0ms;
-  box-shadow:
-    inset -1px 0 0 color-mix(in oklab, var(--border) 80%, transparent),
-    18px 0 36px -24px rgb(0 0 0 / 0.45);
+
+.shell-header,
+.shell-sidebar {
+  background: var(--shell-surface);
 }
-.shell-rail:has(:focus-visible) .rail-fade {
-  opacity: 1;
-  transition-delay: 100ms;
+
+.shell-brand {
+  align-self: stretch;
+  align-items: center;
 }
+
+.shell-header .shell-search {
+  background: var(--background) !important;
+}
+
+/* Exact class matching keeps conditional utility classes from becoming filled buttons.
+   The document scope includes menus rendered by Radix outside the app root. */
+html:has(.dashboard-shell) button.bg-primary,
+html:has(.dashboard-shell) button.bg-primary:hover {
+  box-shadow: none !important;
+  transform: none !important;
+  color: var(--primary-foreground) !important;
+}
+
+.dashboard-shell a.bg-primary {
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.06);
+}
+
+.shell-nav-link {
+  position: relative;
+}
+
+.shell-nav-active {
+  background: var(--shell-selected);
+  color: var(--primary);
+}
+
+.shell-nav-active::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+
+@media (max-height: 640px) {
+  .shell-guide {
+    display: none;
+  }
+}
+
+.shell-guide {
+  background: var(--background);
+}
+
+.shell-main:focus {
+  outline: none;
+}
+
+/* Amount entry stays in one column; supporting information uses spare panel width. */
+.deposit-layout {
+  display: grid;
+  min-width: 0;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.deposit-main,
+.deposit-information {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.deposit-amount-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.deposit-amount-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.deposit-amount-heading label {
+  font-weight: 500;
+}
+
+.deposit-amount-heading > span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.deposit-amount-heading strong {
+  color: var(--foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.deposit-amount-box {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  padding: 1.125rem;
+  background: var(--background);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.deposit-amount-box:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.deposit-amount-box[data-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.deposit-amount-box .deposit-amount-input {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  outline: none;
+  font-size: clamp(1.5rem, 3cqi, 2rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.deposit-asset-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border-left: 1px solid var(--border);
+  padding-left: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.deposit-quick-row > p,
+.deposit-capacity-status,
+.deposit-limit-details {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.deposit-quick-row > p {
+  margin-top: 0.75rem;
+}
+
+.deposit-amount-error {
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
+
+.deposit-limit-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.deposit-limit-summary > div {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  padding: 0.875rem;
+  background: var(--background);
+}
+
+.deposit-limit-summary dt {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.deposit-limit-summary dd {
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.deposit-limit-details {
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}
+
+.deposit-limit-details summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.deposit-limit-details summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+
+.deposit-limit-details p {
+  margin-top: 0.75rem;
+}
+
+@container (min-width: 56rem) {
+  .deposit-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+@container (max-width: 24rem) {
+  .deposit-limit-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Shared selector styles work in the toolbar and in portalled popovers. */
+.app-selector-trigger {
+  display: inline-flex;
+  min-width: 0;
+  height: 2.625rem;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  padding: 0 0.75rem;
+  background: var(--shell-surface, var(--card));
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.app-selector-trigger:hover:not(:disabled),
+.app-selector-trigger[data-state="open"] {
+  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));
+  background: var(--card);
+}
+
+.app-selector-trigger:focus-visible,
+.app-selector-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.app-selector-trigger:disabled {
+  cursor: default;
+}
+
+.app-selector-network {
+  flex-shrink: 1;
+}
+
+.app-selector-asset {
+  flex-shrink: 0;
+}
+
+.app-selector-trigger-copy {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: left;
+}
+
+.app-selector-trigger-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-selector-environment {
+  flex-shrink: 0;
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.app-selector-chevron {
+  margin-left: 0.125rem;
+  color: var(--muted-foreground);
+}
+
+.app-selector-popover {
+  width: 22rem;
+  max-width: calc(100vw - 2rem);
+  max-height: min(var(--radix-popover-content-available-height), 36rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0.875rem;
+  padding: 0.5rem;
+  color: var(--foreground);
+  box-shadow: 0 16px 48px -12px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.06);
+}
+
+.app-selector-asset-popover {
+  width: 20rem;
+}
+
+/* Opaque surfaces keep the selector readable over dashboard cards. */
+.app-selector-popover[data-slot="popover-content"] {
+  backdrop-filter: none !important;
+}
+
+.app-selector-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  padding: 0.5rem 0.625rem 0.875rem;
+  margin-bottom: 0.375rem;
+}
+
+.app-selector-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.app-selector-description {
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.app-selector-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-block: 0.25rem;
+}
+
+.app-selector-group + .app-selector-group {
+  border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  margin-top: 0.375rem;
+  padding-top: 0.5rem;
+}
+
+.app-selector-group-label {
+  padding: 0.25rem 0.625rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.app-selector-row {
+  display: flex;
+  width: 100%;
+  min-height: 3.875rem;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  padding: 0.625rem;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.app-selector-row:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--muted) 65%, transparent);
+}
+
+.app-selector-row[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.app-selector-row[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+.app-selector-row:disabled,
+.app-selector-row[aria-disabled="true"] {
+  cursor: default;
+}
+
+.app-selector-row:disabled .app-selector-copy,
+.app-selector-row[aria-disabled="true"] .app-selector-copy {
+  color: var(--muted-foreground);
+}
+
+.app-selector-mark {
+  display: flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-selector-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.app-selector-name,
+.app-selector-detail {
+  display: block;
+}
+
+.app-selector-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.app-selector-detail {
+  margin-top: 0.125rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.app-selector-check {
+  display: flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--primary);
+}
+
+.app-selector-row[aria-pressed="true"] .app-selector-check {
+  background: color-mix(in srgb, var(--primary) 15%, transparent);
+}
+
+.app-selector-footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.625rem 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.app-selector-action {
+  width: 100%;
+  height: auto;
+  min-height: 2.5rem;
+  border-radius: 0.625rem;
+  margin-top: 0.625rem;
+  white-space: normal;
+  background: transparent;
+}
+
+.app-selector-action:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.app-selector-notice {
+  padding: 0.75rem 0.625rem 0;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 639px) {
+  .app-selector-trigger-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+    line-height: 1.2;
+  }
+  .app-selector-trigger-label {
+    max-width: 100%;
+  }
+  .app-selector-environment {
+    padding: 0;
+    background: transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .shell-rail,
-  .shell-rail .rail-fade {
+  .app-selector-trigger,
+  .app-selector-row {
     transition: none;
+  }
+}
+
+.shell-skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -5rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.shell-skip-link:focus-visible {
+  top: 0.75rem;
+}
+
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.overview-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  background: var(--card);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.015);
+}
+
+.overview-card-featured {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  background: var(--shell-feature);
+}
+
+.overview-icon {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: var(--muted-foreground);
+}
+
+.overview-card-featured .overview-icon {
+  border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  color: var(--primary);
+}
+
+.overview-value {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pools-explorer {
+  background: var(--card);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.015);
+}
+
+.pool-status-active {
+  background: var(--card);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.08);
+}
+
+.pool-live-status {
+  background: var(--background);
+}
+
+.pools-table thead {
+  background: color-mix(in srgb, var(--background) 70%, var(--card));
+}
+
+.pools-table thead th {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  font-size: 0.8125rem;
+}
+
+.pools-table tbody td {
+  height: 104px;
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+
+.pools-table tbody td:first-child {
+  padding-left: 1.5rem;
+}
+
+.pool-guidance {
+  background: color-mix(in srgb, var(--card) 45%, var(--background));
+}
+
+@media (min-width: 1024px) {
+  .shell-brand {
+    border-right: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+}
+
+@media (max-width: 1279px) {
+  .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview-value {
+    font-size: 1.875rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .shell-context {
+    padding-block: 1rem;
+  }
+  .overview-grid {
+    gap: 0.75rem;
+  }
+  .overview-card {
+    padding: 1rem;
+  }
+  .overview-value {
+    font-size: 1.625rem;
+  }
+  .overview-card dt {
+    align-items: flex-start;
+  }
+  .overview-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .pool-toolbar > :last-child {
+    width: 100%;
+    margin-left: 0;
+  }
+  .pool-toolbar [aria-label="Interval"] {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .pool-status-tabs {
+    flex: 1;
+  }
+  .pool-status-tabs button {
+    flex: 1;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .overview-card {
+    padding: 1rem;
+  }
+  .overview-icon {
+    display: none;
+  }
+  .overview-card dt {
+    min-height: 2.625rem;
+  }
+  .overview-value {
+    font-size: 1.375rem;
+  }
+  .overview-card dd {
+    margin-top: 0.5rem;
+  }
+  .overview-card dd > div {
+    margin-top: 0.5rem;
+  }
+  .pool-status-tabs {
+    flex-basis: 100%;
+    order: -1;
   }
 }

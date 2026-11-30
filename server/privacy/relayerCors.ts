@@ -26,7 +26,7 @@ export function relayerCors(env: NodeJS.ProcessEnv = process.env) {
     res.setHeader("Vary", "Origin");
     if (req.method === "OPTIONS") {
       res.setHeader("Access-Control-Allow-Methods", "GET, POST");
-      res.setHeader("Access-Control-Allow-Headers", "content-type, trpc-accept");
+      res.setHeader("Access-Control-Allow-Headers", "content-type, trpc-accept, x-hylsia-asset");
       res.setHeader("Access-Control-Max-Age", "600");
       res.status(204).end();
       return;

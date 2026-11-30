@@ -699,4 +699,45 @@ describe("the words about the next root claim nothing about a schedule no fresh 
       expect(firstRootClause(s).includes("another network")).toBe(MULTI_NETWORK);
     }
   });
+
+  it("describes wallet publication while keeping eligible notes blocked until a root includes them", () => {
+    const screening = screeningBlock({
+      delaySeconds: 0,
+      publicationMode: "wallet",
+      walletPublishable: true,
+      autoPublish: { running: false, seconds: 0 },
+    });
+    const s = { ...at(screening), canPublish: false, publishBlock: "no_key" as const };
+    expect(withdrawHold(s)).toBe("next_root");
+    expect(words(s)).toContain("authorized ASP publisher must approve and publish with its wallet");
+    expect(words(s)).not.toContain("server cannot post");
+    expect(firstRootClause(screening)).toContain("with its wallet after a deposit has passed screening");
+    expect(firstRootClause(screening)).not.toContain("withdrawal on another network");
+  });
+
+  it("still enforces the screening wait when wallet publication is supported", () => {
+    const screening = screeningBlock({ publicationMode: "wallet", walletPublishable: true });
+    const s = {
+      ...at(screening),
+      canPublish: false,
+      publishBlock: "no_key" as const,
+      state: { kind: "waiting" as const, why: "delay" as const, eligibleAt: 4_600, announced: false },
+      eligibleAt: 4_600,
+      now: 1_000,
+      delaySeconds: 3_600,
+    };
+    expect(withdrawHold(s)).toBe("delay");
+    expect(words(s)).toContain("in about 1 h");
+    expect(words(s)).toContain("After the screening wait and confirmations");
+    expect(words(s)).toContain("with its wallet");
+    expect(words(s)).not.toContain("server cannot post");
+  });
+
+  it("does not advertise wallet publication when the policy blocks it", () => {
+    const screening = screeningBlock({ delaySeconds: 0, publicationMode: "wallet", walletPublishable: false });
+    const s = { ...at(screening), canPublish: false, publishBlock: "policy_error" as const };
+    expect(withdrawHold(s)).toBe("next_root");
+    expect(words(s)).toContain("paused until the operator fixes");
+    expect(words(s)).not.toContain("approve and publish with its wallet");
+  });
 });

@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useMemo, type ReactNode } from "react";
+import { ASSET_SYMBOL } from "@/privacy/format";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
-import { ArrowDownToLine, ArrowUpFromLine, Ethereum, Info, Layers, Send, Users, type IconType } from "@/components/icons";
-import { PoolStatePill } from "@/components/landing/usePoolStatus";
+import { ArrowDownToLine, ArrowUpFromLine, Ethereum, Info, Layers, Users, type IconType } from "@/components/icons";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { PRIVACY_NETWORKS } from "@/privacy/config";
 import { poolsForProfile } from "@/privacy/profileData";
@@ -169,140 +169,85 @@ export function Segmented<T extends string>({
   );
 }
 
-/**
- * Dashboard-wide stats strip, led by the anonymity set. In the normal build there is one pool (Robinhood Chain
- * Testnet) and the strip shows its figures. A build with several networks has one pool per network: anonymity sets
- * are never added up (each pool is its own crowd), so the strip shows the largest one and names every network's in
- * its hint, and the pool balance and the counts are totals across the networks, labelled so, with each network's
- * figure in the hint. Amounts are in testnet ETH only: there is no price and no currency switch. Like the landing's
- * status row, it never shows a figure unless a pool is live: while none is deployed it tells the pending story
- * instead.
- */
+/** Public overview. Anonymity sets stay separate; counts and balances may span networks. */
 export default function TopStats() {
   const { configured } = usePrivacy();
   const { q, answer } = usePoolsAnswer("24h");
   const state = poolsState(answer, q.isError, configured);
-  useLogPoolError(state === "error" ? q.error : null, "header");
+  useLogPoolError(state === "error" ? q.error : null, "overview");
   const reports = useMemo(() => networkReports(answer), [answer]);
-
-  if (state === "pending") {
-    // the network by name (several: a line breaks between two names, never inside one)
-    return (
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <PoolStatePill state="pending" />
-        <span className="min-w-0 text-xs text-muted-foreground">
-          {reports.map((r, i) => (
-            <Fragment key={r.network.chainId}>
-              {i > 0 && " · "}
-              <span className="whitespace-nowrap">{r.network.name}</span>
-            </Fragment>
-          ))}
-        </span>
-      </div>
-    );
-  }
-
   const all = answer?.pools ?? [];
-  const loading = state === "loading";
-  const failed = state === "error";
   const count = (f: (p: PoolRow) => number) => all.reduce((s, p) => s + f(p), 0);
   const sum = (f: (p: PoolRow) => bigint) => all.reduce((s, p) => s + f(p), 0n);
-  const shown = (v: string | number) => (failed ? "—" : loading ? "…" : typeof v === "number" ? v.toLocaleString("en-US") : v);
-  const ragequits = count((p) => p.ragequits);
-  // the largest pool's crowd: a withdrawal hides only among its own pool's deposits, so the sets are never summed
   const largest = all.reduce((m, p) => Math.max(m, p.aspRootMembers), 0);
-  // the totals' scope, in words: across the networks, or the one network with a live pool
   const several = all.length > 1;
-  const one = all[0] ? (networkById(all[0].chainId)?.name ?? `chain ${all[0].chainId}`) : "";
-  const across = several ? "across the networks" : one ? `on ${one}` : "";
-  const breakdown = (f: (p: PoolRow) => string) => (reports.length > 1 ? ` (${perNetwork(reports, f)})` : "");
-  // From lg up the strip sits inline in the header, so the later pills join only as the screen widens;
-  // below lg it is its own scrolling row and shows every pill. (Tailwind emits arbitrary min-[…] variants
-  // before lg:, so the widest pill uses rules that never overlap instead of overriding lg:hidden.)
-  const wide = "lg:hidden 2xl:inline-flex";
-  const widest = "hidden max-lg:inline-flex min-[1880px]:inline-flex";
-  // "Largest" only when there are several crowds to choose the largest from
-  const largestLabel = several ? "Largest anonymity set" : TERMS.anonymity.label;
-  const since = (what: string) => `${what} since deployment${across ? `, ${across}` : ""}`;
-
-  if (failed) {
-    // "—" instead of a figure, and the human line (the raw error is in the console)
-    return (
-      <div className="relative flex items-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-        <StatPill icon={Layers} label="Pools" value="—" hint={POOL_DATA_UNAVAILABLE} />
-        <StatPill icon={Users} label={largestLabel} value="—" hint={POOL_DATA_UNAVAILABLE} />
-        <StatPill icon={Ethereum} label={TERMS.balance.label} value="—" hint={POOL_DATA_UNAVAILABLE} className={wide} />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span
-              tabIndex={0}
-              className="inline-flex h-9 shrink-0 cursor-help items-center gap-1.5 whitespace-nowrap rounded-lg px-1 text-xs text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <Info className="h-3.5 w-3.5" aria-hidden /> Unavailable right now
-            </span>
-          </TooltipTrigger>
-          <TooltipContent className="max-w-60">{POOL_DATA_UNAVAILABLE}</TooltipContent>
-        </Tooltip>
-      </div>
-    );
-  }
+  const breakdown = (f: (p: PoolRow) => string) => reports.length > 1 ? ` ${perNetwork(reports, f)}.` : "";
+  const metrics: { label: string; value: string; sub: string; hint: string; icon: IconType }[] = [
+    {
+      label: TERMS.balance.label,
+      value: ethAmount(sum(p => p.tvl)),
+      sub: several ? "Across the networks" : "Currently held in the pool",
+      hint: `${TERMS.balance.hint}${breakdown(p => ethAmount(p.tvl))}`,
+      icon: ASSET_SYMBOL === "ETH" ? Ethereum : Layers,
+    },
+    {
+      label: several ? "Largest anonymity set" : TERMS.anonymity.label,
+      value: largest.toLocaleString("en-US"),
+      sub: "Deposits under a published root",
+      hint: `${TERMS.anonymity.hint} Each network has its own set.${breakdown(p => p.aspRootMembers.toLocaleString("en-US"))}`,
+      icon: Users,
+    },
+    {
+      label: "Total deposits",
+      value: count(p => p.deposits).toLocaleString("en-US"),
+      sub: "Since deployment",
+      hint: `Deposits since deployment${several ? ", across the networks" : ""}. Amounts and depositor addresses are public.${breakdown(p => p.deposits.toLocaleString("en-US"))}`,
+      icon: ArrowDownToLine,
+    },
+    {
+      label: "Private withdrawals",
+      value: count(p => p.withdrawals).toLocaleString("en-US"),
+      sub: "Since deployment",
+      hint: `Private withdrawals since deployment${several ? ", across the networks" : ""}. Public exits are counted separately: ${plural(count(p => p.ragequits), "ragequit")}.${breakdown(p => p.withdrawals.toLocaleString("en-US"))}`,
+      icon: ArrowUpFromLine,
+    },
+  ];
 
   return (
-    // relative: the strip, not the sticky header, holds the screen-reader-only text below, so it scrolls inside the
-    // strip instead of widening the page on phones
-    <div className="relative flex items-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-      <StatPill
-        icon={Layers}
-        label="Pools"
-        value={shown(all.length)}
-        hint={
-          several || reports.length > 1
-            ? "One ETH pool per network. Each is its own anonymity set: a withdrawal hides only among its own pool's deposits."
-            : `The ETH privacy pool${one ? ` on ${one}` : ""}. A withdrawal hides among its deposits under the published association-set root.`
-        }
-      />
-      <StatPill
-        icon={Users}
-        label={largestLabel}
-        value={shown(largest)}
-        hint={
-          several
-            ? `${reports.length > 1 ? `${perNetwork(reports, (p) => p.aspRootMembers.toLocaleString("en-US"))}. ` : ""}Deposits under each pool's published association-set root. A withdrawal hides only among deposits in its own network's pool; amounts and timing can narrow it.`
-            : `Deposits under the pool's published association-set root: a private withdrawal could have come from any of them. Amounts and timing can narrow it.`
-        }
-      />
-      <StatPill
-        icon={Ethereum}
-        label={
-          <>
-            {TERMS.balance.label}
-            {several && <span className="sr-only"> across the networks</span>}
-          </>
-        }
-        value={shown(ethAmount(sum((p) => p.tvl)))}
-        hint={`Testnet ETH held by the pool ${several ? "contracts across the networks" : `contract${one ? ` on ${one}` : ""}`}${breakdown((p) => ethAmount(p.tvl))}. Amounts are public; who owns each note is not.`}
-      />
-      <StatPill
-        icon={ArrowDownToLine}
-        label="Deposits"
-        value={shown(count((p) => p.deposits))}
-        hint={`${since("Deposits")}${breakdown((p) => p.deposits.toLocaleString("en-US"))}. Amounts and depositor addresses are public.`}
-        className={wide}
-      />
-      <StatPill
-        icon={ArrowUpFromLine}
-        label={TERMS.withdrawals.label}
-        value={shown(count((p) => p.withdrawals))}
-        hint={`${since("Private withdrawals")}. Public ragequits are counted separately: ${loading ? "…" : plural(ragequits, "ragequit")}.`}
-        className={wide}
-      />
-      <StatPill
-        icon={Send}
-        label={TERMS.feesPaid.label}
-        value={shown(ethAmount(sum((p) => p.feesPaid)))}
-        hint={`${TERMS.feesPaid.hint} All time${across ? `, ${across}` : ""}.`}
-        className={widest}
-      />
-    </div>
+    <section aria-label="Pool overview" className="pool-overview">
+      <dl className="overview-grid">
+        {metrics.map(({ label, value, sub, hint, icon: Icon }, index) => (
+          <div key={label} className={`overview-card ${index === 0 ? "overview-card-featured" : ""}`}>
+            <dt className="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
+              <span>{label}</span>
+              <span className="overview-icon"><Icon className="h-4 w-4" aria-hidden /></span>
+            </dt>
+            <dd className="mt-5">
+              {state === "loading" ? (
+                <span className="overview-loading block h-9 w-28 rounded-md bg-muted motion-safe:animate-pulse" aria-label="Loading" />
+              ) : (
+                <span className="overview-value">{state === "live" ? value : "—"}</span>
+              )}
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <p className="text-[13px] leading-5 text-muted-foreground">
+                  {state === "pending" ? "Awaiting deployment" : state === "error" ? "Data unavailable" : sub}
+                </p>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label={`About ${label}`} className="shrink-0 rounded text-muted-foreground/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                      <Info className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-72">{state === "error" ? POOL_DATA_UNAVAILABLE : hint}</TooltipContent>
+                </Tooltip>
+              </div>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {reports.some(r => r.state === "unavailable") && state === "live" && (
+        <p className="mt-3 text-sm text-muted-foreground">Some network data is unavailable. These figures include the pools that could be read.</p>
+      )}
+    </section>
   );
 }

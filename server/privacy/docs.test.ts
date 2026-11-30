@@ -6,6 +6,13 @@ import {
   searchDocs,
 } from "../../client/src/docs/content";
 import { isDocsArea, isPrivacyArea } from "../../client/src/areas";
+import {
+  APPLICATION_PROFILES,
+  applicationDeploymentsForAsset,
+  applicationProfileAvailable,
+  type ApplicationProfile,
+} from "../../shared/privacy/applicationProfiles";
+import { POOL_ASSET_IDS, POOL_ASSETS } from "../../shared/privacy/assets";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -83,12 +90,69 @@ describe("standalone documentation navigation and search", () => {
 
 // These statements concern a reproduced loss-of-access condition, so keep the public copy aligned with the report.
 describe("documentation and website safety alignment", () => {
+  it("lists the same network, asset and pool identities as the application selectors", () => {
+    const deployment = DOC_PAGES.find(page => page.slug === "deployment")!;
+    const networks = deployment.sections
+      .find(section => section.id === "network")!
+      .blocks.find(block => block.kind === "table")!;
+    expect(networks.kind).toBe("table");
+    if (networks.kind !== "table") return;
+    const profiles: ApplicationProfile[] = [
+      "robinhood-mainnet",
+      "ethereum-mainnet",
+      "robinhood-testnet",
+    ];
+    for (const profile of profiles) {
+      const info = APPLICATION_PROFILES[profile];
+      const row = networks.rows.find(row => row[1] === String(info.chainId));
+      expect(row).toBeDefined();
+      const available = POOL_ASSET_IDS.filter(asset =>
+        applicationProfileAvailable(profile, asset)
+      );
+      expect(row![2].split(", ")).toEqual(
+        available.map(asset => POOL_ASSETS[asset].symbol)
+      );
+      for (const asset of available) {
+        const record = applicationDeploymentsForAsset(asset)[info.chainId];
+        expect(JSON.stringify(deployment)).toContain(record.pool);
+        if (record.asset)
+          expect(JSON.stringify(deployment)).toContain(record.asset);
+      }
+    }
+    expect(networks.rows.find(row => row[1] === "4663")![2]).not.toContain(
+      "USDC"
+    );
+  });
+
+  it("explains mainnet wallet publication, token approval, and protocol-specific recovery", () => {
+    const body = (slug: string) =>
+      JSON.stringify(DOC_PAGES.find(page => page.slug === slug));
+    expect(body("deposit")).toContain("finite token allowance");
+    expect(body("deposit")).toContain("12 confirmations");
+    expect(body("screening")).toContain("Publish eligibility root");
+    expect(body("recovery")).toContain("different key-derivation domains");
+    expect(body("ragequit")).toContain("issuer freezes");
+    const security = DOC_PAGES.find(page => page.slug === "security")!;
+    const status = JSON.stringify(
+      security.sections.find(section => section.id === "release-status")
+    );
+    expect(status).toContain("H-01 applies to legacy testnet v1");
+    expect(status).toContain("binds each spend nullifier to its deposit label");
+    expect(status).toContain("not independently audited");
+    expect(JSON.stringify(DOC_PAGES)).not.toMatch(
+      /Mainnet is not live|There is no mainnet pool|Preparation only; mainnet operations are blocked/
+    );
+  });
+
   it("uses the same duplicate-nullifier limitation and distinguishes deployment from validation", async () => {
-    const { DUPLICATE_NOTE_RISK, PUBLIC_VALIDATION_STATUS } = await import("../../client/src/privacy/safetyCopy");
-    const security = DOC_PAGES.find((page) => page.slug === "security")!;
+    const { DUPLICATE_NOTE_RISK, PUBLIC_VALIDATION_STATUS } =
+      await import("../../client/src/privacy/safetyCopy");
+    const security = DOC_PAGES.find(page => page.slug === "security")!;
     expect(JSON.stringify(security)).toContain(DUPLICATE_NOTE_RISK);
     expect(JSON.stringify(security)).toContain(PUBLIC_VALIDATION_STATUS);
-    expect(searchDocs("nullifier").some((result) => result.page.slug === "ragequit")).toBe(true);
+    expect(
+      searchDocs("nullifier").some(result => result.page.slug === "ragequit")
+    ).toBe(true);
   });
 
   it("does not restore the website's incorrect guarantee of duplicate-note ragequit recovery", async () => {
@@ -96,22 +160,34 @@ describe("documentation and website safety alignment", () => {
     const files = [
       "client/src/components/privacy/NotesPanel.tsx",
       "client/src/components/privacy/PrivacyNotice.tsx",
-      "client/src/components/landing/sections/Faq.tsx",
+      "client/src/pages/Landing.tsx",
     ];
     for (const file of files) {
       const source = fs.readFileSync(file, "utf8");
       expect(source).toContain("DUPLICATE_NOTE_RISK");
-      expect(source.replace(/\s+/g, " ")).not.toMatch(/others can only be recovered through ragequit|public exit back to the depositing address always works/);
+      expect(source.replace(/\s+/g, " ")).not.toMatch(
+        /others can only be recovered through ragequit|public exit back to the depositing address always works/
+      );
     }
   });
 
   it("points the deposit guide to the actual vault and describes its current tabs", () => {
-    const deposit = DOC_PAGES.find((page) => page.slug === "deposit")!;
-    const cards = deposit.sections.flatMap((section) => section.blocks.filter((block) => block.kind === "cards"));
-    expect(cards.some((block) => block.kind === "cards" && block.items.some((item) => item.href === "/pools/vault"))).toBe(true);
+    const deposit = DOC_PAGES.find(page => page.slug === "deposit")!;
+    const cards = deposit.sections.flatMap(section =>
+      section.blocks.filter(block => block.kind === "cards")
+    );
+    expect(
+      cards.some(
+        block =>
+          block.kind === "cards" &&
+          block.items.some(item => item.href === "/pools/vault")
+      )
+    ).toBe(true);
     expect(JSON.stringify(deposit)).toContain("Backup & recovery");
-    const withdrawal = DOC_PAGES.find((page) => page.slug === "withdraw")!;
-    expect(JSON.stringify(withdrawal)).toContain("Pay your own gas (from my wallet)");
+    const withdrawal = DOC_PAGES.find(page => page.slug === "withdraw")!;
+    expect(JSON.stringify(withdrawal)).toContain(
+      "Pay your own gas (from my wallet)"
+    );
     expect(JSON.stringify(withdrawal)).toContain("Connection settings");
   });
 });

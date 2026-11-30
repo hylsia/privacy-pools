@@ -6,204 +6,220 @@
 
 <h1 align="center">Hylsia Privacy Pools</h1>
 
-<p align="center">
-  <strong>Your assets. Your privacy.</strong>
-</p>
+<p align="center"><strong>Your assets. Your privacy.</strong></p>
 
 <p align="center">
-  A privacy pools research project by <strong>Hylsia Research</strong>, with a native ETH deployment on Ethereum and a separate Robinhood Chain Testnet pool.
+  Privacy pools, local zero-knowledge proofs, and recoverable encrypted vaults.<br />
+  Built by <strong>Hylsia Research</strong> for Ethereum and Robinhood Chain.
 </p>
 
 <p align="center">
   <a href="https://hylsiapools.tech/">Website</a> ·
   <a href="https://hylsiapools.tech/docs">Documentation</a> ·
-  <a href="https://hylsiapools.tech/docs/manifesto">Manifesto</a> ·
-  <a href="#local-development">Getting started</a> ·
-  <a href="#developer-modules">Developer modules</a> ·
-  <a href="#contributing">Contributing</a>
+  <a href="https://github.com/hylsia/privacy-pools">GitHub</a> ·
+  <a href="https://hylsiapools.tech/docs/deployment">Contracts</a> ·
+  <a href="#getting-started">Getting started</a> ·
+  <a href="SECURITY.md">Security</a>
 </p>
 
----
+Hylsia is an open-source privacy application for depositing assets into a shared pool and proving the right to withdraw without revealing which eligible deposit is being spent. Proofs are generated on the user's device, and an encrypted vault supports note discovery, partial withdrawals, and recovery from backup.
 
-Hylsia combines zero-knowledge ETH withdrawals, an encrypted seed vault, and association-set screening in one web application. Users deposit ETH into a pool, generate ownership proofs on their device, and withdraw through a relayer or a wallet that pays its own gas.
-
-The repository includes the application, Solidity contracts, Circom circuits, operator services, and shared TypeScript modules. It is intended for developers and researchers exploring how privacy pools work, how notes can be recovered, and where transaction metadata can still reveal relationships.
+This repository contains the web application, Solidity contracts, Circom circuits, shared TypeScript modules, and publisher and relayer tooling. It also includes Hylsia Stealth and a separate native Monero wallet.
 
 > [!WARNING]
-> **The hosted application defaults to testnet. No independent audit.**
->
-> The active testnet v1 pool has a known deposit-reuse issue, **H-01**, that can leave funds inaccessible. Native ETH v2 has been deployed to **Ethereum mainnet using an explicitly authorized single-operator trusted setup**. The application now supports a separate mainnet profile, wallet-approved ASP publication and self-paid withdrawals. Mainnet has not been independently audited. Deploy the updated client/server together; see [application operation](docs/privacy-pools/application-mainnet.md) and the [deployment trust model](docs/privacy-pools/single-operator-mainnet.md).
+> **Experimental software. No independent security audit.** Mainnet deployments use a disclosed single-operator trusted setup. Public transaction metadata and operator assumptions still affect privacy. Review the [security status](#security-and-trust) before using real funds.
 
-## Why Hylsia
+## Features
 
-Public blockchains make transactions verifiable while exposing amounts, timing, and financial relationships. Hylsia explores how a user can prove ownership of an eligible note without publishing its secrets.
+| Feature                       | Implementation and scope                                                                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Privacy pools**             | Native ETH and ERC-20 pool implementations, local Groth16 proofs, self-paid withdrawals, and optional relayer submission.                                                               |
+| **Encrypted vault**           | Password-protected seed storage, encrypted backups, restore verification, and note discovery from public chain history.                                                                 |
+| **Partial withdrawals**       | Withdraw part of a note and retain the remainder as a recoverable change note.                                                                                                          |
+| **Association-set screening** | Prove membership in a published eligibility set; the dashboard shows confirmation, screening, and publication progress.                                                                 |
+| **Hylsia Stealth**            | Ethereum USDC and Robinhood USDG receive links, fresh recipient addresses, encrypted profiles, payment discovery, and recovery files.                                                   |
+| **Native Monero / XMR**       | Browser wallet with local signing, encrypted backups, HTTPS node synchronization, subaddresses, QR codes, and reviewed sends. An optional local Wallet RPC companion is also available. |
+| **Funds origin certificates** | Recipient-signed certificates for confirmed Ethereum USDC private withdrawals, with verifier challenges, independent RPC verification, and JSON/print export.                           |
+| **Public exit**               | Proof-based ragequit for an unspent note, using the original depositor wallet and subject to the protocol's conditions.                                                                 |
 
-The design brings three concerns together:
+**Private Fund is temporarily disabled** through [the feature configuration](config/features.json). Its implementation and [research documentation](docs/privacy-pools/private-fund.md) remain in the repository. The factory and independent-ceremony workflows are development tooling, with public releases still subject to their documented review requirements.
 
-- **Proof generation on the device.** Seeds, note secrets, and witnesses stay in the unlocked client session.
-- **Recovery from an encrypted backup.** A seed and complete public chain history reconstruct notes and their remaining balances.
-- **Explicit operator roles.** The association-set publisher determines eligibility for private withdrawals; a relayer submits proof-authorized transactions. Their powers and limitations are documented.
+## How a pool withdrawal works
 
-Privacy also depends on the size of the eligible set and how the application is used. Amounts, timing, RPC access, relayer metadata, and gas-paying wallets can reveal links. See the [privacy guide](https://hylsiapools.tech/docs/privacy).
+1. **Create or restore a vault.** Export an encrypted backup and verify that it restores the same seed before depositing.
+2. **Deposit into an enabled pool.** The wallet submits the deposit; ERC-20 deposits request a finite allowance when needed. Transactions require ETH for gas on the selected network.
+3. **Wait for eligibility and publication.** Registered public pools require a one-hour screening delay and chain confirmations: 12 on Ethereum, 1 on Robinhood Chain. An authorized ASP publisher must then publish a root that includes the deposit.
+4. **Prepare the recipient and withdraw.** Select a note, amount, and recipient. The browser generates the ownership and membership proofs, then a wallet or compatible relayer submits the transaction. A partial withdrawal creates a change note.
 
-## What the application includes
+For a Stealth recipient, first prepare a fresh address, download the payment recovery file, and confirm that it has been saved. A relayer deducts its quoted fee from the gross withdrawal; self-paid submission requires the connected wallet to cover gas.
 
-| Capability                  | What it does                                                                                                                      |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Native ETH deposits         | Records deposit commitments and discovers the resulting notes in My vault.                                                        |
-| Private withdrawals         | Generates Groth16 proofs locally and supports relayed or self-paid submission.                                                    |
-| Partial withdrawals         | Returns the remaining value to the pool as a recoverable change note.                                                             |
-| Encrypted vault and backups | Protects the seed with a password and verifies that an exported backup restores it.                                               |
-| Association-set screening   | Proves that a note's label belongs to the published eligible set.                                                                 |
-| Public exit                 | Provides ragequit for an unspent note, with its ownership proof and original depositor wallet, subject to the v1 H-01 limitation. |
-| Product documentation       | Explains deposits, withdrawals, recovery, screening, and privacy limits at `/docs`.                                               |
+> [!IMPORTANT]
+> **Eligible does not mean ready to withdraw.** A note marked “Waiting for eligibility publication” needs inclusion in a confirmed ASP root. Waiting alone cannot complete this step while automatic publication is inactive. Use [Withdrawal readiness and publisher handoff](docs/security/asp-withdrawal-handoff-2026-11-29.md) for the manual flow, or the [ASP worker runbook](docs/privacy-pools/asp-worker.md) for operator activation.
 
-The implemented asset is **native ETH**. ERC-20 pools, shielded transfers, payment links, and bridging remain outside the current application.
+Public exit does not require ASP approval, but reveals the deposit label and can link a change note to earlier activity. It still requires an unspent note, a valid proof, the original depositor wallet, and gas.
 
-## How a withdrawal works
+## Networks and deployments
 
-1. **Prepare the vault.** Create or restore a vault, export its encrypted backup, and verify that backup before depositing. For the active v1 protocol, use one browser profile per backup while H-01 remains open.
-2. **Deposit testnet ETH.** The pool records a commitment, and the vault recognizes the note using its derived secrets.
-3. **Wait for inclusion.** On Robinhood Chain Testnet, a confirmed deposit becomes eligible one hour after its block timestamp, then waits for a published root that includes it.
-4. **Generate a proof and withdraw.** The device proves ownership and association-set membership. A relayer or connected wallet submits the transaction; a partial withdrawal creates a change note.
+The table describes the application policy in this checkout. A running website needs the matching client/server build, configuration, RPC access, and operational services. Each chain and asset has its own pool and anonymity set.
 
-The recipient receives `withdrawal amount − relayer fee`. Any unwithdrawn note value becomes change. Eligibility and inclusion are separate steps, and association-set counts represent deposits rather than independent people.
+| Network                 | Chain ID | Asset                   | Recorded pool                                                                                                          | New app deposits |
+| ----------------------- | -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Ethereum                | `1`      | USDC                    | [`0x0284…7fFA`](https://eth.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract)            | Beta             |
+| Ethereum                | `1`      | ETH                     | [`0xAC84…Cfea`](https://eth.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract)            | Maintenance      |
+| Ethereum                | `1`      | USDG                    | [`0x5F69…Ca83`](https://eth.blockscout.com/address/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83?tab=contract)            | Maintenance      |
+| Robinhood Chain         | `4663`   | USDG                    | [`0x0284…7fFA`](https://robinhoodchain.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract) | Beta             |
+| Robinhood Chain         | `4663`   | ETH                     | [`0xAC84…Cfea`](https://robinhoodchain.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract) | Maintenance      |
+| Robinhood Chain Testnet | `46630`  | Testnet ETH · legacy v1 | [`0xbBc4…913f`](contracts/deployments/46630.json)                                                                      | Disabled: H-01   |
 
-Ragequit does not require ASP approval, but it reveals the deposit label. Exiting a change note can link it to its original deposit and earlier partial withdrawal.
+The beta accepts custom positive amounts with up to six decimal places, subject to the contract minimum, wallet balance, and available capacity. Both enabled pools have a **100-token per-deposit maximum** and a **1,000-token pool-balance soft cap**. These limits are application checks; direct calls, direct token transfers, or concurrent activity can exceed or consume the configured capacity. Maintenance disables new app deposits; existing withdrawals and public exits retain their normal conditions.
 
-## Network and development status
+Full addresses, deployment records, source references, and trust models are available in:
 
-| Area                    | Status                                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Active implementation   | Protocol v1 on Robinhood Chain Testnet, chain ID `46630`.                                                                         |
-| Asset                   | Native ETH. The hosted application uses testnet; the Ethereum contract is a separate mainnet deployment. |
-| Recorded pool           | `0xbBc4362133e4d50157206Cc907909d0C0211913f`                                                                                      |
-| Protocol v2             | Label-bound nullifiers, random recovery nonces, protocol-specific backups and application/server integration; Ethereum uses a separately finalized native ETH package. |
-| Robinhood Chain mainnet | Chain ID `4663`; preparation only. No mainnet pool deployment is recorded.                                                        |
-| Ethereum mainnet | Chain ID `1`; native ETH v2 deployed at [`0xAC84cFAC0a7C55760197b0681576CD27837cCfea`](https://eth.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea). Application source supports its separate mainnet vault, manual wallet publisher and self-paid withdrawals; hosting needs the updated build. |
-| Security review         | Ethereum deployment uses final keys from one operator, without an independent audit. The separate reviewed application-release gate remains closed. |
+- [Contract documentation](https://hylsiapools.tech/docs/deployment) and [deployment records](contracts/deployments/).
+- [Ethereum and Robinhood application profiles](docs/privacy-pools/application-mainnet.md).
+- [Stablecoin pools](docs/privacy-pools/erc20-mainnet.md) and [beta deposit limits](docs/privacy-pools/flagship-deposit-limits.md).
+- [Ethereum single-operator setup](docs/privacy-pools/single-operator-mainnet.md) and [Robinhood mainnet deployment](docs/privacy-pools/robinhood-mainnet.md).
 
-Pool details come from the [testnet deployment record](contracts/deployments/46630.json) and [Ethereum deployment record](contracts/deployments/1.json). A deployed contract and passing local tests do not establish that public wallet, browser, hosting, and operational validation are complete.
+### $HYL project token
 
-Read the [v2 development notes](docs/privacy-pools/protocol-v2-candidate.md) and [mainnet migration runbook](docs/privacy-pools/mainnet-migration.md) for the current implementation and remaining release work.
+**Network:** Robinhood Chain mainnet · **Chain ID:** `4663`
 
-## Local development
+**Contract address:** [`0xaecf9909e55f5e98b84a9a737db0238b87393e1a`](https://robinhoodchain.blockscout.com/address/0xaecf9909e55f5e98b84a9a737db0238b87393e1a?tab=contract)
 
-Use **Node.js 20.19+** and **npm 11**. Contract and local end-to-end tests also require **Foundry** (`forge` and `anvil`).
+$HYL is separate from the privacy pool contracts and the supported deposit assets listed above.
 
-From a fresh checkout without service signer keys:
+## Getting started
+
+### Requirements
+
+- **Node.js 24** and **npm 11.6.2** match CI and [`.nvmrc`](.nvmrc). The package requires Node.js 20.19 or later.
+- **Foundry** (`forge` and `anvil`) is needed for Solidity tests and local EVM end-to-end flows. CI pins Foundry `v1.7.1`.
+- A modern browser with Web Worker support is required for browser proof generation.
+
+### Run the application
 
 ```sh
+git clone https://github.com/hylsia/privacy-pools.git
+cd privacy-pools
 npm ci
 PRIVACY_ASP_AUTO_PUBLISH_SECONDS=0 npm run dev
 ```
 
-Open `http://localhost:3000`. The development server selects another available port if necessary.
+Open **http://localhost:3000**, or the alternate port printed by the server. This starts the UI and API with automatic ASP publication disabled. A fresh checkout needs no `.env` file or service signer key for UI inspection and ordinary checks. The default development scope is Robinhood Chain Testnet, where new legacy v1 deposits are disabled.
 
-| Route          | Purpose                                           |
-| -------------- | ------------------------------------------------- |
-| `/`            | Project introduction.                             |
-| `/pools`       | Pool statistics and public activity.              |
-| `/pools/vault` | Vault, notes, deposits, withdrawals, and backups. |
-| `/docs`        | Product documentation and guides.                 |
+For configuration, start with [`.env.example`](.env.example). Use [the v2 local profile](config/v2-local.env.example) and [native ETH v2 runbook](docs/privacy-pools/native-eth-v2.md) for disposable-chain transaction testing. Use [the mainnet application guide](docs/privacy-pools/application-mainnet.md) for matching client/server profiles and public RPC settings. Every `VITE_` variable is public and must contain no secrets.
 
-See [`.env.example`](.env.example) for configuration and the [developer reference](docs/privacy-pools/README.md) for operational details. UI inspection does not require a service private key. Transaction flows additionally require the configured network, wallet, and relevant services.
+| Route                        | Purpose                                                         |
+| ---------------------------- | --------------------------------------------------------------- |
+| `/`                          | Landing page and project links.                                 |
+| `/pools`                     | Pool statistics and public activity.                            |
+| `/pools/vault`               | Vault, notes, deposits, withdrawals, and backup recovery.       |
+| `/pools/stealth`             | Stealth profiles, receive links, discovery, and transfers.      |
+| `/pools/monero`              | Native Monero browser wallet.                                   |
+| `/funds-origin`              | Wallet-free introduction and educational certificate example.   |
+| `/pools/funds-origin`        | Independent certificate verification and challenge generation.  |
+| `/pools/funds-origin/create` | Certificate creation from a confirmed Ethereum USDC withdrawal. |
+| `/docs`                      | Product documentation and guides.                               |
 
-For local v2 work, use the [local profile](config/v2-local.env.example). For mainnet preparation, merge the public configuration fields from the [mainnet profile](config/robinhood-mainnet.env.example) into your own environment. Completing that configuration does not approve a protocol release.
-The [ceremony workflow](docs/privacy-pools/mainnet-ceremony.md) describes the independent-contributor path. The [Ethereum deployment](docs/privacy-pools/single-operator-mainnet.md) instead uses explicit project-owner authorization for final keys from one operator, with its trust model recorded honestly.
-The [native ETH v2 runbook](docs/privacy-pools/native-eth-v2.md) covers its separate runtime, final-artifact packaging, local acceptance tests and dedicated deployment command. The default reviewed route requires independent review; the application also has the owner's exact [single-operator Ethereum authorization](docs/privacy-pools/application-mainnet.md).
-The [two-network deployment guide](docs/privacy-pools/dual-mainnet.md) covers Ethereum and Robinhood Chain targets, per-chain budgets and the deployment-only environment signer.
-The [application network guide](docs/privacy-pools/application-mainnet.md) covers the upper-right Testnet/Mainnet menu, separate vaults/backups, final proving assets, wallet-signed ASP roots and optional relayers. Production builds enable the exact authorized Ethereum profile by default; development uses the public flags in [the application profile](config/application-mainnet.env.example).
+**Moving from localhost to the public website:** browser storage is isolated by origin. Restore the original encrypted vault backup to recover its notes. Connecting the same EVM wallet or creating another vault does not restore the original seed. Pool vaults, Stealth profiles, and Monero wallets have separate backups.
 
-### Validation commands
+### Build and validate
 
-| Command                                     | Purpose                                                                                                                                  |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run check`                             | TypeScript checks.                                                                                                                       |
-| `npm run check:privacy-scripts`             | Release and deployment tooling type checks.                                                                                              |
-| `npm run check:artifacts`                   | Fresh-clone verification of the committed v1 frozen artifacts.                                                                            |
-| `npm test`                                  | Application and shared-module tests.                                                                                                     |
-| `npm run build`                             | Client, standalone Node server, and Vercel API bundle build.                                                                               |
-| `npm run zk:contracts:test`                 | Solidity tests with Foundry.                                                                                                             |
-| `npm run zk:e2e`                            | V1 flows on two local Anvil chains.                                                                                                      |
-| `npm run zk:v2:e2e`                         | V2 deployment, recovery, publisher, relayer, and exit flows on a disposable local Anvil. Requires the separate v2 development artifacts. |
-| `npm run zk:mainnet:preflight -- --offline` | Mainnet configuration and release-blocker report without RPC reads or transactions.                                                      |
-
-> [!IMPORTANT]
-> Keep the active proving artifacts intact. `npm run zk:build` regenerates the setup and is not a getting-started step for the existing pool. Protocol, circuit, verifier, key, manifest, and deployment changes must stay versioned and coordinated.
-
-Owner and deployer custody stays outside the application runtime. Deployment and publisher commands can broadcast transactions; follow their runbooks before using them.
-
-## Developer modules
-
-[`shared/privacy/`](shared/privacy/) contains the TypeScript modules used by the application and server. They are the foundation for future SDK work; a separately published package and stable external API are not available yet.
-
-| Area                                  | Source                                                                                                                |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Note derivation and scope             | [`notes.ts`](shared/privacy/notes.ts), [`context.ts`](shared/privacy/context.ts)                                      |
-| Hashing and Merkle trees              | [`poseidon.ts`](shared/privacy/poseidon.ts), [`merkleTree.ts`](shared/privacy/merkleTree.ts)                          |
-| ABI and network configuration         | [`abi.ts`](shared/privacy/abi.ts), [`networks.ts`](shared/privacy/networks.ts)                                        |
-| Backup encryption and event discovery | [`vault.ts`](shared/privacy/vault.ts), [`indexer.ts`](shared/privacy/indexer.ts)                                      |
-| Protocol selection and v2             | [`runtime.ts`](shared/privacy/runtime.ts), [`protocols.ts`](shared/privacy/protocols.ts), [`v2/`](shared/privacy/v2/) |
-| Screening and API types               | [`screening.ts`](shared/privacy/screening.ts), [`api.ts`](shared/privacy/api.ts)                                      |
-| Local proof generation                | [`prover.ts`](shared/privacy/prover.ts)                                                                               |
-
-The main entry point is [`shared/privacy/index.ts`](shared/privacy/index.ts); proving helpers have a separate module entry point.
-
-## Repository layout
-
-```text
-client/src/           Application, vault interface, and product docs
-server/privacy/       Pool APIs, publisher, and relayer
-shared/privacy/       Shared primitives and protocol runtime
-contracts/            Solidity contracts, tests, and deployment scripts
-circuits/             Circom sources and separate v1/v2 build workspaces
-client/public/zk/     Active v1 proving artifacts and integrity manifest
-scripts/privacy/      Local acceptance tests and operator tooling
-docs/privacy-pools/   Architecture, development notes, and release runbooks
-docs/security/        Findings, verification evidence, and frozen artifact hashes
+```sh
+npm run check
+npm run check:privacy-scripts
+npm run check:artifacts
+npm test
+npm run build
 ```
 
-## Security status
+`npm run build` emits the client, standalone Node server, serverless API, and ASP worker bundle. Run the Node build with `npm start`; configure its network profiles and public RPCs for the intended environment. The beta rollout requires [API deployment before the client](docs/privacy-pools/flagship-deposit-limits.md#runbook-rollout-api-first-then-client).
 
-**H-01 remains open for the active v1 deployment.** Concurrent use of the same backup across browser profiles or devices can reuse a note precommitment and its spend nullifier. Spending one deposit can then make another deposit inaccessible through both withdrawal and ragequit. Same-profile tab coordination reduces local concurrency risk but does not resolve cross-device reuse.
+Additional checks:
 
-V2 uses label-bound nullifiers and public random recovery nonces. Ethereum's native ETH v2 deployment uses separately finalized keys from a single operator; the final-key package passed nine real proofs and 17 native ETH contract regressions. This does not establish independent participation, an audit, or public application readiness. The testnet/development artifacts remain separate.
+| Command                       | Scope                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm run zk:contracts:test`   | Solidity regressions; requires Foundry.                                                                               |
+| `npm run check:prover:build`  | Real proofs in the emitted browser worker after building; no RPC or transactions.                                     |
+| `npm run zk:v2:e2e`           | Local v2 deposit, recovery, publisher, relayer, and exit flows; requires the separate development artifacts.          |
+| `npm run stealth:browser:e2e` | Opt-in Stealth browser acceptance on owned Anvil; see [setup](docs/privacy-pools/stealth.md#validation).              |
+| `npm run monero:browser:e2e`  | Opt-in browser wallet acceptance with local regtest fixtures; see [setup](docs/privacy-pools/monero.md#verification). |
 
-- [Security findings](docs/security/findings.md)
-- [V2 protocol and validation notes](docs/privacy-pools/protocol-v2-candidate.md)
-- [Release checklist](docs/privacy-pools/release-checklist.md)
-- [Association-root window](docs/privacy-pools/asp-window.md)
-- [Frozen artifact inventory](docs/security/frozen-artifacts.json)
+[CI](.github/workflows/ci.yml) runs application, artifact, build, browser-prover, and Solidity checks. Opt-in transaction and browser tests have additional fixture/tool requirements; they are not all exercised by `npm test`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the review process and toolchain.
+
+> [!IMPORTANT]
+> Preserve deployed proving artifacts. `npm run zk:build` regenerates setup material and is **not** a getting-started step. Changes to circuits, keys, verifiers, manifests, or deployment records require a coordinated, versioned release.
+
+## Architecture
+
+The EVM pool flow separates the local note witness from the public withdrawal transaction:
+
+```mermaid
+flowchart LR
+    W[User wallet] -->|Deposit| P[Privacy pool]
+    V[Local vault] -->|Note witness| Z[Browser prover]
+    C[Public chain data] --> Z
+    Z -->|Proof and public inputs| S[Wallet or relayer]
+    S -->|Withdrawal transaction| P
+    A[ASP publisher] -->|Eligibility root| P
+    P -->|Asset transfer| R[Recipient]
+```
+
+The browser creates the proof from vault secrets and public chain data; the contract checks the submitted proof and its public inputs. The ASP publisher controls eligibility-root publication. A relayer submits proof-authorized withdrawals and charges a quoted fee; users can instead pay their own gas.
+
+The web stack uses **React, TypeScript, Vite, Express, tRPC, and viem**. Pool proofs use **Circom, Groth16/snarkjs, Poseidon, and Solidity verifiers**. The separate Monero integration uses a self-hosted `monero-ts` WebAssembly worker and an explicitly selected HTTPS daemon.
+
+```text
+client/src/           Web app, local wallets, proof workers, and product docs
+server/privacy/       Public pool APIs, ASP publication, and relayer services
+server/monero/        Optional loopback Wallet RPC companion
+shared/privacy/       Note derivation, trees, backups, protocols, and verification
+contracts/            Solidity contracts, tests, deployment scripts, and records
+circuits/             Separate v1/v2 Circom sources and build workspaces
+client/public/zk/     Historical v1 public proving artifacts and integrity manifest
+scripts/privacy/      Acceptance tests, release tooling, and operator commands
+docs/privacy-pools/   Protocol references and operational runbooks
+docs/security/        Findings, review evidence, and artifact integrity records
+```
+
+Shared pool modules are available through [`shared/privacy/index.ts`](shared/privacy/index.ts), with proving helpers in [`prover.ts`](shared/privacy/prover.ts). They are internal modules; there is no separately published stable SDK yet.
+
+## Security and trust
+
+- **Setup and audit:** mainnet uses final keys from one operator. Independent participation, toxic-waste destruction, and an independent security audit have not been established. Passing tests or source verification does not establish security.
+- **Legacy v1:** [H-01](docs/security/findings.md) remains open. Concurrent use of the same backup across devices can reuse a nullifier and make another deposit inaccessible through both private withdrawal and public exit. New v1 app deposits are disabled; v2 uses label-bound nullifiers and random recovery nonces.
+- **Privacy:** deposits and withdrawals remain public. Amounts, timing, gas funding, RPC access, relayer metadata, and small eligible sets can reveal relationships. Stealth does not provide Monero-equivalent privacy; stablecoin issuer controls remain relevant.
+- **Recovery and custody:** keep backups and passwords private. Public chain history cannot recover a lost seed. An unlocked or compromised browser can operate its wallets. Native Monero mainnet spending has not been validated with real funds; automated send tests use owned regtest fixtures.
+- **Certificates:** a funds origin certificate demonstrates historical association-set acceptance and recipient control for a challenge. It does not prove legal source, depositor identity, or that funds are free of illicit activity.
+- **Known dependencies:** the [29 November 2026 repository review](docs/repository-review-2026-11-29.md) records unresolved production dependency advisories, including a critical entry, with scope and reachability limitations. The [scheduled audit](.github/workflows/dependency-audit.yml) reports findings rather than suppressing them.
+
+**Deployment evidence integrity:** four historical authorization archives were translated into English. Their original deployment/signing hashes intentionally remain unchanged, so the translated files do not satisfy those historical pins. Deployment checks fail closed; consult the [translation and digest record](docs/security/authorization-language-translations-2026-11-29.json) before reusing deployment tooling. This did not change existing contracts or proving artifacts.
+
+Read [SECURITY.md](SECURITY.md) for vulnerability reporting, [the release checklist](docs/privacy-pools/release-checklist.md) for release boundaries, and [the frozen artifact inventory](docs/security/frozen-artifacts.json) for historical integrity pins. Owner/deployer keys stay outside the application runtime; deployment and publisher commands can broadcast transactions.
+
+## Documentation
+
+| Topic                             | Reference                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Product guides and privacy limits | [Online documentation](https://hylsiapools.tech/docs)                                                                           |
+| Protocol v2                       | [Design and validation notes](docs/privacy-pools/protocol-v2-candidate.md)                                                      |
+| Mainnet operation                 | [Application profiles](docs/privacy-pools/application-mainnet.md) · [ASP worker](docs/privacy-pools/asp-worker.md)              |
+| Stealth                           | [Receive, discover, recover, and spend](docs/privacy-pools/stealth.md)                                                          |
+| Native Monero                     | [Browser wallet and local companion](docs/privacy-pools/monero.md)                                                              |
+| Funds origin                      | [Certificate design and implementation](docs/privacy-pools/funds-origin-certificate.md)                                         |
+| Ceremony and deployment research  | [Independent ceremony](docs/privacy-pools/independent-ceremony.md) · [Pool factory](docs/privacy-pools/permissionless-pools.md) |
+| Historical v1                     | [Frozen testnet implementation](docs/privacy-pools/README.md)                                                                   |
 
 ## Contributing
 
-Contributions are welcome in protocol research, testing, recovery, operator resilience, documentation, accessibility, and developer tooling. See [CONTRIBUTING.md](CONTRIBUTING.md) for the toolchain, checks, review process, and artifact boundaries. Report exploitable vulnerabilities through [SECURITY.md](SECURITY.md).
+Contributions are welcome in protocol research, recovery, testing, operator resilience, accessibility, and documentation. Read [CONTRIBUTING.md](CONTRIBUTING.md), discuss substantial protocol or cryptography changes before implementation, and submit focused pull requests with relevant validation. Use English for documentation, issues, pull requests, and code comments.
 
-1. Open an issue describing the bug or proposal. Discuss protocol, cryptography, and public API changes before implementation.
-2. Work in a focused branch and follow the surrounding TypeScript, React, Circom, and Solidity conventions.
-3. Run the relevant checks and update documentation for changed behavior.
-4. Open a pull request explaining the problem, resulting behavior, validation, and security implications.
+Never include seed phrases, note secrets, passwords, decrypted backups, private keys, or private environment configuration in issues, pull requests, or logs. Report exploitable vulnerabilities privately through [the security policy](SECURITY.md).
 
-Keep seeds, note secrets, passwords, decrypted backups, private keys, `.env` contents, and private operator data out of issues, pull requests, fixtures, and logs.
+**Contact:** [hylsia101@gmail.com](mailto:hylsia101@gmail.com)
 
-For collaboration or private vulnerability reports: [hylsia101@gmail.com](mailto:hylsia101@gmail.com).
+## License and attribution
 
-## Licensing and acknowledgments
+The root [MIT license](LICENSE) applies to otherwise unmarked project files. Files with Apache-2.0 or GPL-3.0 notices, generated verifiers, vendored code, fonts, and dependencies retain their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and upstream provenance.
 
-The root [MIT license](LICENSE) applies to otherwise unmarked project files, consistent with the existing package metadata. Source files with Apache-2.0 or GPL-3.0 headers, generated verifiers, vendored Forge Standard Library, and dependencies retain their own notices. See [licensing and upstream provenance](THIRD_PARTY_NOTICES.md).
-
-Hylsia is an independent project. Robinhood Chain and its logo are trademarks of their owner. Naming the network does not imply endorsement.
-
-## Repository health and verification
-
-The [22 November repository review](docs/repository-health.md) records the public GitHub snapshot,
-divergent checkout history, open dependency findings, and remaining maintainer actions. The new
-CI workflow runs application types/tests/build, committed artifact integrity checks, and Solidity
-tests on PRs and pushes to `main`. It requires no production signing keys and performs no deployment.
-Hosted CI results only become available after the workflow is published and run on GitHub.
-
-Dependabot proposes npm and action updates weekly. A separate scheduled production dependency audit
-fails on high/critical findings; its initial scan is not clean. These checks and repository scores do
-not replace independent cryptographic review or establish production readiness.
-# privacy-pools
+Hylsia is an independent project. Robinhood Chain and its logo are trademarks of their owner; naming the network does not imply endorsement.

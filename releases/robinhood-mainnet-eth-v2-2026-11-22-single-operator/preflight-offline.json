@@ -1,0 +1,43 @@
+{
+  "network": "Robinhood Chain",
+  "expectedChainId": 4663,
+  "rpcHost": "rpc.mainnet.chain.robinhood.com",
+  "rpcCheck": "not_checked",
+  "observedChainId": null,
+  "latestBlock": null,
+  "recordedPool": null,
+  "contractDeploymentRecorded": false,
+  "recordedProtocol": null,
+  "recordedReleaseId": null,
+  "recordedTrustModel": null,
+  "applicationRegisteredPool": null,
+  "applicationReleaseStatus": "blocked_pending_independent_review",
+  "recordedPoolHasCode": null,
+  "configuration": {
+    "roles": {
+      "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+      "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+      "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+      "relayer": null
+    },
+    "signer": {
+      "kind": "env",
+      "variable": "DEPLOY_PRIVATE_KEY_MAINNET"
+    },
+    "gasBudgetWei": null,
+    "sharedOwnerPublisher": true,
+    "configured": true,
+    "issues": []
+  },
+  "readyForBroadcast": false,
+  "applicationReleaseBlockers": [
+    "H-01: cross-profile/device note reuse can strand deposited funds",
+    "Active Groth16 proving keys use a local development trusted setup",
+    "Mainnet security review and production wallet/service validation are incomplete"
+  ],
+  "blockers": [
+    "H-01: cross-profile/device note reuse can strand deposited funds",
+    "Active Groth16 proving keys use a local development trusted setup",
+    "Mainnet security review and production wallet/service validation are incomplete"
+  ]
+}

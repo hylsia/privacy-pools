@@ -6,6 +6,7 @@ import { DEPLOYMENTS } from "../../shared/privacy/deployments";
 import { computeScope } from "../../shared/privacy/context";
 import { mainnetReleaseRefusal } from "../../shared/privacy/mainnetRelease";
 import { networkById, resolveNetworks } from "../../shared/privacy/networks";
+import { LEGACY_DEPOSIT_DISABLED } from "../../shared/privacy/applicationPolicy";
 
 const POOL = getAddress("0x1111111111111111111111111111111111111111");
 const rpcCalls = vi.hoisted(() => ({ getPublicClient: vi.fn(() => { throw new Error("Blocked mainnet must not access RPC"); }) }));
@@ -60,7 +61,7 @@ describe("Robinhood Chain mainnet migration", () => {
     vi.stubEnv("PRIVACY_POOL_DEPLOY_BLOCK_4663", "123");
     const { getNetworks } = await import("./pools");
     const result = await getNetworks();
-    expect(result.networks).toEqual([{ chainId: 4663, configured: true, available: false, pool: POOL, reason: "config_error" }]);
+    expect(result.networks).toEqual([{ chainId: 4663, configured: true, available: false, pool: POOL, reason: "config_error", appDeposits: { state: "maintenance", allowed: false, reason: LEGACY_DEPOSIT_DISABLED } }]);
     expect(rpcCalls.getPublicClient).not.toHaveBeenCalled();
   });
 

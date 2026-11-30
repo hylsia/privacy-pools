@@ -89,7 +89,7 @@ const IV_BYTES = 12;
 /** AES-GCM's tag: a shorter ciphertext cannot be one of ours */
 const TAG_BYTES = 16;
 
-export type EnvelopeFormat = typeof LOG_FORMAT | typeof RESERVATIONS_FORMAT;
+export type EnvelopeFormat = typeof LOG_FORMAT | typeof RESERVATIONS_FORMAT | "hylsia-funding-journal";
 
 /** Why an envelope did not open: not an envelope of this kind, did not decrypt (wrong key, wrong vault, changed), or decrypted to something else. */
 export class EnvelopeError extends Error {

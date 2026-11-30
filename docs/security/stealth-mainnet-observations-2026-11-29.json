@@ -1,0 +1,35 @@
+{
+  "note": "Public RPC observations, not a security audit, independent finality proof, production-host deployment or real-money transaction test.",
+  "observations": [
+    {
+      "scope": "ethereum-usdc",
+      "chainId": 1,
+      "rpcOrigin": "https://ethereum-rpc.publicnode.com",
+      "finalizedBlock": "26515573",
+      "finalizedHash": "0x5cc9ee48ea3969c3c5618cef27a73c7e937d776a8f8081d8dd95c529775aa6ff",
+      "announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "announcerRuntimeHash": "0x80ed491c57edc6d92b5a85cc7db2dfeb40bbab52476b5b09b9b21c5c907b77c4",
+      "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "symbol": "USDC",
+      "decimals": 6,
+      "publicLogCount": 0,
+      "checkedAt": "2026-11-28T18:54:00.281Z",
+      "scopeOfCheck": "Public finalized-state and unfiltered announcement reads only. No wallet, signature or transaction."
+    },
+    {
+      "scope": "robinhood-usdg",
+      "chainId": 4663,
+      "rpcOrigin": "https://robinhood.drpc.org",
+      "finalizedBlock": "125213759",
+      "finalizedHash": "0x087845cb66931d2bec97bbdb50d7a940e1a3f76c18d2d11a7c4449948f0e37f0",
+      "announcer": "0x55649E01B5Df198D18D95b5cc5051630cfD45564",
+      "announcerRuntimeHash": "0x80ed491c57edc6d92b5a85cc7db2dfeb40bbab52476b5b09b9b21c5c907b77c4",
+      "token": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+      "symbol": "USDG",
+      "decimals": 6,
+      "publicLogCount": 0,
+      "checkedAt": "2026-11-28T18:53:11.359Z",
+      "scopeOfCheck": "Public finalized-state and unfiltered announcement reads only. No wallet, signature or transaction."
+    }
+  ]
+}

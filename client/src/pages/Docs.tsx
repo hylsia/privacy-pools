@@ -2,29 +2,36 @@ import "@/docs/docs.css";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { HylsiaMark } from "@/components/brand/HylsiaLogo";
+import ApplicationBetaNotice from "@/components/ApplicationBetaNotice";
 import {
   BookOpen,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  DoorOpen,
+  Eye,
   Layers,
   Check,
   ChevronDown,
   Clock,
   Copy,
   Info,
+  FileCheck2,
   KeyRound,
   Moon,
   Search,
+  Network,
   ShieldCheck,
   Sun,
   X,
   AlertTriangle,
   type IconType,
 } from "@/components/icons";
-import { SCOPE_LINE } from "@/components/landing/system";
 import { useTheme } from "@/contexts/ThemeContext";
 import {
   DOC_GROUPS,
   DOC_PAGES,
   DOCS_REVIEW_DATE,
+  DOCS_SCOPE,
   docForPath,
   docHref,
   searchDocs,
@@ -37,6 +44,21 @@ const cardIcons: Record<string, IconType> = {
   shield: ShieldCheck,
   key: KeyRound,
   pool: Layers,
+};
+
+const chapterIcons: Record<string, IconType> = {
+  introduction: BookOpen,
+  manifesto: FileCheck2,
+  deposit: ArrowDownToLine,
+  withdraw: ArrowUpFromLine,
+  recovery: KeyRound,
+  stealth: KeyRound,
+  "funds-origin": FileCheck2,
+  ragequit: DoorOpen,
+  screening: FileCheck2,
+  privacy: Eye,
+  security: ShieldCheck,
+  deployment: Network,
 };
 
 function DocLink({
@@ -157,12 +179,12 @@ function Blocks({ blocks }: { blocks: DocBlock[] }) {
         key={index}
         aria-label="Deposit, generate a proof locally, then withdraw. The transactions are public; their connection is not explicitly identified by the proof."
       >
-        <div className="hd-flow-label">
-          THE PRIVATE CONNECTION
-        </div>
+        <div className="hd-flow-label">THE PRIVATE CONNECTION</div>
         <div className="hd-flow-track">
           <span>
-            <span className="hd-flow-symbol">↘</span>
+            <span className="hd-flow-symbol">
+              <ArrowDownToLine className="hd-icon" />
+            </span>
             <strong>Deposit</strong>
             <small>Into the shared pool</small>
           </span>
@@ -176,7 +198,9 @@ function Blocks({ blocks }: { blocks: DocBlock[] }) {
           </span>
           <span className="hd-flow-line" aria-hidden />
           <span>
-            <span className="hd-flow-symbol">↗</span>
+            <span className="hd-flow-symbol">
+              <ArrowUpFromLine className="hd-icon" />
+            </span>
             <strong>Withdraw</strong>
             <small>To another address</small>
           </span>
@@ -199,18 +223,21 @@ function Sidebar({
       {DOC_GROUPS.map(group => (
         <div className="hd-nav-group" key={group}>
           <h2>{group}</h2>
-          {DOC_PAGES.filter(item => item.group === group).map(item => (
-            <Link
-              key={item.slug}
-              href={docHref(item.slug)}
-              onClick={onNavigate}
-              aria-current={page?.slug === item.slug ? "page" : undefined}
-              className="hd-nav-link"
-            >
-              {item.title}
-              <span aria-hidden className="hd-nav-dot" />
-            </Link>
-          ))}
+          {DOC_PAGES.filter(item => item.group === group).map(item => {
+            const Icon = chapterIcons[item.slug] ?? BookOpen;
+            return (
+              <Link
+                key={item.slug}
+                href={docHref(item.slug)}
+                onClick={onNavigate}
+                aria-current={page?.slug === item.slug ? "page" : undefined}
+                className="hd-nav-link"
+              >
+                <Icon className="hd-icon" />
+                <span>{item.title}</span>
+              </Link>
+            );
+          })}
         </div>
       ))}
     </nav>
@@ -225,8 +252,15 @@ function DocSearch({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [activeResult, setActiveResult] = useState(0);
   const [, navigate] = useLocation();
-  const results = searchDocs(query).slice(0, 8);
+  const results = searchDocs(query);
+  useEffect(() => {
+    if (dialogRef.current?.open)
+      document
+        .getElementById(`docs-result-${activeResult}`)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [activeResult, query, dialogRef]);
   const finishNavigation = (href: string) => {
     dialogRef.current?.close();
     requestAnimationFrame(() => {
@@ -240,6 +274,7 @@ function DocSearch({
       className="hd-search-dialog"
       onClose={() => {
         setQuery("");
+        setActiveResult(0);
         onClose();
       }}
       onClick={e => {
@@ -251,9 +286,9 @@ function DocSearch({
         <form
           onSubmit={e => {
             e.preventDefault();
-            if (results[0]) {
-              navigate(results[0].href);
-              finishNavigation(results[0].href);
+            if (results[activeResult]) {
+              navigate(results[activeResult].href);
+              finishNavigation(results[activeResult].href);
             }
           }}
         >
@@ -268,9 +303,31 @@ function DocSearch({
           <input
             id="docs-search-input"
             type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={true}
+            aria-controls="docs-search-results"
+            aria-activedescendant={
+              results.length ? `docs-result-${activeResult}` : undefined
+            }
             placeholder="Search the documentation…"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => {
+              setQuery(e.target.value);
+              setActiveResult(0);
+            }}
+            onKeyDown={e => {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveResult(current =>
+                  results.length
+                    ? (current +
+                        (e.key === "ArrowDown" ? 1 : results.length - 1)) %
+                      results.length
+                    : 0
+                );
+              }
+            }}
             autoComplete="off"
             autoFocus
           />
@@ -289,20 +346,37 @@ function DocSearch({
               ? `${results.length} ${results.length === 1 ? "page" : "pages"} found`
               : "Start exploring"}
           </p>
-          {results.map(result => (
-            <Link
-              key={result.href}
-              href={result.href}
-              onClick={() => finishNavigation(result.href)}
-              className="hd-search-result"
-            >
-              <BookOpen className="hd-icon" />
-              <span>
-                <strong>{result.page.title}</strong>
-                <small>{result.excerpt}</small>
-              </span>
-            </Link>
-          ))}
+          <div
+            id="docs-search-results"
+            role="listbox"
+            aria-label="Search results"
+          >
+            {results.map((result, index) => (
+              <Link
+                key={result.href}
+                id={`docs-result-${index}`}
+                href={result.href}
+                role="option"
+                aria-selected={activeResult === index}
+                data-active={activeResult === index}
+                onMouseEnter={() => setActiveResult(index)}
+                onFocus={() => setActiveResult(index)}
+                onClick={() => finishNavigation(result.href)}
+                className="hd-search-result"
+              >
+                <span className="hd-search-result-icon">
+                  <BookOpen className="hd-icon" />
+                </span>
+                <span className="hd-search-result-copy">
+                  <strong>{result.page.title}</strong>
+                  <small>{result.excerpt}</small>
+                </span>
+                <span className="hd-search-result-group">
+                  {result.page.group}
+                </span>
+              </Link>
+            ))}
+          </div>
           {results.length === 0 && (
             <p className="hd-search-empty">
               No pages match “{query}”. Try “backup”, “screening” or “withdraw”.
@@ -312,7 +386,8 @@ function DocSearch({
         <div className="hd-search-foot">
           <span>Search stays on this device</span>
           <span>
-            <kbd>↵</kbd> open first result <kbd>esc</kbd> close
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> navigate <kbd>↵</kbd> open <kbd>esc</kbd> close
           </span>
         </div>
       </div>
@@ -426,7 +501,9 @@ export default function Docs() {
           <div className="hd-brand-group">
             <Link href="/" className="hd-brand" aria-label="Hylsia home">
               <HylsiaMark size={30} />
-              <span>Hylsia</span>
+              <span>
+                Hylsia<span className="hd-brand-accent">.</span>
+              </span>
             </Link>
             <span className="hd-brand-divider" aria-hidden />
             <Link href="/docs" className="hd-brand-docs">
@@ -445,22 +522,21 @@ export default function Docs() {
             <kbd>⌘ K</kbd>
           </button>
           <div className="hd-header-actions">
-            <span className="hd-testnet-badge">
-              <span />
-              Testnet
-            </span>
-            <button
-              type="button"
-              className="hd-icon-button"
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              onClick={toggleTheme}
-            >
-              {theme === "dark" ? (
-                <Sun className="hd-icon" />
-              ) : (
-                <Moon className="hd-icon" />
-              )}
-            </button>
+            <span className="hd-scope-badge">Protocol guides</span>
+            {toggleTheme && (
+              <button
+                type="button"
+                className="hd-icon-button"
+                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+                onClick={toggleTheme}
+              >
+                {theme === "dark" ? (
+                  <Sun className="hd-icon" />
+                ) : (
+                  <Moon className="hd-icon" />
+                )}
+              </button>
+            )}
             <Link href="/pools" className="hd-open-app">
               Open app
             </Link>
@@ -473,16 +549,17 @@ export default function Docs() {
           <div className="hd-space-label">
             <BookOpen className="hd-icon" />
             <span>
-              Privacy Pools<small>The Hylsia documentation</small>
+              Documentation<small>Understand the pool.</small>
             </span>
-            <span className="hd-version">v0.1</span>
           </div>
           <Sidebar page={page} />
           <div className="hd-sidebar-foot">
             <ShieldCheck className="hd-icon" />
             <p>
-              Built for Robinhood Chain Testnet.
-              <br />
+              <strong>Know the limits.</strong>
+              <span>
+                Mainnet v2 and legacy testnet v1 have different risks.
+              </span>
               <Link href="/docs/security">Read the current safety limits </Link>
             </p>
           </div>
@@ -507,39 +584,89 @@ export default function Docs() {
             ref={articleRef}
             tabIndex={-1}
           >
+            {page?.slug === "security" && <ApplicationBetaNotice className="mb-6" />}
             {page ? (
               <>
-                <div className="hd-article-toolbar">
-                  <span className="hd-eyebrow">{page.group}</span>
-                  <button
-                    type="button"
-                    className="hd-copy-link"
-                    onClick={copyLink}
-                  >
-                    {copyState === "copied" ? (
-                      <Check className="hd-icon" />
-                    ) : (
-                      <Copy className="hd-icon" />
-                    )}
-                    <span aria-live="polite">
-                      {copyState === "copied"
-                        ? "Link copied"
-                        : copyState === "failed"
-                          ? "Copy the address bar link"
-                          : "Copy page link"}
+                <header
+                  className={`hd-article-header ${page.slug === "introduction" ? "hd-article-intro" : ""}`}
+                >
+                  <div className="hd-article-toolbar">
+                    <nav className="hd-breadcrumb" aria-label="Breadcrumb">
+                      <Link href="/docs">Docs</Link>
+                      <span aria-hidden>/</span>
+                      <span>{page.group}</span>
+                    </nav>
+                    <button
+                      type="button"
+                      className="hd-copy-link"
+                      onClick={copyLink}
+                    >
+                      {copyState === "copied" ? (
+                        <Check className="hd-icon" />
+                      ) : (
+                        <Copy className="hd-icon" />
+                      )}
+                      <span aria-live="polite">
+                        {copyState === "copied"
+                          ? "Link copied"
+                          : copyState === "failed"
+                            ? "Copy the address bar link"
+                            : "Copy link"}
+                      </span>
+                    </button>
+                  </div>
+                  <h1>{page.title}</h1>
+                  <p className="hd-description">{page.description}</p>
+                  <div className="hd-article-meta">
+                    <span>
+                      <Clock className="hd-icon" />
+                      {page.readTime} min read
                     </span>
-                  </button>
-                </div>
-                <h1>{page.title}</h1>
-                <p className="hd-description">{page.description}</p>
-                <div className="hd-article-meta">
-                  <span>
-                    <Clock className="hd-icon" />
-                    {page.readTime} min read
-                  </span>
-                  <span className="hd-meta-dot" />
-                  Reviewed {DOCS_REVIEW_DATE}
-                </div>
+                    <span className="hd-reviewed">
+                      Reviewed {DOCS_REVIEW_DATE}
+                    </span>
+                  </div>
+                </header>
+                {page.slug === "introduction" && (
+                  <div className="hd-start-guide">
+                    <span className="hd-start-icon">
+                      <BookOpen className="hd-icon" />
+                    </span>
+                    <div>
+                      <h2>New to privacy pools?</h2>
+                      <p>
+                        Start with the safety limits, then follow the deposit
+                        guide.
+                      </p>
+                    </div>
+                    <div className="hd-start-links">
+                      <Link href="/docs/security">Read the safety limits</Link>
+                      <Link href="/docs/deposit">Your first deposit</Link>
+                    </div>
+                  </div>
+                )}
+                <details className="hd-inline-toc">
+                  <summary>
+                    On this page
+                    <ChevronDown className="hd-icon" />
+                  </summary>
+                  <nav aria-label="Article sections">
+                    {page.sections.map(section => (
+                      <a
+                        key={section.id}
+                        href={`#${section.id}`}
+                        onClick={event => {
+                          setActiveSection(section.id);
+                          event.currentTarget
+                            .closest("details")
+                            ?.removeAttribute("open");
+                        }}
+                      >
+                        {section.title}
+                      </a>
+                    ))}
+                  </nav>
+                </details>
                 <div className="hd-prose">
                   {page.sections.map(section => (
                     <section key={section.id} id={section.id}>
@@ -570,7 +697,12 @@ export default function Docs() {
                       </span>
                     </Link>
                   ) : (
-                    <span />
+                    <Link href="/docs/security" className="hd-page-nav-card">
+                      <span>
+                        <small>Before you begin</small>
+                        <strong>Security &amp; status</strong>
+                      </span>
+                    </Link>
                   )}
                   {next && (
                     <Link
@@ -599,8 +731,14 @@ export default function Docs() {
               </div>
             )}
             <footer className="hd-footer">
-              <span>{SCOPE_LINE}</span>
-              <Link href="/docs/manifesto">The Hylsia manifesto</Link>
+              <div>
+                <strong>Hylsia documentation</strong>
+                <p>{DOCS_SCOPE}</p>
+              </div>
+              <nav aria-label="Documentation resources">
+                <Link href="/docs/manifesto">Manifesto</Link>
+                <Link href="/docs/security">Security &amp; status</Link>
+              </nav>
             </footer>
           </main>
         </div>
@@ -623,11 +761,10 @@ export default function Docs() {
                 ))}
               </nav>
               <div className="hd-toc-note">
-                Testnet documentation
-                <p>
-                  A local review is not a public release.{" "}
-                  <Link href="/docs/security">See project status</Link>
-                </p>
+                <ShieldCheck className="hd-icon" />
+                <strong>Understand the tradeoffs</strong>
+                <p>Amounts, timing, and pool activity affect your privacy.</p>
+                <Link href="/docs/privacy">Read the privacy guide</Link>
               </div>
             </div>
           </aside>

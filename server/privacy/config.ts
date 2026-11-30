@@ -30,8 +30,10 @@ import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { computeScope } from "../../shared/privacy/context";
 import { DEPLOYMENTS } from "../../shared/privacy/deployments";
-import { APPLICATION_DEPLOYMENTS, applicationProfileReader, resolveApplicationNetworks, mainnetApplicationEnabled } from "../../shared/privacy/applicationProfiles";
-import type { PrivacyProtocol } from "../../shared/privacy/protocols";
+import { APPLICATION_DEPLOYMENTS, APPLICATION_PROFILE_NAMES, applicationDeploymentsForAsset, applicationProfileAvailable, applicationProfileForChain, applicationProfileReader, resolveApplicationNetworks, mainnetApplicationEnabled } from "../../shared/privacy/applicationProfiles";
+import { readPoolAsset, assetAddress, type PoolAssetId } from "../../shared/privacy/assets";
+import { requestPoolAsset } from "./assetContext";
+import { V2_ERC20_PROTOCOL, type PrivacyProtocol } from "../../shared/privacy/protocols";
 import {
   networkEnv,
   resolveNetworks,
@@ -45,6 +47,8 @@ import { formatDelay, MAX_INCLUSION_DELAY_SECONDS } from "../../shared/privacy/s
 import { readExclusions, type ExclusionSource } from "./exclusions";
 
 export interface PrivacyChainConfig {
+  assetId?: PoolAssetId;
+  asset?: Address;
   protocol: PrivacyProtocol;
   chainId: number;
   network: NetworkInfo;
@@ -162,8 +166,8 @@ function bigNumber(env: ChainEnv, name: string, fallback: "always" | "legacy", d
   return n;
 }
 
-function recordScopeOf(chainId: number, pool: Address | null): bigint | null {
-  const record = APPLICATION_DEPLOYMENTS[chainId];
+function recordScopeOf(chainId: number, pool: Address | null, asset: PoolAssetId = "eth"): bigint | null {
+  const record = applicationDeploymentsForAsset(asset)[chainId];
   if (!record || !pool || typeof record.pool !== "string" || record.pool.toLowerCase() !== pool.toLowerCase()) return null;
   try {
     return BigInt(record.scope);
@@ -175,10 +179,14 @@ function recordScopeOf(chainId: number, pool: Address | null): bigint | null {
 function chainFrom(r: ResolvedNetwork, read: EnvReader, mode: PrivacyConfig["mode"]): PrivacyChainConfig {
   const network = r.network;
   const chainId = network.chainId;
+  const assetId = readPoolAsset(read("PRIVACY_ASSET"));
+  const token = assetAddress(assetId, chainId) ?? undefined;
   const warnings = [...r.warnings];
   const env = chainEnv(read, chainId, mode, warnings);
   const logChunk = bigNumber(env, "PRIVACY_LOG_CHUNK", "legacy", network.logChunk, 1n);
   return {
+    assetId,
+    asset: token,
     chainId,
     protocol: r.protocol,
     network,
@@ -188,8 +196,8 @@ function chainFrom(r: ResolvedNetwork, read: EnvReader, mode: PrivacyConfig["mod
     poolSource: r.poolSource,
     deployBlock: r.deployBlock,
     deployBlockSource: r.deployBlockSource,
-    scope: r.pool ? computeScope(r.pool, chainId) : null,
-    recordScope: recordScopeOf(chainId, r.pool),
+    scope: r.pool ? computeScope(r.pool, chainId, token) : null,
+    recordScope: recordScopeOf(chainId, r.pool, assetId),
     problems: [...r.problems],
     warnings,
     relayerPrivateKey: privateKey(env, "PRIVACY_RELAYER_PRIVATE_KEY"),
@@ -274,13 +282,18 @@ function exclusionSource(read: EnvReader): ExclusionSource {
 
 /** Parse the environment (pure apart from the default reader). Throws for an unknown or malformed chain id. */
 export function loadPrivacyConfig(read: EnvReader = (name) => process.env[name]): PrivacyConfig {
+  const asset = readPoolAsset(read("PRIVACY_ASSET"));
+  if (asset !== "eth") {
+    const source = read;
+    read = name => name === "PRIVACY_PROTOCOL" ? V2_ERC20_PROTOCOL : source(name);
+  }
   const enabled = mainnetApplicationEnabled(read("PRIVACY_ENABLE_MAINNET_APP"), read("NODE_ENV") === "production");
   const resolved = enabled ? resolveApplicationNetworks(read) : resolveNetworks(read, DEPLOYMENTS);
   const publicProfiles = enabled && !resolved.networks.some(r => r.network.kind === "local");
-  const chains = resolved.networks.filter(r => !publicProfiles || ![1, 46630].includes(r.network.chainId)).map(r => chainFrom(r, read, resolved.mode));
+  const chains = resolved.networks.filter(r => !publicProfiles || !applicationProfileForChain(r.network.chainId)).map(r => chainFrom(r, read, resolved.mode));
   if (publicProfiles) {
-    for (const profile of ["robinhood-testnet", "ethereum-mainnet"] as const) {
-      const profileRead = applicationProfileReader(read, profile);
+    for (const profile of APPLICATION_PROFILE_NAMES.filter(profile => applicationProfileAvailable(profile, asset))) {
+      const profileRead = applicationProfileReader(read, profile, asset);
       const selected = resolveApplicationNetworks(profileRead);
       chains.push(...selected.networks.map(r => chainFrom(r, profileRead, selected.mode)));
     }
@@ -305,15 +318,20 @@ export function loadPrivacyConfig(read: EnvReader = (name) => process.env[name])
   };
 }
 
-let cached: PrivacyConfig | null = null;
+const cached = new Map<PoolAssetId, PrivacyConfig>();
 export function privacyConfig(): PrivacyConfig {
-  if (!cached) cached = loadPrivacyConfig();
-  return cached;
+  const asset = requestPoolAsset();
+  let config = cached.get(asset);
+  if (!config) {
+    config = loadPrivacyConfig(name => name === "PRIVACY_ASSET" ? asset : process.env[name]);
+    cached.set(asset, config);
+  }
+  return config;
 }
 
 /** test hook */
 export function resetPrivacyConfig() {
-  cached = null;
+  cached.clear();
 }
 
 /**
@@ -371,7 +389,8 @@ export function logPrivacyConfigSummary(log: (line: string) => void = (line) => 
     // "serving Robinhood Chain Testnet": the networks themselves, never a mode name that reads as several of them;
     // only the old single-variable configuration (PRIVACY_CHAIN_ID) is named, as legacy mode
     const names = cfg.chains.map((c) => c.network.name).join(", ");
-    log(`[privacy] ${cfg.mode === "legacy" ? "legacy mode (PRIVACY_CHAIN_ID): " : ""}serving ${names} (testnet ETH only, not audited)`);
+    const assetNotice = cfg.chains.some(c => c.network.chain.testnet === false) ? "native ETH; not independently audited" : "testnet ETH only, not audited";
+    log(`[privacy] ${cfg.mode === "legacy" ? "legacy mode (PRIVACY_CHAIN_ID): " : ""}serving ${names} (${assetNotice})`);
     for (const c of cfg.chains) {
       log(summaryLine(c));
       for (const w of c.warnings) log(`[privacy] ${c.network.name} (${c.chainId}) warning: ${w}`);

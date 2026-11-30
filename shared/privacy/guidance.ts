@@ -155,7 +155,7 @@ export const STANDARD_AMOUNTS: readonly bigint[] = [10n * MILLI, 50n * MILLI, 10
 /** "0.01 · 0.05 · 0.1 · 0.5 · 1 · 5 ETH" */
 export const STANDARD_LADDER = `${STANDARD_AMOUNTS.map(eth).join(" · ")} ETH`;
 
-export const isStandardAmount = (wei: bigint): boolean => STANDARD_AMOUNTS.includes(wei);
+export const isStandardAmount = (wei: bigint, amounts: readonly bigint[] = STANDARD_AMOUNTS): boolean => amounts.includes(wei);
 
 /** An amount fewer other deposits than this share is easy to pick out (the "weak" crowd size). */
 export const UNUSUAL_BELOW = WEAK_CROWD;
@@ -175,8 +175,8 @@ export interface StandardAmount {
 }
 
 /** The ladder, from the pool's minimum deposit up, each amount with how many other deposits used exactly it. */
-export function standardAmounts(deposits: readonly AmountDeposit[], minDeposit: bigint = 0n): StandardAmount[] {
-  return STANDARD_AMOUNTS.filter((v) => v >= minDeposit).map((value) => ({
+export function standardAmounts(deposits: readonly AmountDeposit[], minDeposit: bigint = 0n, amounts: readonly bigint[] = STANDARD_AMOUNTS): StandardAmount[] {
+  return amounts.filter((v) => v >= minDeposit).map((value) => ({
     value,
     count: countExactly(deposits, value, covers),
     own: countExactly(deposits, value, (d) => !!d.own && !d.exited),
@@ -221,19 +221,19 @@ export function suggestAmount(ladder: readonly StandardAmount[], amount: bigint,
 
 const LATER = "later, or more than other deposits hold, can point at this deposit";
 
-export function depositAdvice(amount: bigint, deposits: readonly AmountDeposit[], minDeposit: bigint = 0n): DepositAdvice {
-  const standard = isStandardAmount(amount);
+export function depositAdvice(amount: bigint, deposits: readonly AmountDeposit[], minDeposit: bigint = 0n, options?: { amounts?: readonly bigint[]; formatAmount?: (value: bigint) => string; symbol?: string }): DepositAdvice {
+  const standard = isStandardAmount(amount, options?.amounts);
   const sameAmount = countExactly(deposits, amount, covers);
   const none = { amount, standard, sameAmount, kind: null, suggestion: null, caution: null } as const;
   if (amount <= 0n || sameAmount >= UNUSUAL_BELOW) return none;
-  const x = `${eth(amount)} ETH`;
+  const x = `${(options?.formatAmount ?? eth)(amount)} ${options?.symbol ?? "ETH"}`;
 
   if (standard) {
     const used = sameAmount === 0 ? `No other deposit used ${x} yet.` : `Only ${plural(sameAmount, "other deposit")} used ${x} so far.`;
     return { ...none, kind: "few", caution: `${used} Withdrawing exactly ${x} ${LATER}; plan to withdraw a part.` };
   }
 
-  const suggestion = suggestAmount(standardAmounts(deposits, minDeposit), amount, sameAmount);
+  const suggestion = suggestAmount(standardAmounts(deposits, minDeposit, options?.amounts), amount, sameAmount);
   const shared = sameAmount === 0 ? `no other deposit used exactly ${x}` : `only ${plural(sameAmount, "other deposit")} used exactly ${x}`;
   return {
     ...none,

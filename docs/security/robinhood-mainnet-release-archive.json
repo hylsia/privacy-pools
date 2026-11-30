@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-11-22T14:01:36.431181+00:00",
+  "chainId": 4663,
+  "releaseId": "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  "artifactManifestSha256": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+  "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+  "archive": "releases/robinhood-mainnet-eth-v2-2026-11-22-single-operator-deployed.tar.gz",
+  "archiveSha256": "362b6ec85fb8438286e6ca6b454d0fa18cc6fa9c49d386d028db3ab1dd8c1358",
+  "bytes": 88935222,
+  "includes": [
+    "exact release identity and final proving artifacts",
+    "receipt-verified deployment record and broadcast logs",
+    "operator authorization and final-key acceptance",
+    "runtime and Sourcify verification reports"
+  ],
+  "privateKeyMaterialFound": false,
+  "originalPreparationArchiveUnchanged": true,
+  "hostingPublished": false
+}

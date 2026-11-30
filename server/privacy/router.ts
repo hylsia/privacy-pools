@@ -28,6 +28,7 @@ import { publicProcedure, router } from "../_core/trpc";
 import { describeError, getASPStatuses, getPublicAssociationSets, publishBehindRoots } from "./asp";
 import { getNetworks, getPoolActivity, getPoolDetail, listPools, POOL_INTERVALS, type PoolInterval } from "./pools";
 import { getQuotes, getRelayStatus, relayWithdrawal } from "./relayer";
+import { getDepositCapacity, getDepositCapacities } from "./depositLimits";
 
 const fieldElement = z.bigint().nonnegative().refine((v) => v < SNARK_SCALAR_FIELD, "not a field element");
 const address = z.string().refine((v): v is Address => isAddress(v), "invalid address");
@@ -56,6 +57,16 @@ export const privacyRouter = router({
    * the vault's privacy check reads its active pool's entry on the device.
    */
   poolActivity: publicProcedure.query((): Promise<PoolActivityAnswer> => getPoolActivity()),
+
+  /** Input-less public snapshot, identical in scope for every visitor. Never accepts an amount. */
+  deposit: router({
+    capacity: publicProcedure
+      .input(z.void())
+      .query(() => getDepositCapacity()),
+    capacities: publicProcedure
+      .input(z.void())
+      .query(() => getDepositCapacities()),
+  }),
 
   /**
    * Association set (screening policy v1). There is deliberately no per-label proof or per-label state here: asking

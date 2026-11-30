@@ -1,0 +1,75 @@
+Generation mode: built-in image_gen using the imagegen skill.
+Created for Hylsia development communication; images depict planned work, not completed releases.
+
+IMAGE 1: client/public/illustrations/hylsia-development-agenda-2026-11-26-v1.png
+Reference: the previous Hylsia Funds Origin website illustration in this conversation.
+
+Use case: infographic-diagram.
+Create a finished Hylsia development agenda illustration in English. Use the most recent Hylsia Funds Origin illustration in the conversation ONLY as a reference for the mascot identity, palette, illustration quality and dark website styling. Replace its entire topic/layout with this development agenda. It is planned work, not a completion report.
+
+Make a premium landscape infographic, roughly 3:2, with a near-black #0F1115 background, charcoal rounded cards with thin muted violet borders, large crisp white and lavender typography resembling Space Grotesk/Inter, restrained gold details and subtle violet orbital linework. Plenty of whitespace and excellent text legibility. A polished white fox mascot with lavender shading, blue-violet eyes, a violet bow, gold-edged diamond ornaments and an indigo cape with gold star trim is the Hylsia character. Same refined anime/fantasy aesthetic as the reference; no cartoon humans, no robots, no hard hats or business suits.
+
+Composition: generous header at upper left, the fox at upper right studying a small glowing development planning board. Fox should be expressive and elegant, with a violet pen poised over the board, but not crowd the text. Below the header arrange EIGHT equal, spacious feature cards in a precise four-column by two-row grid, numbered 01 through 08. Each card has one sophisticated simple lavender line icon, a short exact title and exact supporting copy. The main fox may overlap the header's decorative orbit only; never overlap cards or text. Design should feel like a section of Hylsia's actual dark website, not a corporate slide template. Avoid exaggerated 3D toy rendering, thick strokes and bright card fills.
+
+Exact header:
+"Hylsia Development Agenda"
+Exact subtitle:
+"26 November 2026 · Planned work"
+
+Exact card texts:
+01 title "Funds Origin Polish"
+body "Website visuals, clearer flows, and desktop/mobile review."
+
+02 title "RPC-led Capacity"
+body "Required client RPC. Optional API comparison with warnings."
+
+03 title "Global Capacity Polling"
+body "Public capacity updates across app profiles and assets."
+
+04 title "Ethereum USDC Default"
+body "Aligned landing, dashboard, and vault. Other pools labeled maintenance."
+
+05 title "Beta Safeguards"
+body "Block v1 deposits, preserve exits, and keep the beta banner visible."
+
+06 title "Publisher & Safe Preparation"
+body "Unsigned transactions, fork simulation, and Safe address checks."
+
+07 title "Security Hardening"
+body "Dependency fixes and a permanent wind-down runbook."
+
+08 title "Release Validation"
+body "Typechecks, tests, build, and artifact integrity checks."
+
+Small, readable footer:
+"Private Fund remains paused."
+Second footer line:
+"No merge, deployment, signing, or broadcast."
+
+All eight cards must be present and numbered correctly. Preserve every feature's meaning. Status is planned; do NOT put completion ticks, "shipped", "done" or deployment claims on the cards. No live wallet addresses, code snippets, fake transaction signatures, pricing or invented features. Do not recreate the earlier Funds Origin explanation. Render the English text exactly and fully inside comfortable margins.
+
+IMAGE 2: client/public/illustrations/hylsia-development-hero-2026-11-26-v1.png
+Reference: Image 1, preserving the mascot and visual style.
+
+Use case: illustration-story / website hero.
+Create a second complementary Hylsia development illustration: a clean mascot-led banner for a website section or development update, not another dense agenda infographic.
+
+REFERENCE: use the latest generated Hylsia Development Agenda image solely to preserve the exact white fox mascot's recognizable identity and the dark Hylsia brand style. White fluffy fox with lavender highlights, blue-violet eyes, indigo celestial cape with restrained gold star trim, violet bow and gold-edged diamond ornaments. A natural fox body with paws and a flowing fluffy tail. Maintain the polished anime/fantasy illustration quality of the reference; no humans, robots, construction helmets or business clothes.
+
+Wide landscape banner approximately 16:9, opaque near-black background #0F1115, spacious composition, muted violet orbital arcs, small subtle gold star details, soft lavender illumination, charcoal/violet glass interface panels. Crisp confident typography like Space Grotesk/Inter. No thick neon, no white frame, no toy-like 3D plastic. Strong clean silhouette, generous margins, visually native to the Hylsia landing page.
+
+Composition:
+LEFT 40 percent: restrained large editorial heading and a short subheading in spacious negative space.
+RIGHT 60 percent: the white fox at a tasteful dark-violet workspace, thoughtfully planning its next improvements. One paw holds a violet pen over an open development notebook. A small floating charcoal planning panel has three unfinished violet progress lines with hollow circle markers, not completion ticks. Around it place three elegant, readable symbolic hologram objects: a signed document for privacy certificates, a node/network sphere for reliable RPC access, and a shield with a tiny keyhole for security. The mascot is the unmistakable hero; objects are supporting details. No invented blockchain transaction, actual code, account address, money transfer or signing prompt.
+
+Exact on-image text, ONLY the following:
+Small eyebrow: "HYLSIA DEVELOPMENT"
+Main heading on two or three lines:
+"Building the next"
+"chapter of Hylsia."
+Subheading:
+"Privacy. Reliability. Security."
+Small secondary line:
+"Planned work · 26 November 2026"
+
+Do not repeat the eight roadmap cards. Do not show any feature as released or completed, any public launch announcement, new token, transaction broadcast or completed deployment. No extra slogans, no fine-print paragraphs. Make this version aesthetically simple, reusable and web-ready.

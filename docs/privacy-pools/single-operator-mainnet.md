@@ -34,7 +34,8 @@ as part of deployment.
 
 The deployed final verifiers are `0x3482C211042894457b48F1870Fc83731cd085B13` (withdrawal) and
 `0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea` (commitment). The pool's owner and ASP publisher both
-match the explicitly selected wallet above. Robinhood Chain mainnet has no recorded deployment.
+match the explicitly selected wallet above. Robinhood Chain now has its own
+[receipt-verified deployment](robinhood-mainnet.md), authorized separately for chain `4663`.
 
 Sourcify reports `runtimeMatch: exact_match` for the pool and both verifiers. Both verifier creation
 matches are also exact; the pool's creation result is `match`, not `exact_match`. The

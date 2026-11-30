@@ -1,0 +1,37 @@
+Use case: infographic-diagram
+Asset type: professional illustrated transaction explainer for Hylsia Private Fund, landscape 16:9, high-resolution and suitable for sharing.
+Primary request: Explain how Hylsia aims to obscure the link between the original funding wallet and a Polymarket account, while honestly showing public deposits and public settlement. All text must be professional English.
+
+Style: premium editorial fintech illustration, precise vector-like linework with tasteful isometric wallet, vault, proof document, relayer server and bridge illustrations. Dark charcoal background, Hylsia lavender and restrained gold highlights, off-white typography, muted gray secondary text, subtle blue at the Polymarket destination. Generous whitespace, polished alignment, excellent readable typography. Avoid decorative clutter and dense technical paragraphs.
+
+Header:
+Wordmark text: "Hylsia."
+Main title: "Private Funding to Polymarket"
+Subtitle: "Designed to obscure the source-to-funding link"
+Clearly visible small status pill: "DEVELOPMENT PREVIEW · MAINNET NOT ACTIVE"
+
+Main funds lane: FOUR illustrated stages, ordered left to right. Connect only these stages with continuous solid arrows:
+1. "Source wallet" with caption "Public deposit"
+2. "Hylsia privacy pool" with caption "Eligible private notes"
+3. "Polymarket bridge" with caption "Receives the net withdrawal"
+4. "Polymarket account" with caption "pUSD on Polygon"
+Arrow labels, respectively: "Deposit", "Pool sends funds", "Bridge and credit".
+Show several indistinguishable note cards within the pool to represent the eligible set. Do not draw a traceable one-to-one route through individual notes.
+
+Separate authorization lane ABOVE the pool:
+A small laptop/proof-document illustration labeled "Local ZK proof" and caption "Generated on your device".
+A small relayer-server illustration labeled "Relayer" and caption "Pays transaction gas".
+Use a DASHED arrow from Local ZK proof to Relayer, labeled "Proof".
+Use a DASHED arrow from Relayer DOWN TO THE POOL, labeled "Submit withdrawal".
+Crucial: the relayer submits the withdrawal to the pool contract; the pool sends the user's net funds directly to the bridge. Do NOT route the solid funds lane through the proof or relayer. Do not imply that the source wallet directly funds the destination or that funds pass through a private company wallet.
+
+Below the diagram, two clear concise callouts:
+"Privacy goal"
+"Obscure which eligible note authorizes the withdrawal."
+"Still public"
+"Amounts, timing, bridge activity, destination balances and trades."
+
+Small legend: "Solid arrows: funds" and "Dashed arrows: authorization".
+Footer note: "Other eligible participants are required. Timing and address reuse can reveal links."
+
+Constraints: Correct arrow directions and distinguish funds from authorization. No Aztec branding, no Noir branding, no partnership claim, no claim of guaranteed anonymity, no claim that Polymarket trading is private, no fake wallet addresses or transaction hashes, no fake live status, no watermark. Use the exact English wording above with no extra slogans. Make the diagram elegant and visually compelling, not a screenshot of a dashboard.

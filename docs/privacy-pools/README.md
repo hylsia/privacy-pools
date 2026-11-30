@@ -4,6 +4,10 @@ Implementation of the *v0.1 concept specification (13 November 2026)*. This docu
 what has been built, design decisions, trust boundaries and the steps for running each phase.
 Status: **the Robinhood Chain Testnet pool is live; unaudited; test ETH only.**
 
+This document describes the frozen v1 testnet release. Separate native ETH v2 deployments now exist on
+[Ethereum](single-operator-mainnet.md) and [Robinhood mainnet](robinhood-mainnet.md), using owner-authorized
+single-operator packages without an independent audit.
+
 Hylsia is a privacy pool built for Robinhood Chain Testnet. Deposits and withdrawals happen on the
 same chain; the hidden information is their connection, not the deposits or withdrawals themselves.
 Mainnet and assets other than native ETH are outside this testnet release's scope.
@@ -400,7 +404,7 @@ The section 07 visibility matrix and section 06 component table are reproduced i
   in E2E/server tests verify this.
 - **Public data is read identically for every visitor.** Devices sync every build-supported pool's public
   events on opening and every 45 seconds, regardless of vault contents or active network. Every privacy
-  page also fetches visitor-wide `privacy.asp.status` on opening and every 60 seconds. Server requests
+  page also fetches visitor-wide `privacy.asp.status` on opening and every 60 seconds. Visitor-wide pool-list requests
   have no parameters except the `privacy.pools` chart interval (a Pools-page display choice), and return
   every pool together (`privacy.networks`, `privacy.pools`, `privacy.poolActivity`, `privacy.asp.status`,
   `privacy.asp.set`, `privacy.relayer.quote`). Wallet-address reads (wallet balances) go only to the active
@@ -410,6 +414,16 @@ The section 07 visibility matrix and section 06 component table are reproduced i
   are rejected before sending if the wallet network differs from the active network; networks without
   pools receive no requests. Inherent exceptions: `relayer.submit`/`relayer.status` name their network,
   and `privacy.poolDetail` names the pool whose page is being viewed.
+- **Beta capacity never receives a deposit amount.** `privacy.deposit.capacity` takes no input and returns
+  the same fixed Ethereum USDC pool scope for all visitors, independently of the request's asset header.
+  Flagship-capable profiles observe this public answer every configured interval, regardless of vault,
+  note, amount or operation. A deposit action never fetches/refetches this API; it checks its own fresh
+  RPC `balanceOf(pool)` first and compares the already scheduled snapshot locally. The amount-bearing
+  `privacy.deposit.preflight` endpoint has been removed. Current beta operation requires both working
+  local RPC reads and a recent API comparison; missing/stale data holds app deposits, not exits.
+- **Withdrawal amount advice is local and advisory.** Non-standard gross withdrawal/change amounts show
+  warnings and 50/100/full shortcuts for flagship USDC; no request depends on that advice, and no new
+  withdrawal blocker is added. Full-note and standard amounts do not guarantee anonymity.
 - **Privacy checks make no per-note requests.** Deposit/Withdraw guidance (see *Vault privacy guidance*)
   is calculated on the device from already available public data or data fetched identically for every
   visitor: local pool events, public `privacy.pools` summaries already fetched by the dashboard (pool
@@ -952,3 +966,5 @@ Logic: `shared/privacy/guidance.ts` (pure, deterministic, bigint), using `crowds
 (`activePoolActivity`, `activePoolSize`); tests: `server/privacy/guidance.test.ts`,
 `server/privacy/simulate.test.ts`, `server/privacy/pools.test.ts`, `server/privacy/publicData.test.ts`.
 UI: `client/src/components/privacy/PrivacyCheck.tsx`.
+
+Mainnet stablecoins: see [ERC-20 pools](erc20-mainnet.md) for deployed USDG/USDC pools, issuer controls, six-decimal accounting and release evidence.

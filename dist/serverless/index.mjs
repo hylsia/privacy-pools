@@ -12,9 +12,9 @@ var router = t.router;
 var publicProcedure = t.procedure;
 
 // server/privacy/router.ts
-import { TRPCError as TRPCError5 } from "@trpc/server";
+import { TRPCError as TRPCError6 } from "@trpc/server";
 import { isAddress as isAddress2 } from "viem";
-import { z } from "zod";
+import { z as z2 } from "zod";
 
 // shared/privacy/constants.ts
 import { keccak256, toBytes } from "viem";
@@ -70,7 +70,9 @@ var robinhoodTestnet = defineChain({ ...ROBINHOOD_TESTNET });
 var robinhoodMainnet = defineChain({ ...ROBINHOOD_MAINNET });
 var ethereumMainnet = defineChain({
   ...mainnet,
-  rpcUrls: { default: { http: ["https://ethereum-rpc.publicnode.com"] } }
+  // Pool recovery and ASP screening need historical eth_getLogs, which the previous
+  // unauthenticated PublicNode endpoint rejects. Keep this default public and keyless.
+  rpcUrls: { default: { http: ["https://rpc.mevblocker.io"] } }
 });
 var anvil = defineChain({ ...ANVIL_CHAIN });
 var anvilB = defineChain({ ...ANVIL_CHAIN_B });
@@ -109,7 +111,9 @@ function computeContext(scope, w) {
 // shared/privacy/protocols.ts
 var V2_PROTOCOL = "hylsia-pp-v2-candidate";
 var V2_ETH_PROTOCOL = "hylsia-pp-v2-eth";
-var isV2Protocol = (value) => value === V2_PROTOCOL || value === V2_ETH_PROTOCOL;
+var V2_ERC20_PROTOCOL = "hylsia-pp-v2-erc20";
+var isV2Protocol = (value) => value === V2_PROTOCOL || value === V2_ETH_PROTOCOL || value === V2_ERC20_PROTOCOL;
+var isFinalV2Protocol = (value) => value === V2_ETH_PROTOCOL || value === V2_ERC20_PROTOCOL;
 var PRIVACY_PROTOCOLS = Object.freeze({
   [PROTOCOL_VERSION]: Object.freeze({
     id: PROTOCOL_VERSION,
@@ -124,6 +128,11 @@ var PRIVACY_PROTOCOLS = Object.freeze({
   [V2_ETH_PROTOCOL]: Object.freeze({
     id: V2_ETH_PROTOCOL,
     artifactBase: "/zk-v2-eth",
+    candidate: false
+  }),
+  [V2_ERC20_PROTOCOL]: Object.freeze({
+    id: V2_ERC20_PROTOCOL,
+    artifactBase: "/zk-v2-erc20",
     candidate: false
   })
 });
@@ -208,13 +217,15 @@ var NETWORKS = Object.freeze([
     explorer: { url: "https://robinhoodchain.blockscout.com", name: "Robinhood Chain Explorer" },
     faucet: null,
     walletDocsUrl: "https://docs.robinhood.com/chain/add-network-to-wallet/",
-    walletHint: "Mainnet migration in preparation; no pool is deployed by this build.",
+    walletHint: "Use ETH on Robinhood Chain for deposits and gas. Testnet ETH cannot be used here.",
     mark: "robinhood",
     aspConfirmations: 1,
     aspInclusionDelaySeconds: 3600,
     reorgWindow: 20,
-    // Conservative initial scan span; provider limits are not assumed equal to testnet's.
-    logChunk: 10000n,
+    // A week here is millions of blocks: 10,000-block chunks exceeded the API's 8 s cold-start deadline.
+    // fetchPoolEvents uses address-only queries on this chain (measured 2026-11-29), strictly decodes the pool ABI
+    // locally and halves this span on range/response-size limits for stricter configured providers.
+    logChunk: 10000000n,
     minLogChunk: 500n
   }),
   network({
@@ -228,8 +239,8 @@ var NETWORKS = Object.freeze([
     explorer: { url: "https://etherscan.io", name: "Etherscan" },
     faucet: null,
     walletDocsUrl: "https://ethereum.org/wallets/",
-    walletHint: "Mainnet preparation; no native ETH pool is recorded by this build.",
-    mark: "monogram",
+    walletHint: "Use ETH on Ethereum for deposits and gas. Testnet ETH cannot be used here.",
+    mark: "ethereum",
     aspConfirmations: 12,
     aspInclusionDelaySeconds: 3600,
     reorgWindow: 64,
@@ -356,7 +367,7 @@ function asBlockNumber(v) {
 }
 function scopeMatches(record, pool, chainId2) {
   try {
-    return BigInt(record.scope) === computeScope(pool, chainId2);
+    return BigInt(record.scope) === computeScope(pool, chainId2, record.asset);
   } catch {
     return false;
   }
@@ -442,7 +453,7 @@ function resolveOne(network2, get, mode, record, protocol) {
     problems.push("candidate_protocol_public");
     warnings.push("The v2 development protocol is available on local loopback chains only");
   }
-  if (pool && protocol === V2_ETH_PROTOCOL && (!recordInUse || !/^[0-9a-f]{64}$/.test(record?.releaseId ?? "") || !/^[0-9a-f]{64}$/.test(record?.artifactManifestSha256 ?? "") || !/^[0-9a-f]{64}$/.test(record?.vkeySha256?.withdraw ?? "") || !/^[0-9a-f]{64}$/.test(record?.vkeySha256?.commitment ?? ""))) {
+  if (pool && isFinalV2Protocol(protocol) && (!recordInUse || !/^[0-9a-f]{64}$/.test(record?.releaseId ?? "") || !/^[0-9a-f]{64}$/.test(record?.artifactManifestSha256 ?? "") || !/^[0-9a-f]{64}$/.test(record?.vkeySha256?.withdraw ?? "") || !/^[0-9a-f]{64}$/.test(record?.vkeySha256?.commitment ?? ""))) {
     problems.push("missing_release_binding");
     warnings.push("Native ETH v2 requires a recorded release, manifest digest and both verification-key pins");
   }
@@ -500,15 +511,8 @@ function resolveNetworks(read, deployments) {
   return { protocol, mode, networks, warnings };
 }
 
-// server/privacy/asp.ts
-import { TRPCError as TRPCError2 } from "@trpc/server";
-import {
-  AbiDecodingDataSizeTooSmallError,
-  AbiDecodingZeroDataError,
-  BaseError as BaseError2,
-  ContractFunctionRevertedError,
-  ContractFunctionZeroDataError
-} from "viem";
+// server/privacy/aspSignerPolicy.ts
+import { privateKeyToAccount } from "viem/accounts";
 
 // shared/privacy/abi.ts
 import { parseAbi } from "viem";
@@ -573,18 +577,869 @@ var PRIVACY_POOL_ABI = parseAbi([
   "error Reentrancy()"
 ]);
 
-// shared/privacy/v2/abi.ts
-import { parseAbi as parseAbi2 } from "viem";
-var PRIVACY_POOL_V2_ABI = [
-  ...PRIVACY_POOL_ABI.filter(
-    (item) => !(item.type === "function" && item.name === "deposit") && !(item.type === "event" && item.name === "Deposited")
-  ),
-  ...parseAbi2([
-    "function PROTOCOL_VERSION() view returns (string)",
-    "function deposit(uint256 precommitment, uint256 recoveryNonce) payable returns (uint256 commitment)",
-    "event Deposited(address indexed depositor, uint256 commitment, uint256 label, uint256 value, uint256 precommitment, uint256 recoveryNonce, uint32 leafIndex)"
-  ])
+// shared/privacy/deployments.ts
+var DEPLOYMENTS = {
+  46630: {
+    chainId: 46630,
+    pool: "0xbBc4362133e4d50157206Cc907909d0C0211913f",
+    withdrawVerifier: "0x7594c1923973Ee026040e935DF93244A41de7977",
+    commitmentVerifier: "0xfB1BFc18294a884B040f3e4B633A08f1D577ffE2",
+    owner: "0x2629cCae35E1e6F5958ed618a75DE28d08763bC4",
+    aspPostman: "0x4D62c8c148a847788C385b436ed760BDe5b1b80C",
+    scope: "6737352968100009709496304954471303060616745443515941364061740903211996795929",
+    minDepositWei: "0",
+    deployBlock: "154136323",
+    protocol: "hylsia-pp-v1",
+    deployer: "0x2629cCae35E1e6F5958ed618a75DE28d08763bC4",
+    libraries: [
+      { name: "PoseidonT3", address: "0xfF4044510b61A631aB192cd4F60D45731c0C12f3" },
+      { name: "PoseidonT4", address: "0xa553216D49F01C26E2a8Ed86860D4c789C194b33" }
+    ],
+    txHashes: {
+      PoseidonT3: "0x801a0a5fefc23701216df5bfd80768d9c74e13be72dfc2fdb9861f092a3a5c0f",
+      PoseidonT4: "0x4bcc5ca8aaf5696aae0a06919fccabca29d2ffc96a33c7fb0566151b3eb41c32",
+      WithdrawVerifier: "0x0ced1b4fe3c1369356b91b5b5b096d61c52cbc83d53bcc393d415a66d23cccd4",
+      CommitmentVerifier: "0xc138fc01a667c1de4952dab283f90a0711e6462072086cd10b2a97e05b2608a8",
+      PrivacyPool: "0x3ee049e43af2f4e13f6cbff628a81a8dc623a88badda1497febc47677cea92f0"
+    },
+    poolReceiptBlock: "154136462",
+    vkeySha256: {
+      withdraw: "1dc4aa6699fd8c403c9322bda1b63c01ed87c28c73dd993f3f188d497936d2a1",
+      commitment: "139d663703e1607edee64c2331550b890396e9f7afb809bde18ef9826dbb2db1"
+    },
+    verifierCodeHash: {
+      withdraw: "0x3bdf7a4e9b6a8bd47e8cc30763620df25c55403c9a02a933ba63cdef5a25a798",
+      commitment: "0x09c640bbc3f61d947a4458483371c5e0a9df29ed80fc0824c27e43970fbe122b"
+    }
+  }
+};
+
+// contracts/deployments/1.json
+var __default = {
+  chainId: 1,
+  protocol: "hylsia-pp-v2-eth",
+  pool: "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+  withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+  commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+  owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  scope: "19862275661092037214311706317823814540136185778625368978903287973627071173463",
+  minDepositWei: "0",
+  deployBlock: "26465235",
+  releaseId: "23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef",
+  artifactManifestSha256: "546ae336183d51bf580d7118b5a945581d6d2bdbb988b12d305e338350e55c32",
+  vkeySha256: {
+    withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+    commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+  },
+  verifierCodeHash: {
+    withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+    commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+  },
+  trustModel: "single-operator",
+  independentReview: false,
+  operatorAuthorizationSha256: "ecd6d65007865ec76ece0137cf01c804745e067a13b0f33ef7ad07b015a3d96c",
+  operatorAuthorizationEvidence: "docs/security/ethereum-mainnet-single-operator-release.json",
+  libraries: [
+    {
+      name: "PoseidonT3",
+      address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+    },
+    {
+      name: "PoseidonT4",
+      address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+    }
+  ],
+  txHashes: {
+    PoseidonT3: "0x5d9d5660cfb5044a54d307bc223c2c7c2c2477a887b154c0c55c93f7a319a008",
+    PoseidonT4: "0x3aae98edcdfeabbd6b1394555f725dae225739e355ea040d6f5942d859290543",
+    WithdrawVerifierV2ETH: "0x80455e20ca3c0eba153344f28e9f30628be56ab1cd21ac4ef52ee1f1ceaf9c4a",
+    CommitmentVerifierV2ETH: "0xf4783439d13944e802dc7ea09d6c631fd69ba005c44fa5b407e58294e4bf906c",
+    PrivacyPoolV2ETH: "0xd22547f4a1c6c89eb3bfd938bcbedf76117e2b94a7f791eae4e91b5202eabc32"
+  },
+  poolReceiptBlock: "26465235"
+};
+
+// contracts/deployments/4663.json
+var __default2 = {
+  chainId: 4663,
+  protocol: "hylsia-pp-v2-eth",
+  pool: "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+  withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+  commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+  owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  scope: "10331948814408676251683703389373820073260293226276727322470677389033395648065",
+  minDepositWei: "0",
+  deployBlock: "120668703",
+  releaseId: "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  artifactManifestSha256: "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+  vkeySha256: {
+    withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+    commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+  },
+  verifierCodeHash: {
+    withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+    commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+  },
+  trustModel: "single-operator",
+  independentReview: false,
+  operatorAuthorizationSha256: "35d4a174bd92c35a50c69134d988b8a344a9730a10a110a71d168cee52185cb6",
+  operatorAuthorizationEvidence: "docs/security/robinhood-mainnet-single-operator-release.json",
+  libraries: [
+    {
+      name: "PoseidonT3",
+      address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+    },
+    {
+      name: "PoseidonT4",
+      address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+    }
+  ],
+  txHashes: {
+    PoseidonT3: "0x626e460229bb2b171058176202761f50d7f00440e618ebdad1cb098125dfeebc",
+    PoseidonT4: "0xe04c31d15e3b3d5e8802c2104d744649f2df5609b17958c217d834d7d2e17c57",
+    WithdrawVerifierV2ETH: "0xab012d9a397033b09079adf335b100b63dd0237eae3023aa9c57b2791531946c",
+    CommitmentVerifierV2ETH: "0xbb79d663597706e89294aa3188ab43bdff82f950451524ac69b1cfc28f4dddc0",
+    PrivacyPoolV2ETH: "0x6fca5826b1d7a28db8143026cbddf9a76e3ef14594df1b21197bf2c5805bb407"
+  },
+  poolReceiptBlock: "120668703"
+};
+
+// shared/privacy/assets.ts
+import { formatUnits, parseUnits } from "viem";
+var POOL_ASSETS = Object.freeze({
+  eth: Object.freeze({
+    id: "eth",
+    symbol: "ETH",
+    name: "Ether",
+    decimals: 18,
+    kind: "native",
+    logo: "/crypto-icons/eth.svg",
+    tokens: {},
+    source: "https://docs.robinhood.com/chain/connecting/"
+  }),
+  usdg: Object.freeze({
+    id: "usdg",
+    symbol: "USDG",
+    name: "Global Dollar",
+    decimals: 6,
+    kind: "erc20",
+    logo: "/crypto-icons/usdg.png",
+    tokens: {
+      1: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+      4663: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"
+    },
+    source: "https://docs.paxos.com/guides/stablecoin/usdg/mainnet"
+  }),
+  usdc: Object.freeze({
+    id: "usdc",
+    symbol: "USDC",
+    name: "USD Coin",
+    decimals: 6,
+    kind: "erc20",
+    logo: "/crypto-icons/usdc.svg",
+    tokens: { 1: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" },
+    source: "https://developers.circle.com/stablecoins/usdc-contract-addresses"
+  }),
+  usdt: Object.freeze({
+    id: "usdt",
+    symbol: "USDT",
+    name: "Tether USD",
+    decimals: 6,
+    kind: "erc20",
+    logo: "/crypto-icons/usdt.svg",
+    tokens: { 1: "0xdAC17F958D2ee523a2206206994597C13D831ec7" },
+    source: "https://tether.to/en/supported-protocols/"
+  })
+});
+var POOL_ASSET_IDS = Object.freeze(Object.keys(POOL_ASSETS));
+var isPoolAssetId = (value) => typeof value === "string" && Object.hasOwn(POOL_ASSETS, value);
+function readPoolAsset(value) {
+  const asset = value?.trim() || "eth";
+  if (!isPoolAssetId(asset)) throw new Error("Unsupported privacy pool asset");
+  return asset;
+}
+function assetAddress(asset, chainId2) {
+  const definition = POOL_ASSETS[asset];
+  if (definition.kind === "native") return NATIVE_ASSET;
+  return definition.tokens[chainId2] ?? null;
+}
+function standardAmountsForAsset(asset) {
+  const unit = 10n ** BigInt(POOL_ASSETS[asset].decimals);
+  return asset === "eth" ? [unit / 100n, unit / 20n, unit / 10n, unit / 2n, unit, 5n * unit] : [10n, 50n, 100n, 500n, 1000n].map((value) => value * unit);
+}
+function parseAssetAmount(text, asset) {
+  const value = text.trim();
+  if (!/^\d*(\.\d*)?$/.test(value) || value === "" || value === ".") return null;
+  if ((value.split(".")[1]?.length ?? 0) > POOL_ASSETS[asset].decimals) return null;
+  try {
+    return parseUnits(value, POOL_ASSETS[asset].decimals);
+  } catch {
+    return null;
+  }
+}
+
+// shared/privacy/depositLimits.ts
+import { erc20Abi } from "viem";
+
+// config/flagship-beta.json
+var flagship_beta_default = {
+  chainId: 1,
+  pool: "0x02845158aef237047B741af64178494fe2757fFA",
+  assetId: "usdc",
+  maxDeposit: "100",
+  maxPoolBalance: "1000",
+  depositAmounts: ["50", "100"],
+  allowCustomAmounts: true,
+  refreshIntervalMs: 15e3,
+  comparisonMaxAgeMs: 3e4
+};
+
+// contracts/deployments/erc20/1-usdc.json
+var usdc_default = {
+  chainId: 1,
+  protocol: "hylsia-pp-v2-erc20",
+  pool: "0x02845158aef237047B741af64178494fe2757fFA",
+  asset: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+  assetId: "usdc",
+  assetDecimals: 6,
+  withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+  commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+  owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  scope: "15410763118716183564974661413811774951027259157288217608540897655048128261401",
+  minDepositWei: "0",
+  deployBlock: "26472102",
+  poolReceiptBlock: "26472102",
+  releaseId: "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+  artifactManifestSha256: "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+  vkeySha256: {
+    withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+    commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+  },
+  verifierCodeHash: {
+    withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+    commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+  },
+  libraries: [
+    {
+      name: "PoseidonT3",
+      address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+    },
+    {
+      name: "PoseidonT4",
+      address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+    }
+  ],
+  txHashes: {
+    PrivacyPoolV2ERC20: "0x4785aabfe24ebd264445e26e36fa5327c9968e8b82144131429d2a1839ccd214"
+  },
+  trustModel: "single-operator",
+  independentReview: false,
+  operatorAuthorizationEvidence: "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-authorization.json",
+  operatorAuthorizationSha256: "ba29fb624afa9ad591f31466420a5024dcbc4443d9072a7640e9e145b87bd8e0",
+  runtimeCodeHash: "0xc28393aa5dd0d4c6b1ff42abecca7048d80839358a5fc7c24b31c0cbdbad0443",
+  tokenCodeHash: "0xd80d4b7c890cb9d6a4893e6b52bc34b56b25335cb13716e0d1d31383e6b41505",
+  deploymentGasUsed: "3444112",
+  deploymentCostWei: "418625789848112"
+};
+
+// config/robinhood-usdg-beta.json
+var robinhood_usdg_beta_default = {
+  chainId: 4663,
+  pool: "0x02845158aef237047B741af64178494fe2757fFA",
+  assetId: "usdg",
+  maxDeposit: "100",
+  maxPoolBalance: "1000",
+  depositAmounts: ["50", "100"],
+  allowCustomAmounts: true,
+  refreshIntervalMs: 15e3,
+  comparisonMaxAgeMs: 3e4
+};
+
+// contracts/deployments/erc20/4663-usdg.json
+var usdg_default = {
+  chainId: 4663,
+  protocol: "hylsia-pp-v2-erc20",
+  pool: "0x02845158aef237047B741af64178494fe2757fFA",
+  asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  assetId: "usdg",
+  assetDecimals: 6,
+  withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+  commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+  owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  scope: "12436577349207685172323914371779198958796131460586175116917917137429741002578",
+  minDepositWei: "0",
+  deployBlock: "120779675",
+  poolReceiptBlock: "120779675",
+  releaseId: "27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77",
+  artifactManifestSha256: "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+  vkeySha256: {
+    withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+    commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+  },
+  verifierCodeHash: {
+    withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+    commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+  },
+  libraries: [
+    {
+      name: "PoseidonT3",
+      address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+    },
+    {
+      name: "PoseidonT4",
+      address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+    }
+  ],
+  txHashes: {
+    PrivacyPoolV2ERC20: "0xb43a0ad53f62cac7da680c64703bf36f8f9e0de3a5bc656af5296ca194df2309"
+  },
+  trustModel: "single-operator",
+  independentReview: false,
+  operatorAuthorizationEvidence: "docs/security/robinhood-mainnet-usdg-v2-2026-11-23-authorization.json",
+  operatorAuthorizationSha256: "6c981ba5d482ff683baad3db13f8d3c11af8ecc1b94e8a54c709ad16a2b3b527",
+  runtimeCodeHash: "0x0008292487588bbcdc2ac20720194560253b12942aa0e178f1d905b3c24f64fa",
+  tokenCodeHash: "0x864cc9ad53b338b82da1f7cab85ab0b3d5c8861acb422b6fec63cf36234f36a6",
+  deploymentGasUsed: "3444100",
+  deploymentCostWei: "68930217400000"
+};
+
+// shared/privacy/depositLimits.ts
+function createBetaPolicy(config, record) {
+  const assetId = config.assetId;
+  if (assetId !== "usdc" && assetId !== "usdg")
+    throw new Error("Invalid beta token configuration");
+  const asset = assetAddress(assetId, config.chainId);
+  const units = (value) => {
+    const parsed = parseAssetAmount(value, assetId);
+    if (parsed === null || parsed <= 0n)
+      throw new Error("Invalid beta amount configuration");
+    return parsed;
+  };
+  const policy = Object.freeze({
+    chainId: config.chainId,
+    pool: config.pool,
+    assetId,
+    asset,
+    maxDeposit: units(config.maxDeposit),
+    maxPoolBalance: units(config.maxPoolBalance),
+    depositAmounts: Object.freeze(config.depositAmounts.map(units)),
+    allowCustomAmounts: config.allowCustomAmounts,
+    refreshIntervalMs: config.refreshIntervalMs,
+    comparisonMaxAgeMs: config.comparisonMaxAgeMs
+  });
+  if (config.chainId !== record.chainId || config.pool.toLowerCase() !== record.pool.toLowerCase() || assetId !== record.assetId || !asset || asset.toLowerCase() !== record.asset.toLowerCase() || typeof config.allowCustomAmounts !== "boolean" || !policy.depositAmounts.length || new Set(policy.depositAmounts).size !== policy.depositAmounts.length || policy.depositAmounts.some((amount) => amount > policy.maxDeposit) || policy.maxDeposit > policy.maxPoolBalance || !Number.isSafeInteger(config.refreshIntervalMs) || config.refreshIntervalMs <= 0 || !Number.isSafeInteger(config.comparisonMaxAgeMs) || config.comparisonMaxAgeMs < config.refreshIntervalMs) {
+    throw new Error("Invalid beta deposit policy");
+  }
+  return policy;
+}
+var BETA_DEPOSIT_POLICY = createBetaPolicy(flagship_beta_default, usdc_default);
+var ROBINHOOD_BETA_DEPOSIT_POLICY = createBetaPolicy(
+  robinhood_usdg_beta_default,
+  usdg_default
+);
+var BETA_DEPOSIT_POLICIES = Object.freeze([
+  BETA_DEPOSIT_POLICY,
+  ROBINHOOD_BETA_DEPOSIT_POLICY
+]);
+function betaDepositPolicyFor(ref) {
+  if (!ref?.pool || ref.protocol !== void 0 && ref.protocol !== V2_ERC20_PROTOCOL)
+    return null;
+  const pool = ref.pool;
+  return BETA_DEPOSIT_POLICIES.find(
+    (policy) => ref.chainId === policy.chainId && pool.toLowerCase() === policy.pool.toLowerCase() && (ref.assetId === void 0 || ref.assetId === policy.assetId) && (ref.asset === void 0 || ref.asset.toLowerCase() === policy.asset.toLowerCase())
+  ) ?? null;
+}
+function betaDepositCapacity(balance, blockNumber, policy = BETA_DEPOSIT_POLICY) {
+  if (balance < 0n || blockNumber < 0n)
+    throw new Error("Invalid beta capacity snapshot");
+  const remaining = balance >= policy.maxPoolBalance ? 0n : policy.maxPoolBalance - balance;
+  const maximum = remaining < policy.maxDeposit ? remaining : policy.maxDeposit;
+  const available = policy.depositAmounts.filter((amount) => amount <= maximum);
+  return {
+    chainId: policy.chainId,
+    pool: policy.pool,
+    asset: policy.asset,
+    blockNumber: blockNumber.toString(),
+    balanceBaseUnits: balance.toString(),
+    remainingBaseUnits: remaining.toString(),
+    maxAllowedDepositBaseUnits: (policy.allowCustomAmounts ? maximum : available.reduce((max, amount) => amount > max ? amount : max, 0n)).toString(),
+    maxDepositBaseUnits: policy.maxDeposit.toString(),
+    maxPoolBalanceBaseUnits: policy.maxPoolBalance.toString(),
+    depositAmountsBaseUnits: policy.depositAmounts.map(String),
+    availableAmountsBaseUnits: available.map(String),
+    full: remaining === 0n,
+    soft: true
+  };
+}
+async function readBetaDepositCapacity(client, policy = BETA_DEPOSIT_POLICY) {
+  const [chainId2, blockNumber] = await Promise.all([
+    client.getChainId(),
+    client.getBlockNumber({ cacheTime: 0 })
+  ]);
+  if (chainId2 !== policy.chainId)
+    throw new Error("Beta capacity RPC is on the wrong network");
+  const balance = await client.readContract({
+    address: policy.asset,
+    abi: erc20Abi,
+    functionName: "balanceOf",
+    args: [policy.pool],
+    blockNumber
+  });
+  return betaDepositCapacity(balance, blockNumber, policy);
+}
+
+// shared/privacy/applicationPolicy.ts
+var LEGACY_DEPOSIT_DISABLED = "Legacy v1 deposits are disabled in this app because of the duplicate-note H-01 issue. Restore your original v1 backup to access existing notes. Withdrawals and public exit remain subject to their normal conditions.";
+var MAINTENANCE_DEPOSIT_DISABLED = "This pool is in maintenance. New deposits are disabled in this app while beta deposits are limited to Ethereum USDC and Robinhood Chain USDG. Existing notes, withdrawals and public exit remain accessible under their normal conditions.";
+function applicationDepositPolicy(ref) {
+  if (!ref?.pool) return { state: "unavailable", allowed: false, reason: "No pool is selected." };
+  if (ref.protocol === PROTOCOL_VERSION)
+    return { state: "maintenance", allowed: false, reason: LEGACY_DEPOSIT_DISABLED };
+  const beta = betaDepositPolicyFor(ref);
+  if (beta && ref.assetId === beta.assetId && ref.protocol === V2_ERC20_PROTOCOL)
+    return { state: "beta", allowed: true, reason: null };
+  if (networkById(ref.chainId)?.kind === "local" && [V2_PROTOCOL, V2_ETH_PROTOCOL, V2_ERC20_PROTOCOL].some((protocol) => protocol === ref.protocol))
+    return { state: "development", allowed: true, reason: null };
+  return { state: "maintenance", allowed: false, reason: MAINTENANCE_DEPOSIT_DISABLED };
+}
+
+// config/erc20-deployments.json
+var erc20_deployments_default = [
+  {
+    chainId: 1,
+    protocol: "hylsia-pp-v2-erc20",
+    pool: "0x02845158aef237047B741af64178494fe2757fFA",
+    asset: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    assetId: "usdc",
+    assetDecimals: 6,
+    withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+    commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+    owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    scope: "15410763118716183564974661413811774951027259157288217608540897655048128261401",
+    minDepositWei: "0",
+    deployBlock: "26472102",
+    poolReceiptBlock: "26472102",
+    releaseId: "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+    artifactManifestSha256: "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+    vkeySha256: {
+      withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+    },
+    verifierCodeHash: {
+      withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+      commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+    },
+    libraries: [
+      {
+        name: "PoseidonT3",
+        address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+      },
+      {
+        name: "PoseidonT4",
+        address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+      }
+    ],
+    txHashes: {
+      PrivacyPoolV2ERC20: "0x4785aabfe24ebd264445e26e36fa5327c9968e8b82144131429d2a1839ccd214"
+    },
+    trustModel: "single-operator",
+    independentReview: false,
+    operatorAuthorizationEvidence: "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-authorization.json",
+    operatorAuthorizationSha256: "ba29fb624afa9ad591f31466420a5024dcbc4443d9072a7640e9e145b87bd8e0",
+    runtimeCodeHash: "0xc28393aa5dd0d4c6b1ff42abecca7048d80839358a5fc7c24b31c0cbdbad0443",
+    tokenCodeHash: "0xd80d4b7c890cb9d6a4893e6b52bc34b56b25335cb13716e0d1d31383e6b41505",
+    deploymentGasUsed: "3444112",
+    deploymentCostWei: "418625789848112"
+  },
+  {
+    chainId: 1,
+    protocol: "hylsia-pp-v2-erc20",
+    pool: "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+    asset: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+    assetId: "usdg",
+    assetDecimals: 6,
+    withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+    commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+    owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    scope: "14511345047725452668180008099525534793715207368539358591040667384552819654546",
+    minDepositWei: "0",
+    deployBlock: "26472108",
+    poolReceiptBlock: "26472108",
+    releaseId: "00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857",
+    artifactManifestSha256: "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+    vkeySha256: {
+      withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+    },
+    verifierCodeHash: {
+      withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+      commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+    },
+    libraries: [
+      {
+        name: "PoseidonT3",
+        address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+      },
+      {
+        name: "PoseidonT4",
+        address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+      }
+    ],
+    txHashes: {
+      PrivacyPoolV2ERC20: "0x4a0c783566816a4d92774d401a1d0f5aeb530e58b2d8f5c011a829863b5af16f"
+    },
+    trustModel: "single-operator",
+    independentReview: false,
+    operatorAuthorizationEvidence: "docs/security/ethereum-mainnet-usdg-v2-2026-11-23-authorization.json",
+    operatorAuthorizationSha256: "10c77b90a5e559d80714384a7f59d15a311641cda1ec034d1b595a84d2d0f13b",
+    runtimeCodeHash: "0x03f13f7f8ed3970471d1391d792951dec95a6c6ce828906ebe40d0e465625ad5",
+    tokenCodeHash: "0x5e4dcb0bb1910f6429e5fe91678990088a51c6d1cfe1b31d05fb9d948cc7867c",
+    deploymentGasUsed: "3444112",
+    deploymentCostWei: "424751711318592"
+  },
+  {
+    chainId: 4663,
+    protocol: "hylsia-pp-v2-erc20",
+    pool: "0x02845158aef237047B741af64178494fe2757fFA",
+    asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    assetId: "usdg",
+    assetDecimals: 6,
+    withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+    commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+    owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    scope: "12436577349207685172323914371779198958796131460586175116917917137429741002578",
+    minDepositWei: "0",
+    deployBlock: "120779675",
+    poolReceiptBlock: "120779675",
+    releaseId: "27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77",
+    artifactManifestSha256: "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+    vkeySha256: {
+      withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+    },
+    verifierCodeHash: {
+      withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+      commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+    },
+    libraries: [
+      {
+        name: "PoseidonT3",
+        address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+      },
+      {
+        name: "PoseidonT4",
+        address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+      }
+    ],
+    txHashes: {
+      PrivacyPoolV2ERC20: "0xb43a0ad53f62cac7da680c64703bf36f8f9e0de3a5bc656af5296ca194df2309"
+    },
+    trustModel: "single-operator",
+    independentReview: false,
+    operatorAuthorizationEvidence: "docs/security/robinhood-mainnet-usdg-v2-2026-11-23-authorization.json",
+    operatorAuthorizationSha256: "6c981ba5d482ff683baad3db13f8d3c11af8ecc1b94e8a54c709ad16a2b3b527",
+    runtimeCodeHash: "0x0008292487588bbcdc2ac20720194560253b12942aa0e178f1d905b3c24f64fa",
+    tokenCodeHash: "0x864cc9ad53b338b82da1f7cab85ab0b3d5c8861acb422b6fec63cf36234f36a6",
+    deploymentGasUsed: "3444100",
+    deploymentCostWei: "68930217400000"
+  }
 ];
+
+// config/erc20-application-releases.json
+var erc20_application_releases_default = [
+  {
+    chainId: 1,
+    pool: "0x02845158aef237047B741af64178494fe2757fFA",
+    deployBlock: "26472102",
+    releaseId: "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+    artifactManifestSha256: "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+    asset: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    assetId: "usdc",
+    assetDecimals: 6,
+    vkeySha256: {
+      withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+    },
+    withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+    commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea"
+  },
+  {
+    chainId: 1,
+    pool: "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+    deployBlock: "26472108",
+    releaseId: "00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857",
+    artifactManifestSha256: "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+    asset: "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+    assetId: "usdg",
+    assetDecimals: 6,
+    vkeySha256: {
+      withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+    },
+    withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+    commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea"
+  },
+  {
+    chainId: 4663,
+    pool: "0x02845158aef237047B741af64178494fe2757fFA",
+    deployBlock: "120779675",
+    releaseId: "27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77",
+    artifactManifestSha256: "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+    asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+    assetId: "usdg",
+    assetDecimals: 6,
+    vkeySha256: {
+      withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+    },
+    withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
+    commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea"
+  }
+];
+
+// shared/privacy/erc20Deployments.ts
+var ERC20_DEPLOYMENTS = Object.freeze(erc20_deployments_default);
+var APPLICATION_PINS = erc20_application_releases_default;
+function isAuthorizedERC20Deployment(record) {
+  if (record.protocol !== V2_ERC20_PROTOCOL || !isPoolAssetId(record.assetId) || record.assetId === "eth" || !record.asset) return false;
+  if (!/^[0-9a-f]{64}$/.test(record.releaseId ?? "") || !/^[0-9a-f]{64}$/.test(record.artifactManifestSha256 ?? "") || !/^[0-9a-f]{64}$/.test(record.vkeySha256?.withdraw ?? "") || !/^[0-9a-f]{64}$/.test(record.vkeySha256?.commitment ?? "")) return false;
+  const token = assetAddress(record.assetId, record.chainId);
+  if (!token || token.toLowerCase() !== record.asset.toLowerCase() || record.assetDecimals !== POOL_ASSETS[record.assetId].decimals) return false;
+  try {
+    if (BigInt(record.scope) !== computeScope(record.pool, record.chainId, token)) return false;
+  } catch {
+    return false;
+  }
+  return APPLICATION_PINS.some((pin) => pin.chainId === record.chainId && pin.assetId === record.assetId && pin.asset?.toLowerCase() === record.asset?.toLowerCase() && pin.assetDecimals === record.assetDecimals && pin.pool.toLowerCase() === record.pool.toLowerCase() && pin.deployBlock === record.deployBlock && pin.releaseId === record.releaseId && pin.artifactManifestSha256 === record.artifactManifestSha256 && pin.vkeySha256?.withdraw === record.vkeySha256?.withdraw && pin.vkeySha256?.commitment === record.vkeySha256?.commitment && pin.withdrawVerifier.toLowerCase() === record.withdrawVerifier.toLowerCase() && pin.commitmentVerifier.toLowerCase() === record.commitmentVerifier.toLowerCase());
+}
+function erc20DeploymentsForAsset(asset) {
+  return Object.fromEntries(ERC20_DEPLOYMENTS.filter((record) => record.assetId === asset).map((record) => [record.chainId, record]));
+}
+
+// shared/privacy/applicationProfiles.ts
+var APPLICATION_PROFILES = Object.freeze({
+  "robinhood-testnet": Object.freeze({
+    chainId: 46630,
+    label: "Robinhood Chain Testnet",
+    short: "Testnet",
+    detail: "Testnet ETH \xB7 Chain 46630",
+    protocol: "hylsia-pp-v1"
+  }),
+  "robinhood-mainnet": Object.freeze({
+    chainId: 4663,
+    label: "Robinhood Chain Mainnet",
+    short: "Robinhood",
+    detail: "Native ETH \xB7 Chain 4663",
+    protocol: V2_ETH_PROTOCOL
+  }),
+  "ethereum-mainnet": Object.freeze({
+    chainId: 1,
+    label: "Ethereum Mainnet",
+    short: "Ethereum",
+    detail: "Native ETH \xB7 Chain 1",
+    protocol: V2_ETH_PROTOCOL
+  })
+});
+var APPLICATION_PROFILE_NAMES = Object.freeze(
+  Object.keys(APPLICATION_PROFILES)
+);
+function mainnetApplicationEnabled(value, production) {
+  const setting = value?.trim();
+  return setting === "true" || !setting && production;
+}
+var ETHEREUM_APPLICATION_RELEASE = Object.freeze(
+  __default
+);
+var ROBINHOOD_APPLICATION_RELEASE = Object.freeze(
+  __default2
+);
+var APPLICATION_RELEASE_PINS = Object.freeze({
+  1: Object.freeze({
+    pool: "0xac84cfac0a7c55760197b0681576cd27837ccfea",
+    deployBlock: "26465235",
+    releaseId: "23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef",
+    artifactManifestSha256: "546ae336183d51bf580d7118b5a945581d6d2bdbb988b12d305e338350e55c32"
+  }),
+  4663: Object.freeze({
+    pool: "0xac84cfac0a7c55760197b0681576cd27837ccfea",
+    deployBlock: "120668703",
+    releaseId: "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+    artifactManifestSha256: "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71"
+  })
+});
+function isAuthorizedApplicationRelease(record) {
+  if (record.protocol === V2_ERC20_PROTOCOL) return isAuthorizedERC20Deployment(record);
+  if (record.chainId !== 1 && record.chainId !== 4663) return false;
+  const pin = APPLICATION_RELEASE_PINS[record.chainId];
+  return record.protocol === V2_ETH_PROTOCOL && record.pool.toLowerCase() === pin.pool && record.deployBlock === pin.deployBlock && record.releaseId === pin.releaseId && record.artifactManifestSha256 === pin.artifactManifestSha256 && record.vkeySha256?.withdraw === "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501" && record.vkeySha256?.commitment === "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c";
+}
+var APPLICATION_DEPLOYMENTS = Object.freeze({
+  ...DEPLOYMENTS,
+  1: ETHEREUM_APPLICATION_RELEASE,
+  4663: ROBINHOOD_APPLICATION_RELEASE
+});
+function applicationDeploymentsForAsset(asset) {
+  return asset === "eth" ? APPLICATION_DEPLOYMENTS : erc20DeploymentsForAsset(asset);
+}
+function applicationProfileAvailable(profile, asset = "eth") {
+  if (profile === "robinhood-testnet") return asset === "eth";
+  const record = applicationDeploymentsForAsset(asset)[APPLICATION_PROFILES[profile].chainId];
+  return !!record && isAuthorizedApplicationRelease(record);
+}
+function applicationProfileForChain(chainId2) {
+  return APPLICATION_PROFILE_NAMES.find((profile) => APPLICATION_PROFILES[profile].chainId === chainId2) ?? null;
+}
+function applicationProfileReader(read, profile, asset = readPoolAsset(read("PRIVACY_ASSET"))) {
+  const selected = APPLICATION_PROFILES[profile];
+  const record = applicationDeploymentsForAsset(asset)[selected.chainId];
+  return (name) => {
+    if (name === "PRIVACY_ASSET") return asset;
+    if (name === "PRIVACY_CHAIN_IDS")
+      return String(selected.chainId);
+    if (name === "PRIVACY_CHAIN_ID") return void 0;
+    if (name === "PRIVACY_PROTOCOL")
+      return asset === "eth" ? selected.protocol : V2_ERC20_PROTOCOL;
+    if (asset !== "eth") {
+      if (name === `PRIVACY_POOL_ADDRESS_${selected.chainId}`) return record?.pool;
+      if (name === `PRIVACY_POOL_DEPLOY_BLOCK_${selected.chainId}`) return record?.deployBlock;
+      if (/^PRIVACY_RELAYER_MIN_FEE_WEI(?:_\d+)?$/.test(name)) return read(`${name}_${asset.toUpperCase()}`);
+      if (/^PRIVACY_(?:ASP_POSTMAN|RELAYER)_PRIVATE_KEY(?:_\d+)?(?:_FILE)?$/.test(name)) {
+        const file = name.endsWith("_FILE");
+        const base = file ? name.slice(0, -5) : name;
+        return read(`${base}_${asset.toUpperCase()}${file ? "_FILE" : ""}`);
+      }
+    }
+    if (profile !== "robinhood-testnet" && /^PRIVACY_(?:ASP_POSTMAN|RELAYER)_PRIVATE_KEY(?:_FILE)?$/.test(name))
+      return void 0;
+    return read(name);
+  };
+}
+function resolveApplicationNetworks(read) {
+  const asset = readPoolAsset(read("PRIVACY_ASSET"));
+  const enabled = mainnetApplicationEnabled(
+    read("PRIVACY_ENABLE_MAINNET_APP"),
+    read("NODE_ENV") === "production"
+  );
+  const deployments = enabled ? applicationDeploymentsForAsset(asset) : asset === "eth" ? DEPLOYMENTS : {};
+  const resolved = resolveNetworks(read, deployments);
+  if (!enabled) return resolved;
+  for (const item of resolved.networks) {
+    const release = deployments[item.network.chainId];
+    if (!release || !isAuthorizedApplicationRelease(release) || item.network.chainId !== release.chainId || item.protocol !== release.protocol || item.pool?.toLowerCase() !== release.pool.toLowerCase() || item.deployBlock !== BigInt(release.deployBlock))
+      continue;
+    item.problems = item.problems.filter(
+      (problem) => problem !== "mainnet_release_blocked"
+    );
+    item.warnings = item.warnings.filter(
+      (message) => !message.startsWith("Mainnet release blocked:")
+    );
+    item.warnings.push(
+      `Owner-authorized single-operator ${item.network.name} release; not independently audited. Publisher signatures are approved in its wallet.`
+    );
+  }
+  return resolved;
+}
+
+// server/privacy/aspSignerPolicy.ts
+async function requireDedicatedASPSigner(cfg, client, signer) {
+  if (!isMainnetChainId(cfg.chainId)) return;
+  const [chainId2, owner, postman] = await Promise.all([
+    client.getChainId(),
+    client.readContract({
+      address: cfg.pool,
+      abi: PRIVACY_POOL_ABI,
+      functionName: "owner"
+    }),
+    client.readContract({
+      address: cfg.pool,
+      abi: PRIVACY_POOL_ABI,
+      functionName: "aspPostman"
+    })
+  ]);
+  const record = applicationDeploymentsForAsset(cfg.assetId ?? "eth")[cfg.chainId];
+  const same = (a) => a?.toLowerCase() === signer.toLowerCase();
+  const relayer = cfg.relayerPrivateKey ? privateKeyToAccount(cfg.relayerPrivateKey).address : null;
+  if (chainId2 !== cfg.chainId || !same(postman) || same(owner) || same(record?.owner) || same(record?.deployer) || same(relayer))
+    throw new Error(
+      "Mainnet ASP automation requires the authorized dedicated publisher, separate from owner, deployer and relayer."
+    );
+}
+
+// shared/privacy/aspAutomation.ts
+import { z } from "zod";
+var aspWorkerStatusSchema = z.object({
+  version: z.literal(1),
+  chainId: z.literal(1),
+  pool: z.string().regex(/^0x[\da-fA-F]{40}$/),
+  publisher: z.string().regex(/^0x[\da-fA-F]{40}$/),
+  intervalSeconds: z.number().int().min(10).max(3600),
+  checkedAt: z.number().int().nonnegative(),
+  outcome: z.enum([
+    "starting",
+    "idle",
+    "posted",
+    "waiting",
+    "unfunded",
+    "policy_error",
+    "failed",
+    "stopped"
+  ]),
+  lastSubmittedAt: z.number().int().nonnegative().nullable(),
+  txHash: z.string().regex(/^0x[\da-fA-F]{64}$/).nullable()
+}).strict();
+function workerIsFresh(worker, now = Date.now()) {
+  if (!worker || !aspWorkerStatusSchema.safeParse(worker).success) return false;
+  const age = now - worker.checkedAt;
+  return worker.checkedAt > 0 && age >= 0 && age <= Math.max(12e4, worker.intervalSeconds * 3e3);
+}
+function workerIsHealthy(worker, now = Date.now()) {
+  return !!worker && workerIsFresh(worker, now) && ["idle", "posted", "waiting"].includes(worker.outcome);
+}
+
+// server/privacy/chain.ts
+import { createPublicClient, createWalletClient, http } from "viem";
+import { privateKeyToAccount as privateKeyToAccount3 } from "viem/accounts";
+
+// server/privacy/config.ts
+import fs2 from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { TRPCError } from "@trpc/server";
+import { privateKeyToAccount as privateKeyToAccount2 } from "viem/accounts";
+
+// server/privacy/assetContext.ts
+import { AsyncLocalStorage } from "node:async_hooks";
+var context = new AsyncLocalStorage();
+var requestPoolAsset = () => context.getStore() ?? "eth";
+function withPoolAsset(asset, operation) {
+  return context.run(asset, operation);
+}
+var poolAssetMiddleware = (req, res, next) => {
+  const value = req.headers["x-hylsia-asset"];
+  if (value !== void 0 && (typeof value !== "string" || !isPoolAssetId(value))) {
+    res.status(400).json({ error: "Unsupported pool asset" });
+    return;
+  }
+  res.vary("x-hylsia-asset");
+  withPoolAsset(value ?? "eth", next);
+};
+var poolAssetResponseMeta = () => ({
+  headers: new Headers({ Vary: "x-hylsia-asset", "Cache-Control": "no-store" })
+});
 
 // shared/privacy/poseidon.ts
 import { poseidon1 } from "poseidon-lite/poseidon1";
@@ -693,123 +1548,6 @@ var MerkleTree = class _MerkleTree {
   }
 };
 
-// shared/privacy/notes.ts
-import { keccak256 as keccak2563, concat, toBytes as toBytes2 } from "viem";
-
-// shared/privacy/indexer.ts
-var POOL_EVENTS = PRIVACY_POOL_ABI.filter((item) => item.type === "event");
-var byBlockAndLog = (a, b) => a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1;
-function isRangeError(err) {
-  const msg = String(err?.message ?? err).toLowerCase();
-  return /range|limit|too many|exceed|10000|block span|response size/.test(msg);
-}
-function getChunkLogs(client, pool, fromBlock, toBlock, protocol) {
-  const events = isV2Protocol(protocol) ? PRIVACY_POOL_V2_ABI.filter((item) => item.type === "event") : POOL_EVENTS;
-  return client.getLogs({ address: pool, events, fromBlock, toBlock, strict: true });
-}
-function decodeLog(log, protocol) {
-  const base = { blockNumber: log.blockNumber, txHash: log.transactionHash, logIndex: log.logIndex };
-  switch (log.eventName) {
-    case "Deposited": {
-      const nonce = "recoveryNonce" in log.args ? log.args.recoveryNonce : void 0;
-      if (isV2Protocol(protocol) && (typeof nonce !== "bigint" || nonce <= 0n || nonce >= SNARK_SCALAR_FIELD)) {
-        throw new Error("V2 deposit has an invalid recovery nonce");
-      }
-      return {
-        kind: "deposit",
-        depositor: log.args.depositor,
-        commitment: log.args.commitment,
-        label: log.args.label,
-        value: log.args.value,
-        precommitment: log.args.precommitment,
-        ...isV2Protocol(protocol) ? { recoveryNonce: nonce } : {},
-        leafIndex: log.args.leafIndex,
-        ...base
-      };
-    }
-    case "Withdrawn":
-      return {
-        kind: "withdraw",
-        recipient: log.args.recipient,
-        relayer: log.args.relayer,
-        value: log.args.value,
-        fee: log.args.fee,
-        spentNullifier: log.args.spentNullifier,
-        newCommitment: log.args.newCommitment,
-        leafIndex: log.args.leafIndex,
-        ...base
-      };
-    case "Ragequit":
-      return {
-        kind: "ragequit",
-        ragequitter: log.args.ragequitter,
-        commitment: log.args.commitment,
-        label: log.args.label,
-        value: log.args.value,
-        ...base
-      };
-    case "ASPRootUpdated":
-      return { kind: "asproot", root: log.args.root, cid: log.args.cid, ...base };
-    default:
-      return null;
-  }
-}
-async function fetchPoolEvents(client, pool, fromBlock, toBlock, opts = {}) {
-  if (opts.protocol !== void 0) protocolDefinition(opts.protocol);
-  const minChunk = opts.minChunkSize ?? 500n;
-  let chunk = opts.chunkSize ?? 20000n;
-  const parallel = Math.max(1, Math.floor(Number.isFinite(opts.concurrency) ? opts.concurrency : 1));
-  const out = [];
-  let cursor = fromBlock;
-  while (cursor <= toBlock) {
-    const spans = [];
-    for (let from = cursor; spans.length < parallel && from <= toBlock; ) {
-      const to = from + chunk - 1n > toBlock ? toBlock : from + chunk - 1n;
-      spans.push({ from, to });
-      from = to + 1n;
-    }
-    const results = await Promise.allSettled(spans.map((s) => getChunkLogs(client, pool, s.from, s.to, opts.protocol)));
-    for (let i = 0; i < spans.length; i++) {
-      const r = results[i];
-      if (r.status === "rejected") {
-        if (chunk > minChunk && isRangeError(r.reason)) {
-          chunk = chunk / 2n < minChunk ? minChunk : chunk / 2n;
-          break;
-        }
-        throw r.reason;
-      }
-      const events = [];
-      for (const log of r.value) {
-        const e = decodeLog(log, opts.protocol);
-        if (e) events.push(e);
-      }
-      out.push(...events);
-      opts.onProgress?.(spans[i].from, spans[i].to, events);
-      cursor = spans[i].to + 1n;
-    }
-  }
-  out.sort(byBlockAndLog);
-  return out;
-}
-var SCAN_CONCURRENCY = 4;
-function mergePoolEvents(cached2, fresh, fromBlock) {
-  const out = cached2.filter((e) => e.blockNumber < fromBlock);
-  out.push(...fresh);
-  return out.sort(byBlockAndLog);
-}
-function nextScanRange(o) {
-  if (o.lastBlock !== null && o.head < o.lastBlock) return null;
-  const window = windowBlocks(o.reorgWindow);
-  const resume = o.lastBlock === null ? o.deployBlock : o.lastBlock + 1n - window;
-  return { from: resume > o.deployBlock ? resume : o.deployBlock, to: o.head };
-}
-var windowBlocks = (reorgWindow) => BigInt(Math.max(0, Math.floor(Number.isFinite(reorgWindow) ? reorgWindow : 0)));
-function headRegression(o) {
-  if (o.head >= o.lastBlock) return "keep";
-  const window = windowBlocks(o.reorgWindow);
-  return window > 0n && o.head + window >= o.lastBlock ? "keep" : "rescan";
-}
-
 // shared/privacy/screening.ts
 var ASP_POLICY_VERSION = 1;
 var MAX_RECIPE_EXCLUSIONS = 500;
@@ -866,12 +1604,12 @@ function depositOf(events, label) {
 var completeThrough = (info, n) => n <= info.deposits.length && (n === 0 || info.deposits[n - 1].leafIndex < info.contiguous);
 var zerosByDepth = /* @__PURE__ */ new Map();
 function zerosOf(depth) {
-  let z2 = zerosByDepth.get(depth);
-  if (!z2) {
-    z2 = Object.freeze(computeZeros(depth));
-    zerosByDepth.set(depth, z2);
+  let z4 = zerosByDepth.get(depth);
+  if (!z4) {
+    z4 = Object.freeze(computeZeros(depth));
+    zerosByDepth.set(depth, z4);
   }
-  return z2;
+  return z4;
 }
 function checkMembers(labels, depth) {
   if (!Number.isInteger(depth) || depth < 1 || depth > 32) throw new RangeError("unsupported depth");
@@ -1079,7 +1817,7 @@ function parseExclusionFile(text, o = {}) {
   for (let i = 0; i < doc.entries.length; i++) {
     const n = i + 1;
     const raw = doc.entries[i];
-    const field = (name, rule) => fail(`entry #${n}: field "${name}" ${rule}`);
+    const field2 = (name, rule) => fail(`entry #${n}: field "${name}" ${rule}`);
     if (!isRecord(raw)) return fail(`entry #${n} must be an object`);
     if (Object.keys(raw).some((k) => !ENTRY_FIELDS.includes(k))) {
       return fail(`entry #${n} has a field that is not allowed (allowed: ${ENTRY_FIELDS.join(", ")})`);
@@ -1090,22 +1828,22 @@ function parseExclusionFile(text, o = {}) {
     let depositor = null;
     if (hasLabel) {
       label = fieldElement(raw.label);
-      if (label === null) return field("label", "must be text holding a decimal or 0x number above 0 and below the field size");
+      if (label === null) return field2("label", "must be text holding a decimal or 0x number above 0 and below the field size");
     } else {
-      if (typeof raw.depositor !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(raw.depositor)) return field("depositor", "must be an address: 0x and 40 hex digits");
+      if (typeof raw.depositor !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(raw.depositor)) return field2("depositor", "must be an address: 0x and 40 hex digits");
       depositor = raw.depositor.toLowerCase();
     }
-    if (!isExclusionReason(raw.reason)) return field("reason", `must be one of ${EXCLUSION_REASON_CODES.join(", ")}`);
+    if (!isExclusionReason(raw.reason)) return field2("reason", `must be one of ${EXCLUSION_REASON_CODES.join(", ")}`);
     let chainId2 = null;
     if (raw.chainId !== void 0) {
-      if (typeof raw.chainId !== "number" || !Number.isSafeInteger(raw.chainId) || raw.chainId <= 0) return field("chainId", "must be a whole number above 0");
+      if (typeof raw.chainId !== "number" || !Number.isSafeInteger(raw.chainId) || raw.chainId <= 0) return field2("chainId", "must be a whole number above 0");
       chainId2 = raw.chainId;
     }
     if (raw.note !== void 0) {
-      if (o.notes === "reject") return field("note", "is not allowed in an inline list (keep notes in the file only)");
-      if (typeof raw.note !== "string" || raw.note.length > MAX_EXCLUSION_NOTE_CHARS) return field("note", `must be text of at most ${MAX_EXCLUSION_NOTE_CHARS} characters`);
+      if (o.notes === "reject") return field2("note", "is not allowed in an inline list (keep notes in the file only)");
+      if (typeof raw.note !== "string" || raw.note.length > MAX_EXCLUSION_NOTE_CHARS) return field2("note", `must be text of at most ${MAX_EXCLUSION_NOTE_CHARS} characters`);
     }
-    if (raw.added !== void 0 && !isDate(raw.added)) return field("added", "must be a date written YYYY-MM-DD");
+    if (raw.added !== void 0 && !isDate(raw.added)) return field2("added", "must be a date written YYYY-MM-DD");
     const key = `${chainId2 ?? "*"}|${label !== null ? `l${label}` : `d${depositor}`}`;
     const first = seen.get(key);
     if (first !== void 0) warnings.push(`entry #${n} repeats entry #${first}; the first one's reason counts`);
@@ -1340,153 +2078,6 @@ function rootDueFor(i) {
 var SHRINK_ALARM_ROOTS = ASP_ROOT_HISTORY_SIZE;
 var SHRINK_ALARM_SCAN = 4 * SHRINK_ALARM_ROOTS;
 
-// server/privacy/chain.ts
-import { createPublicClient, createWalletClient, http } from "viem";
-import { privateKeyToAccount as privateKeyToAccount2 } from "viem/accounts";
-
-// server/privacy/config.ts
-import fs2 from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { TRPCError } from "@trpc/server";
-import { privateKeyToAccount } from "viem/accounts";
-
-// shared/privacy/deployments.ts
-var DEPLOYMENTS = {
-  46630: {
-    chainId: 46630,
-    pool: "0xbBc4362133e4d50157206Cc907909d0C0211913f",
-    withdrawVerifier: "0x7594c1923973Ee026040e935DF93244A41de7977",
-    commitmentVerifier: "0xfB1BFc18294a884B040f3e4B633A08f1D577ffE2",
-    owner: "0x2629cCae35E1e6F5958ed618a75DE28d08763bC4",
-    aspPostman: "0x4D62c8c148a847788C385b436ed760BDe5b1b80C",
-    scope: "6737352968100009709496304954471303060616745443515941364061740903211996795929",
-    minDepositWei: "0",
-    deployBlock: "154136323",
-    protocol: "hylsia-pp-v1",
-    deployer: "0x2629cCae35E1e6F5958ed618a75DE28d08763bC4",
-    libraries: [
-      { name: "PoseidonT3", address: "0xfF4044510b61A631aB192cd4F60D45731c0C12f3" },
-      { name: "PoseidonT4", address: "0xa553216D49F01C26E2a8Ed86860D4c789C194b33" }
-    ],
-    txHashes: {
-      PoseidonT3: "0x801a0a5fefc23701216df5bfd80768d9c74e13be72dfc2fdb9861f092a3a5c0f",
-      PoseidonT4: "0x4bcc5ca8aaf5696aae0a06919fccabca29d2ffc96a33c7fb0566151b3eb41c32",
-      WithdrawVerifier: "0x0ced1b4fe3c1369356b91b5b5b096d61c52cbc83d53bcc393d415a66d23cccd4",
-      CommitmentVerifier: "0xc138fc01a667c1de4952dab283f90a0711e6462072086cd10b2a97e05b2608a8",
-      PrivacyPool: "0x3ee049e43af2f4e13f6cbff628a81a8dc623a88badda1497febc47677cea92f0"
-    },
-    poolReceiptBlock: "154136462",
-    vkeySha256: {
-      withdraw: "1dc4aa6699fd8c403c9322bda1b63c01ed87c28c73dd993f3f188d497936d2a1",
-      commitment: "139d663703e1607edee64c2331550b890396e9f7afb809bde18ef9826dbb2db1"
-    },
-    verifierCodeHash: {
-      withdraw: "0x3bdf7a4e9b6a8bd47e8cc30763620df25c55403c9a02a933ba63cdef5a25a798",
-      commitment: "0x09c640bbc3f61d947a4458483371c5e0a9df29ed80fc0824c27e43970fbe122b"
-    }
-  }
-};
-
-// contracts/deployments/1.json
-var __default = {
-  chainId: 1,
-  protocol: "hylsia-pp-v2-eth",
-  pool: "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
-  withdrawVerifier: "0x3482C211042894457b48F1870Fc83731cd085B13",
-  commitmentVerifier: "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
-  owner: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
-  aspPostman: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
-  deployer: "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
-  scope: "19862275661092037214311706317823814540136185778625368978903287973627071173463",
-  minDepositWei: "0",
-  deployBlock: "26465235",
-  releaseId: "23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef",
-  artifactManifestSha256: "546ae336183d51bf580d7118b5a945581d6d2bdbb988b12d305e338350e55c32",
-  vkeySha256: {
-    withdraw: "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
-    commitment: "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
-  },
-  verifierCodeHash: {
-    withdraw: "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
-    commitment: "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
-  },
-  trustModel: "single-operator",
-  independentReview: false,
-  operatorAuthorizationSha256: "ecd6d65007865ec76ece0137cf01c804745e067a13b0f33ef7ad07b015a3d96c",
-  operatorAuthorizationEvidence: "docs/security/ethereum-mainnet-single-operator-release.json",
-  libraries: [
-    {
-      name: "PoseidonT3",
-      address: "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
-    },
-    {
-      name: "PoseidonT4",
-      address: "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
-    }
-  ],
-  txHashes: {
-    PoseidonT3: "0x5d9d5660cfb5044a54d307bc223c2c7c2c2477a887b154c0c55c93f7a319a008",
-    PoseidonT4: "0x3aae98edcdfeabbd6b1394555f725dae225739e355ea040d6f5942d859290543",
-    WithdrawVerifierV2ETH: "0x80455e20ca3c0eba153344f28e9f30628be56ab1cd21ac4ef52ee1f1ceaf9c4a",
-    CommitmentVerifierV2ETH: "0xf4783439d13944e802dc7ea09d6c631fd69ba005c44fa5b407e58294e4bf906c",
-    PrivacyPoolV2ETH: "0xd22547f4a1c6c89eb3bfd938bcbedf76117e2b94a7f791eae4e91b5202eabc32"
-  },
-  poolReceiptBlock: "26465235"
-};
-
-// shared/privacy/applicationProfiles.ts
-function mainnetApplicationEnabled(value, production) {
-  const setting = value?.trim();
-  return setting === "true" || !setting && production;
-}
-var ETHEREUM_APPLICATION_RELEASE = Object.freeze(
-  __default
-);
-function isAuthorizedApplicationRelease(record) {
-  return record.chainId === 1 && record.protocol === V2_ETH_PROTOCOL && record.pool.toLowerCase() === "0xac84cfac0a7c55760197b0681576cd27837ccfea" && record.deployBlock === "26465235" && record.releaseId === "23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef" && record.artifactManifestSha256 === "546ae336183d51bf580d7118b5a945581d6d2bdbb988b12d305e338350e55c32" && record.vkeySha256?.withdraw === "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501" && record.vkeySha256?.commitment === "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c";
-}
-var APPLICATION_DEPLOYMENTS = Object.freeze({
-  ...DEPLOYMENTS,
-  1: ETHEREUM_APPLICATION_RELEASE
-});
-function applicationProfileReader(read, profile) {
-  return (name) => {
-    if (name === "PRIVACY_CHAIN_IDS")
-      return profile === "ethereum-mainnet" ? "1" : "46630";
-    if (name === "PRIVACY_CHAIN_ID") return void 0;
-    if (name === "PRIVACY_PROTOCOL")
-      return profile === "ethereum-mainnet" ? V2_ETH_PROTOCOL : "hylsia-pp-v1";
-    if (profile === "ethereum-mainnet" && /^PRIVACY_(?:ASP_POSTMAN|RELAYER)_PRIVATE_KEY$/.test(name))
-      return void 0;
-    return read(name);
-  };
-}
-function resolveApplicationNetworks(read) {
-  const enabled = mainnetApplicationEnabled(
-    read("PRIVACY_ENABLE_MAINNET_APP"),
-    read("NODE_ENV") === "production"
-  );
-  const deployments = enabled ? APPLICATION_DEPLOYMENTS : DEPLOYMENTS;
-  const resolved = resolveNetworks(read, deployments);
-  if (!enabled) return resolved;
-  for (const item of resolved.networks) {
-    const release = ETHEREUM_APPLICATION_RELEASE;
-    if (!isAuthorizedApplicationRelease(release) || item.network.chainId !== 1 || item.protocol !== V2_ETH_PROTOCOL || item.pool?.toLowerCase() !== release.pool.toLowerCase() || item.deployBlock !== BigInt(release.deployBlock))
-      continue;
-    item.problems = item.problems.filter(
-      (problem) => problem !== "mainnet_release_blocked"
-    );
-    item.warnings = item.warnings.filter(
-      (message) => !message.startsWith("Mainnet release blocked:")
-    );
-    item.warnings.push(
-      "Owner-authorized single-operator Ethereum release; not independently audited. Publisher signatures are approved in its wallet."
-    );
-  }
-  return resolved;
-}
-
 // server/privacy/exclusions.ts
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -1625,7 +2216,7 @@ function privateKey(env, name) {
     return null;
   }
   try {
-    privateKeyToAccount(v);
+    privateKeyToAccount2(v);
   } catch {
     env.warn(`${env.source(name)} is not a valid private key; it is ignored`);
     return null;
@@ -1652,8 +2243,8 @@ function bigNumber(env, name, fallback, def, min) {
   }
   return n;
 }
-function recordScopeOf(chainId2, pool) {
-  const record = APPLICATION_DEPLOYMENTS[chainId2];
+function recordScopeOf(chainId2, pool, asset = "eth") {
+  const record = applicationDeploymentsForAsset(asset)[chainId2];
   if (!record || !pool || typeof record.pool !== "string" || record.pool.toLowerCase() !== pool.toLowerCase()) return null;
   try {
     return BigInt(record.scope);
@@ -1664,10 +2255,14 @@ function recordScopeOf(chainId2, pool) {
 function chainFrom(r, read, mode) {
   const network2 = r.network;
   const chainId2 = network2.chainId;
+  const assetId = readPoolAsset(read("PRIVACY_ASSET"));
+  const token = assetAddress(assetId, chainId2) ?? void 0;
   const warnings = [...r.warnings];
   const env = chainEnv(read, chainId2, mode, warnings);
   const logChunk = bigNumber(env, "PRIVACY_LOG_CHUNK", "legacy", network2.logChunk, 1n);
   return {
+    assetId,
+    asset: token,
     chainId: chainId2,
     protocol: r.protocol,
     network: network2,
@@ -1677,8 +2272,8 @@ function chainFrom(r, read, mode) {
     poolSource: r.poolSource,
     deployBlock: r.deployBlock,
     deployBlockSource: r.deployBlockSource,
-    scope: r.pool ? computeScope(r.pool, chainId2) : null,
-    recordScope: recordScopeOf(chainId2, r.pool),
+    scope: r.pool ? computeScope(r.pool, chainId2, token) : null,
+    recordScope: recordScopeOf(chainId2, r.pool, assetId),
     problems: [...r.problems],
     warnings,
     relayerPrivateKey: privateKey(env, "PRIVACY_RELAYER_PRIVATE_KEY"),
@@ -1747,13 +2342,18 @@ function exclusionSource(read) {
   return { kind: "none" };
 }
 function loadPrivacyConfig(read = (name) => process.env[name]) {
+  const asset = readPoolAsset(read("PRIVACY_ASSET"));
+  if (asset !== "eth") {
+    const source = read;
+    read = (name) => name === "PRIVACY_PROTOCOL" ? V2_ERC20_PROTOCOL : source(name);
+  }
   const enabled = mainnetApplicationEnabled(read("PRIVACY_ENABLE_MAINNET_APP"), read("NODE_ENV") === "production");
   const resolved = enabled ? resolveApplicationNetworks(read) : resolveNetworks(read, DEPLOYMENTS);
   const publicProfiles = enabled && !resolved.networks.some((r) => r.network.kind === "local");
-  const chains = resolved.networks.filter((r) => !publicProfiles || ![1, 46630].includes(r.network.chainId)).map((r) => chainFrom(r, read, resolved.mode));
+  const chains = resolved.networks.filter((r) => !publicProfiles || !applicationProfileForChain(r.network.chainId)).map((r) => chainFrom(r, read, resolved.mode));
   if (publicProfiles) {
-    for (const profile of ["robinhood-testnet", "ethereum-mainnet"]) {
-      const profileRead = applicationProfileReader(read, profile);
+    for (const profile of APPLICATION_PROFILE_NAMES.filter((profile2) => applicationProfileAvailable(profile2, asset))) {
+      const profileRead = applicationProfileReader(read, profile, asset);
       const selected = resolveApplicationNetworks(profileRead);
       chains.push(...selected.networks.map((r) => chainFrom(r, profileRead, selected.mode)));
     }
@@ -1777,10 +2377,15 @@ function loadPrivacyConfig(read = (name) => process.env[name]) {
     warnings
   };
 }
-var cached = null;
+var cached = /* @__PURE__ */ new Map();
 function privacyConfig() {
-  if (!cached) cached = loadPrivacyConfig();
-  return cached;
+  const asset = requestPoolAsset();
+  let config = cached.get(asset);
+  if (!config) {
+    config = loadPrivacyConfig((name) => name === "PRIVACY_ASSET" ? asset : process.env[name]);
+    cached.set(asset, config);
+  }
+  return config;
 }
 function chainConfig(chainId2) {
   const cfg = privacyConfig();
@@ -1795,7 +2400,7 @@ function chainConfig(chainId2) {
 function keyAddress(key) {
   if (!key) return null;
   try {
-    return privateKeyToAccount(key).address;
+    return privateKeyToAccount2(key).address;
   } catch {
     return null;
   }
@@ -1821,7 +2426,7 @@ function getPublicClient(chainId2) {
 }
 function makeWalletClient(privateKey2, chainId2) {
   const cfg = chainConfig(chainId2);
-  const account = privateKeyToAccount2(privateKey2);
+  const account = privateKeyToAccount3(privateKey2);
   const key = `${cfg.chainId}|${cfg.rpcUrl}|${account.address}`;
   let wallet = walletClients.get(key);
   if (!wallet) {
@@ -1829,44 +2434,6 @@ function makeWalletClient(privateKey2, chainId2) {
     walletClients.set(key, wallet);
   }
   return wallet;
-}
-
-// server/privacy/blockTimes.ts
-var times = /* @__PURE__ */ new Map();
-var timeKey = (chainId2, block) => `${chainId2}:${block}`;
-var CONCURRENCY = 8;
-async function blockTimestamp(chainId2, block) {
-  const key = timeKey(chainId2, block);
-  const hit = times.get(key);
-  if (hit !== void 0) return hit;
-  const b = await getPublicClient(chainId2).getBlock({ blockNumber: block });
-  const ts = Number(b.timestamp);
-  times.set(key, ts);
-  return ts;
-}
-async function blockTimestamps(chainId2, blocks) {
-  const queue = [...new Set(blocks.map(String))].filter((b) => !times.has(timeKey(chainId2, BigInt(b))));
-  const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
-    for (let b = queue.shift(); b !== void 0; b = queue.shift()) await blockTimestamp(chainId2, BigInt(b));
-  });
-  await Promise.all(workers);
-  return (block) => times.get(timeKey(chainId2, block));
-}
-var heads = /* @__PURE__ */ new Map();
-async function headTimestamp(chainId2, block) {
-  const cached2 = times.get(timeKey(chainId2, block));
-  if (cached2 !== void 0) return cached2;
-  const last = heads.get(chainId2);
-  if (last && last.block === block) return last.time;
-  const b = await getPublicClient(chainId2).getBlock({ blockNumber: block });
-  const time = Number(b.timestamp);
-  heads.set(chainId2, { block, time });
-  return time;
-}
-function forgetBlockTimes(chainId2) {
-  const prefix = `${chainId2}:`;
-  for (const key of times.keys()) if (key.startsWith(prefix)) times.delete(key);
-  heads.delete(chainId2);
 }
 
 // server/privacy/errors.ts
@@ -1967,6 +2534,285 @@ function publisherServices(cfg, onChainPostman, funding) {
   const me = keyAddress(cfg.aspPostmanPrivateKey);
   const block = !me ? "no_key" : onChainPostman.toLowerCase() !== me.toLowerCase() ? "not_postman" : funding?.postman && !funding.postman.funded ? "publisher_unfunded" : null;
   return { aspCanPublish: block === null, aspPublishBlock: block };
+}
+
+// config/asp-worker.json
+var asp_worker_default = {
+  chainId: 1,
+  assetId: "usdc",
+  pool: "0x02845158aef237047B741af64178494fe2757fFA",
+  publisher: "0xbfda403d07e5B68d5b0fC0e3518D5BA8ACEA7221",
+  intervalSeconds: 60
+};
+
+// server/privacy/aspWorkerMonitor.ts
+async function fetchASPWorkerMonitor(cfg, postman, options = {}) {
+  const env = options.env ?? process.env;
+  const urlText = env.PRIVACY_ASP_WORKER_STATUS_URL;
+  if (!urlText || cfg.chainId !== asp_worker_default.chainId || cfg.assetId !== asp_worker_default.assetId || cfg.pool?.toLowerCase() !== asp_worker_default.pool.toLowerCase())
+    return void 0;
+  try {
+    const url = new URL(urlText);
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (url.username || url.password || url.search || url.hash || url.protocol !== "https:" && !(url.protocol === "http:" && loopback && env.NODE_ENV !== "production"))
+      throw new Error();
+    const response = await (options.fetch ?? fetch)(url, {
+      signal: AbortSignal.timeout(2500),
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store"
+    });
+    if (!response.ok || !response.body) throw new Error();
+    const reader2 = response.body.getReader();
+    const chunks = [];
+    let size = 0;
+    try {
+      for (; ; ) {
+        const { done, value } = await reader2.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 8192) throw new Error();
+        chunks.push(value);
+      }
+    } finally {
+      await reader2.cancel().catch(() => {
+      });
+    }
+    const worker = aspWorkerStatusSchema.parse(
+      JSON.parse(Buffer.concat(chunks).toString("utf8"))
+    );
+    if (worker.pool.toLowerCase() !== cfg.pool.toLowerCase() || worker.publisher.toLowerCase() !== postman.toLowerCase() || worker.publisher.toLowerCase() !== asp_worker_default.publisher.toLowerCase())
+      throw new Error();
+    return workerIsFresh(worker, options.now) ? { state: "verified", worker } : { state: "stale" };
+  } catch {
+    return { state: "unavailable" };
+  }
+}
+var memo2 = /* @__PURE__ */ new Map();
+function readASPWorkerMonitor(cfg, postman, options = {}) {
+  if (Object.keys(options).length)
+    return fetchASPWorkerMonitor(cfg, postman, options);
+  const key = `${process.env.PRIVACY_ASP_WORKER_STATUS_URL ?? ""}|${cfg.chainId}|${cfg.assetId}|${cfg.pool}|${postman}`;
+  const prior = memo2.get(key);
+  if (prior && Date.now() < prior.until)
+    return prior.promise.then(
+      (result) => result?.state === "verified" && !workerIsFresh(result.worker) ? { state: "stale" } : result
+    );
+  const promise = fetchASPWorkerMonitor(cfg, postman);
+  memo2.set(key, { until: Date.now() + 15e3, promise });
+  if (memo2.size > 16) memo2.delete(memo2.keys().next().value);
+  return promise;
+}
+async function effectivePublisherServices(cfg, postman, funding) {
+  const automation = await readASPWorkerMonitor(cfg, postman);
+  if (automation?.state === "verified" && workerIsHealthy(automation.worker))
+    return { aspCanPublish: true, aspPublishBlock: null };
+  const services = publisherServices(cfg, postman, funding);
+  const signer = keyAddress(cfg.aspPostmanPrivateKey);
+  if (services.aspCanPublish && signer && isMainnetChainId(cfg.chainId)) {
+    try {
+      await requireDedicatedASPSigner(
+        cfg,
+        getPublicClient(cfg.chainId),
+        signer
+      );
+    } catch {
+      return { aspCanPublish: false, aspPublishBlock: "not_postman" };
+    }
+  }
+  return services;
+}
+
+// server/privacy/asp.ts
+import { TRPCError as TRPCError2 } from "@trpc/server";
+import {
+  AbiDecodingDataSizeTooSmallError,
+  AbiDecodingZeroDataError,
+  BaseError as BaseError2,
+  ContractFunctionRevertedError,
+  ContractFunctionZeroDataError
+} from "viem";
+
+// shared/privacy/v2/abi.ts
+import { parseAbi as parseAbi2 } from "viem";
+var PRIVACY_POOL_V2_ABI = [
+  ...PRIVACY_POOL_ABI.filter(
+    (item) => !(item.type === "function" && item.name === "deposit") && !(item.type === "event" && item.name === "Deposited")
+  ),
+  ...parseAbi2([
+    "function PROTOCOL_VERSION() view returns (string)",
+    "function deposit(uint256 precommitment, uint256 recoveryNonce) payable returns (uint256 commitment)",
+    "event Deposited(address indexed depositor, uint256 commitment, uint256 label, uint256 value, uint256 precommitment, uint256 recoveryNonce, uint32 leafIndex)"
+  ])
+];
+var PRIVACY_POOL_V2_ERC20_ABI = [
+  ...PRIVACY_POOL_V2_ABI.filter((item) => !(item.type === "function" && item.name === "deposit")),
+  ...parseAbi2([
+    "function ASSET() view returns (address)",
+    "function deposit(uint256 value, uint256 precommitment, uint256 recoveryNonce) returns (uint256 commitment)"
+  ])
+];
+
+// shared/privacy/indexer.ts
+import { parseEventLogs } from "viem";
+
+// shared/privacy/notes.ts
+import { keccak256 as keccak2563, concat, toBytes as toBytes2 } from "viem";
+
+// shared/privacy/indexer.ts
+var POOL_EVENTS = PRIVACY_POOL_ABI.filter((item) => item.type === "event");
+var byBlockAndLog = (a, b) => a.blockNumber === b.blockNumber ? a.logIndex - b.logIndex : a.blockNumber < b.blockNumber ? -1 : 1;
+function isRangeError(err) {
+  const msg = String(err?.message ?? err).toLowerCase();
+  return /range|limit|too many|exceed|10000|block span|response size/.test(msg);
+}
+async function getChunkLogs(client, pool, fromBlock, toBlock, protocol) {
+  const events = isV2Protocol(protocol) ? PRIVACY_POOL_V2_ABI.filter((item) => item.type === "event") : POOL_EVENTS;
+  if (client.chain?.id === 4663) {
+    const logs = await client.getLogs({ address: pool, fromBlock, toBlock });
+    return parseEventLogs({ abi: events, logs, strict: true });
+  }
+  return client.getLogs({ address: pool, events, fromBlock, toBlock, strict: true });
+}
+function decodeLog(log, protocol) {
+  const base = { blockNumber: log.blockNumber, txHash: log.transactionHash, logIndex: log.logIndex };
+  switch (log.eventName) {
+    case "Deposited": {
+      const nonce = "recoveryNonce" in log.args ? log.args.recoveryNonce : void 0;
+      if (isV2Protocol(protocol) && (typeof nonce !== "bigint" || nonce <= 0n || nonce >= SNARK_SCALAR_FIELD)) {
+        throw new Error("V2 deposit has an invalid recovery nonce");
+      }
+      return {
+        kind: "deposit",
+        depositor: log.args.depositor,
+        commitment: log.args.commitment,
+        label: log.args.label,
+        value: log.args.value,
+        precommitment: log.args.precommitment,
+        ...isV2Protocol(protocol) ? { recoveryNonce: nonce } : {},
+        leafIndex: log.args.leafIndex,
+        ...base
+      };
+    }
+    case "Withdrawn":
+      return {
+        kind: "withdraw",
+        recipient: log.args.recipient,
+        relayer: log.args.relayer,
+        value: log.args.value,
+        fee: log.args.fee,
+        spentNullifier: log.args.spentNullifier,
+        newCommitment: log.args.newCommitment,
+        leafIndex: log.args.leafIndex,
+        ...base
+      };
+    case "Ragequit":
+      return {
+        kind: "ragequit",
+        ragequitter: log.args.ragequitter,
+        commitment: log.args.commitment,
+        label: log.args.label,
+        value: log.args.value,
+        ...base
+      };
+    case "ASPRootUpdated":
+      return { kind: "asproot", root: log.args.root, cid: log.args.cid, ...base };
+    default:
+      return null;
+  }
+}
+async function fetchPoolEvents(client, pool, fromBlock, toBlock, opts = {}) {
+  if (opts.protocol !== void 0) protocolDefinition(opts.protocol);
+  const minChunk = opts.minChunkSize ?? 500n;
+  let chunk = opts.chunkSize ?? 20000n;
+  const parallel = Math.max(1, Math.floor(Number.isFinite(opts.concurrency) ? opts.concurrency : 1));
+  const out = [];
+  let cursor = fromBlock;
+  while (cursor <= toBlock) {
+    const spans = [];
+    for (let from = cursor; spans.length < parallel && from <= toBlock; ) {
+      const to = from + chunk - 1n > toBlock ? toBlock : from + chunk - 1n;
+      spans.push({ from, to });
+      from = to + 1n;
+    }
+    const results = await Promise.allSettled(spans.map((s) => getChunkLogs(client, pool, s.from, s.to, opts.protocol)));
+    for (let i = 0; i < spans.length; i++) {
+      const r = results[i];
+      if (r.status === "rejected") {
+        if (chunk > minChunk && isRangeError(r.reason)) {
+          chunk = chunk / 2n < minChunk ? minChunk : chunk / 2n;
+          break;
+        }
+        throw r.reason;
+      }
+      const events = [];
+      for (const log of r.value) {
+        const e = decodeLog(log, opts.protocol);
+        if (e) events.push(e);
+      }
+      out.push(...events);
+      opts.onProgress?.(spans[i].from, spans[i].to, events);
+      cursor = spans[i].to + 1n;
+    }
+  }
+  out.sort(byBlockAndLog);
+  return out;
+}
+var SCAN_CONCURRENCY = 4;
+function mergePoolEvents(cached2, fresh, fromBlock) {
+  const out = cached2.filter((e) => e.blockNumber < fromBlock);
+  out.push(...fresh);
+  return out.sort(byBlockAndLog);
+}
+function nextScanRange(o) {
+  if (o.lastBlock !== null && o.head < o.lastBlock) return null;
+  const window = windowBlocks(o.reorgWindow);
+  const resume = o.lastBlock === null ? o.deployBlock : o.lastBlock + 1n - window;
+  return { from: resume > o.deployBlock ? resume : o.deployBlock, to: o.head };
+}
+var windowBlocks = (reorgWindow) => BigInt(Math.max(0, Math.floor(Number.isFinite(reorgWindow) ? reorgWindow : 0)));
+function headRegression(o) {
+  if (o.head >= o.lastBlock) return "keep";
+  const window = windowBlocks(o.reorgWindow);
+  return window > 0n && o.head + window >= o.lastBlock ? "keep" : "rescan";
+}
+
+// server/privacy/blockTimes.ts
+var times = /* @__PURE__ */ new Map();
+var timeKey = (chainId2, block) => `${chainId2}:${block}`;
+var CONCURRENCY = 8;
+async function blockTimestamp(chainId2, block) {
+  const key = timeKey(chainId2, block);
+  const hit = times.get(key);
+  if (hit !== void 0) return hit;
+  const b = await getPublicClient(chainId2).getBlock({ blockNumber: block });
+  const ts = Number(b.timestamp);
+  times.set(key, ts);
+  return ts;
+}
+async function blockTimestamps(chainId2, blocks) {
+  const queue = [...new Set(blocks.map(String))].filter((b) => !times.has(timeKey(chainId2, BigInt(b))));
+  const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+    for (let b = queue.shift(); b !== void 0; b = queue.shift()) await blockTimestamp(chainId2, BigInt(b));
+  });
+  await Promise.all(workers);
+  return (block) => times.get(timeKey(chainId2, block));
+}
+var heads = /* @__PURE__ */ new Map();
+async function headTimestamp(chainId2, block) {
+  const cached2 = times.get(timeKey(chainId2, block));
+  if (cached2 !== void 0) return cached2;
+  const last = heads.get(chainId2);
+  if (last && last.block === block) return last.time;
+  const b = await getPublicClient(chainId2).getBlock({ blockNumber: block });
+  const time = Number(b.timestamp);
+  heads.set(chainId2, { block, time });
+  return time;
+}
+function forgetBlockTimes(chainId2) {
+  const prefix = `${chainId2}:`;
+  for (const key of times.keys()) if (key.startsWith(prefix)) times.delete(key);
+  heads.delete(chainId2);
 }
 
 // server/privacy/asp.ts
@@ -2071,18 +2917,17 @@ function isContractLevelError(err) {
 }
 async function checkContract({ cfg, pool, scope }, key) {
   const client = getPublicClient(cfg.chainId);
-  const [rpcChainId, code, onChainScope] = await Promise.all([
-    client.getChainId(),
-    client.getCode({ address: pool }),
-    client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "SCOPE" }).catch((err) => {
-      if (isContractLevelError(err)) return null;
-      throw err;
-    })
-  ]);
-  const observedProtocol = isV2Protocol(cfg.protocol) ? await client.readContract({ address: pool, abi: PRIVACY_POOL_V2_ABI, functionName: "PROTOCOL_VERSION" }).catch((err) => {
+  const contractRead = (work) => work.catch((err) => {
     if (isContractLevelError(err)) return null;
     throw err;
-  }) : cfg.protocol;
+  });
+  const [rpcChainId, code, onChainScope, observedProtocol, observedAsset] = await Promise.all([
+    client.getChainId(),
+    client.getCode({ address: pool }),
+    contractRead(client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "SCOPE" })),
+    isV2Protocol(cfg.protocol) ? contractRead(client.readContract({ address: pool, abi: PRIVACY_POOL_V2_ABI, functionName: "PROTOCOL_VERSION" })) : cfg.protocol,
+    cfg.protocol === V2_ERC20_PROTOCOL ? contractRead(client.readContract({ address: pool, abi: PRIVACY_POOL_V2_ERC20_ABI, functionName: "ASSET" })) : null
+  ]);
   let failure = null;
   if (rpcChainId !== cfg.chainId) failure = { reason: "wrong_chain", detail: `its RPC node answers chain id ${rpcChainId}` };
   else if (!code || code === "0x") failure = { reason: "contract_check_failed", detail: "there is no contract at the pool address" };
@@ -2090,6 +2935,8 @@ async function checkContract({ cfg, pool, scope }, key) {
     failure = { reason: "contract_check_failed", detail: "SCOPE() is not this pool's scope on this chain" };
   } else if (cfg.recordScope !== null && onChainScope !== cfg.recordScope) {
     failure = { reason: "contract_check_failed", detail: "SCOPE() does not match the deployment record" };
+  } else if (cfg.protocol === V2_ERC20_PROTOCOL && observedAsset?.toLowerCase() !== cfg.asset?.toLowerCase()) {
+    failure = { reason: "contract_check_failed", detail: "ASSET() does not match the selected issuer token" };
   } else if (observedProtocol !== cfg.protocol) {
     failure = { reason: "contract_check_failed", detail: "the contract does not match the selected protocol" };
   }
@@ -2330,17 +3177,17 @@ function getScreenedSet(opts = {}) {
     if (hit.settledAt === null && (hit.fresh || !fresh)) return hit.promise;
     if (!fresh && hit.settledAt !== null && Date.now() - hit.settledAt < SCREENED_MEMO_MS) return hit.promise;
   }
-  const memo2 = { promise: buildScreenedSet(cfg, pool, fresh, exclusions), settledAt: null, fresh, exclusionsVersion: exclusions.version };
-  screened.set(key, memo2);
-  memo2.promise.then(
+  const memo3 = { promise: buildScreenedSet(cfg, pool, fresh, exclusions), settledAt: null, fresh, exclusionsVersion: exclusions.version };
+  screened.set(key, memo3);
+  memo3.promise.then(
     () => {
-      memo2.settledAt = Date.now();
+      memo3.settledAt = Date.now();
     },
     () => {
-      if (screened.get(key) === memo2) screened.delete(key);
+      if (screened.get(key) === memo3) screened.delete(key);
     }
   );
-  return memo2.promise;
+  return memo3.promise;
 }
 function excludedLabelsOf(s) {
   return new Set(s.snapshot.excluded.map((e) => e.label));
@@ -2394,7 +3241,7 @@ function screeningOf(s) {
   const invalid = s.exclusions.status === "invalid";
   return {
     walletPublishable: s.policyError === null && !s.settling,
-    publicationMode: config.chainId === 1 && config.protocol === V2_ETH_PROTOCOL && config.aspPostmanPrivateKey === null ? "wallet" : "server",
+    publicationMode: isMainnetChainId(config.chainId) && isFinalV2Protocol(config.protocol) && config.aspPostmanPrivateKey === null ? "wallet" : "server",
     policyVersion: ASP_POLICY_VERSION,
     delaySeconds: s.delaySeconds,
     confirmations: s.confirmations,
@@ -2444,7 +3291,9 @@ async function buildStatus(cfg, pool, fresh) {
     client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "aspPostman" }),
     readFunding(cfg.chainId)
   ]);
-  const { aspPublishBlock } = publisherServices(cfg, postman, funding);
+  const { aspPublishBlock } = await effectivePublisherServices(cfg, postman, funding);
+  const automation = await readASPWorkerMonitor(cfg, postman);
+  const automatic = automation?.state === "verified" && workerIsHealthy(automation.worker);
   const block = s.policyError ? "policy_error" : aspPublishBlock;
   return {
     chainId: cfg.chainId,
@@ -2457,7 +3306,12 @@ async function buildStatus(cfg, pool, fresh) {
     canPublish: block === null,
     publishBlock: block,
     head: s.head.block.toString(),
-    screening: screeningOf(s)
+    screening: {
+      ...screeningOf(s),
+      publisher: postman,
+      ...automation ? { automation } : {},
+      ...automatic ? { publicationMode: "server", autoPublish: { running: true, seconds: automation.worker.intervalSeconds } } : {}
+    }
   };
 }
 function getASPStatus(chainId2, o = {}) {
@@ -2474,17 +3328,17 @@ function getASPStatus(chainId2, o = {}) {
   if (!o.fresh && hit && hit.exclusionsVersion === exclusions.version && (hit.settledAt === null || Date.now() - hit.settledAt < STATUS_MEMO_MS)) {
     return hit.promise;
   }
-  const memo2 = { promise: buildStatus(cfg, pool, !!o.fresh), settledAt: null, exclusionsVersion: exclusions.version };
-  statuses.set(key, memo2);
-  memo2.promise.then(
+  const memo3 = { promise: buildStatus(cfg, pool, !!o.fresh), settledAt: null, exclusionsVersion: exclusions.version };
+  statuses.set(key, memo3);
+  memo3.promise.then(
     () => {
-      memo2.settledAt = Date.now();
+      memo3.settledAt = Date.now();
     },
     () => {
-      if (statuses.get(key) === memo2) statuses.delete(key);
+      if (statuses.get(key) === memo3) statuses.delete(key);
     }
   );
-  return memo2.promise;
+  return memo3.promise;
 }
 async function getASPStatuses() {
   const { ok, unavailable } = await settlePools("asp.status", (cfg) => getASPStatus(cfg.chainId));
@@ -2549,6 +3403,7 @@ async function decideAndSend(cfg, pool) {
   const wallet = makeWalletClient(cfg.aspPostmanPrivateKey, cfg.chainId);
   const postman = await client.readContract({ address: pool, abi: PRIVACY_POOL_ABI, functionName: "aspPostman" });
   if (postman.toLowerCase() !== wallet.account.address.toLowerCase()) return result("not_postman", root);
+  await requireDedicatedASPSigner(cfg, client, wallet.account.address);
   const key = poolKey(cfg.chainId, pool);
   const prior = pendingPublishes.get(key);
   if (prior && prior.root === root) {
@@ -2676,7 +3531,7 @@ async function refusedASPRoot(chainId2, root) {
 
 // server/privacy/pools.ts
 import { TRPCError as TRPCError4 } from "@trpc/server";
-import { zeroAddress as zeroAddress2 } from "viem";
+import { erc20Abi as erc20Abi2, zeroAddress as zeroAddress2 } from "viem";
 
 // shared/privacy/associationSet.ts
 function associationSetLabels(events, opts = {}) {
@@ -2739,7 +3594,7 @@ var ETHER = 10n ** 18n;
 var eth = (wei) => formatEther(wei);
 var STANDARD_AMOUNTS = [10n * MILLI, 50n * MILLI, 100n * MILLI, 500n * MILLI, ETHER, 5n * ETHER];
 var STANDARD_LADDER = `${STANDARD_AMOUNTS.map(eth).join(" \xB7 ")} ETH`;
-var isStandardAmount = (wei) => STANDARD_AMOUNTS.includes(wei);
+var isStandardAmount = (wei, amounts = STANDARD_AMOUNTS) => amounts.includes(wei);
 var PACE_WINDOW = 7 * DAY;
 var QUIET_PACE = 1 / 7;
 var LONGEST_WAIT = WAIT_STEPS[WAIT_STEPS.length - 1];
@@ -2858,13 +3713,13 @@ async function relayWithdrawal(req) {
   if (!pool || cfg.scope === null) throw new TRPCError3({ code: "PRECONDITION_FAILED", message: `${name} has no privacy pool yet` });
   if (req.pubSignals.length !== 6) throw new TRPCError3({ code: "BAD_REQUEST", message: "Expected 6 public signals" });
   const { withdrawal } = req;
-  let context;
+  let context2;
   try {
-    context = computeContext(cfg.scope, withdrawal);
+    context2 = computeContext(cfg.scope, withdrawal);
   } catch {
     throw new TRPCError3({ code: "BAD_REQUEST", message: "Malformed withdrawal parameters" });
   }
-  if (context !== req.pubSignals[WITHDRAW_PUBLIC_SIGNALS.context]) {
+  if (context2 !== req.pubSignals[WITHDRAW_PUBLIC_SIGNALS.context]) {
     throw new TRPCError3({ code: "BAD_REQUEST", message: `This proof is for a different pool than the one on ${name}` });
   }
   const me = keyAddress(cfg.relayerPrivateKey);
@@ -3050,7 +3905,7 @@ async function load(cfg) {
     read("minDeposit"),
     read("nextIndex"),
     read("currentASPRoot"),
-    client.getBalance({ address: pool }),
+    cfg.assetId && cfg.assetId !== "eth" && cfg.asset ? client.readContract({ address: cfg.asset, abi: erc20Abi2, functionName: "balanceOf", args: [pool] }) : client.getBalance({ address: pool }),
     // the relayer's and publisher's balances (cached 30 s, the same for every visitor; unknown when the read fails)
     readFunding(chainId2)
   ]);
@@ -3073,7 +3928,8 @@ async function load(cfg) {
     summaryBase: {
       chainId: chainId2,
       pool,
-      asset: "ETH",
+      appDeposits: applicationDepositPolicy(cfg),
+      asset: POOL_ASSETS[cfg.assetId ?? "eth"].symbol,
       scope,
       owner,
       aspPostman,
@@ -3098,7 +3954,7 @@ async function load(cfg) {
       relayerMinFeeWei: cfg.relayerMinFeeWei,
       ...relayerServices(cfg, funding),
       // publishing paused (an invalid exclusion list, say) is reported like a publisher that cannot post
-      ...screened2.policyError !== null ? PAUSED : publisherServices(cfg, aspPostman, funding)
+      ...screened2.policyError !== null ? PAUSED : await effectivePublisherServices(cfg, aspPostman, funding)
     }
   };
 }
@@ -3108,13 +3964,13 @@ function loadPool(cfg) {
   const key = poolKey(cfg.chainId, usablePool(cfg.chainId).pool);
   const hit = loads.get(key);
   if (hit && (hit.settledAt === null || Date.now() - hit.settledAt < LOAD_MEMO_MS)) return hit.promise;
-  const memo2 = { promise: load(cfg), settledAt: null };
+  const memo3 = { promise: load(cfg), settledAt: null };
   const settle = () => {
-    memo2.settledAt = Date.now();
+    memo3.settledAt = Date.now();
   };
-  memo2.promise.then(settle, settle);
-  loads.set(key, memo2);
-  return memo2.promise;
+  memo3.promise.then(settle, settle);
+  loads.set(key, memo3);
+  return memo3.promise;
 }
 function bucketize(activity, crowd, now, span, buckets) {
   const start = now - span;
@@ -3171,7 +4027,7 @@ function summarize(l, interval2) {
     recent: l.activity.slice(-25).reverse()
   };
 }
-function privacyHealth(activity) {
+function privacyHealth(activity, asset = "eth") {
   const deposits = activity.filter((a) => a.kind === "deposit");
   const withdrawals = activity.filter((a) => a.kind === "withdraw");
   const amountCount = /* @__PURE__ */ new Map();
@@ -3187,7 +4043,7 @@ function privacyHealth(activity) {
     exactMatchWithdrawals: exactMatch,
     recipientIsDepositor: withdrawals.filter((w) => depositors.has(w.account.toLowerCase())).length,
     selfRelayed: withdrawals.filter((w) => w.relayer === null).length,
-    standardAmountShare: all.length ? all.filter((a) => isStandardAmount(a.value)).length / all.length : 1
+    standardAmountShare: all.length ? all.filter((a) => isStandardAmount(a.value, standardAmountsForAsset(asset))).length / all.length : 1
   };
 }
 async function listPools(interval2) {
@@ -3224,7 +4080,7 @@ async function getPoolDetail(chainId2, address2, interval2) {
     activity: activity.slice(0, ACTIVITY_CAP),
     activityTruncated: activity.length > ACTIVITY_CAP,
     aspUpdates,
-    health: privacyHealth(l.activity)
+    health: privacyHealth(l.activity, cfg.assetId ?? "eth")
   };
 }
 async function getPoolActivity() {
@@ -3239,7 +4095,8 @@ async function networkStatus(cfg) {
   const chainId2 = cfg.chainId;
   if (!cfg.pool && cfg.problems.length === 0) return { chainId: chainId2, configured: false };
   const pool = cfg.pool ?? zeroAddress2;
-  if (cfg.problems.length > 0) return { chainId: chainId2, configured: true, available: false, pool, reason: "config_error" };
+  const appDeposits = applicationDepositPolicy(cfg);
+  if (cfg.problems.length > 0) return { chainId: chainId2, configured: true, available: false, pool, appDeposits, reason: "config_error" };
   try {
     const { deployBlock, scope, lastRoot, aspRoot, nextIndex, dead, minDeposit, poolBalance, aspPostman, funding } = await withPoolDeadline(
       cfg,
@@ -3254,7 +4111,7 @@ async function networkStatus(cfg) {
           read("nextIndex"),
           read("dead"),
           read("minDeposit"),
-          client.getBalance({ address: pool }),
+          cfg.assetId && cfg.assetId !== "eth" && cfg.asset ? client.readContract({ address: cfg.asset, abi: erc20Abi2, functionName: "balanceOf", args: [pool] }) : client.getBalance({ address: pool }),
           read("aspPostman"),
           // the relayer's and publisher's balances (cached 30 s, the same for every visitor; unknown when the read fails)
           readFunding(chainId2)
@@ -3267,6 +4124,7 @@ async function networkStatus(cfg) {
       configured: true,
       available: true,
       pool,
+      appDeposits,
       deployBlock,
       scope,
       lastRoot,
@@ -3280,18 +4138,19 @@ async function networkStatus(cfg) {
       ...relayerServices(cfg, funding),
       // the landing's answer reads no events: an invalid exclusion list is the pause it can see (privacy.pools and
       // privacy.asp.status report every cause)
-      ...readExclusions(privacyConfig().aspExclusions).status === "invalid" ? PAUSED : publisherServices(cfg, aspPostman, funding)
+      ...readExclusions(privacyConfig().aspExclusions).status === "invalid" ? PAUSED : await effectivePublisherServices(cfg, aspPostman, funding)
     };
   } catch (err) {
     logPoolFailure(cfg, "networks", err);
-    return { chainId: chainId2, configured: true, available: false, pool, reason: unavailableReason(err) };
+    return { chainId: chainId2, configured: true, available: false, pool, appDeposits, reason: unavailableReason(err) };
   }
 }
-var networksMemo = null;
+var networksMemos = /* @__PURE__ */ new Map();
 function getNetworks() {
-  const hit = networksMemo;
+  const asset = requestPoolAsset();
+  const hit = networksMemos.get(asset);
   if (hit && (hit.settledAt === null || Date.now() - hit.settledAt < NETWORKS_CACHE_MS)) return hit.promise;
-  const memo2 = {
+  const memo3 = {
     promise: Promise.resolve().then(async () => ({
       protocol: privacyConfig().protocol,
       networks: await Promise.all(privacyConfig().chains.map(networkStatus))
@@ -3299,39 +4158,91 @@ function getNetworks() {
     settledAt: null
   };
   const settle = () => {
-    memo2.settledAt = Date.now();
+    memo3.settledAt = Date.now();
   };
-  memo2.promise.then(settle, () => {
-    if (networksMemo === memo2) networksMemo = null;
+  memo3.promise.then(settle, () => {
+    if (networksMemos.get(asset) === memo3) networksMemos.delete(asset);
   });
-  networksMemo = memo2;
-  return memo2.promise;
+  networksMemos.set(asset, memo3);
+  return memo3.promise;
 }
 onPoolReset((chainId2, pool) => {
   loads.delete(poolKey(chainId2, pool));
-  networksMemo = null;
+  networksMemos.clear();
 });
 
+// server/privacy/depositLimits.ts
+import { TRPCError as TRPCError5 } from "@trpc/server";
+async function getDepositCapacity(policy = BETA_DEPOSIT_POLICY) {
+  return withPoolAsset(policy.assetId, async () => {
+    const cfg = chainConfig(policy.chainId);
+    if (!cfg.pool || cfg.chainId !== policy.chainId || cfg.pool.toLowerCase() !== policy.pool.toLowerCase() || cfg.assetId !== policy.assetId || cfg.protocol !== V2_ERC20_PROTOCOL || cfg.asset?.toLowerCase() !== policy.asset.toLowerCase())
+      throw new TRPCError5({
+        code: "PRECONDITION_FAILED",
+        message: `The API does not serve the matching ${policy.chainId === 1 ? "Ethereum USDC" : "Robinhood USDG"} profile`
+      });
+    try {
+      return await withPoolDeadline(
+        cfg,
+        (async () => {
+          await ensurePoolContract(policy.chainId);
+          return readBetaDepositCapacity(
+            getPublicClient(policy.chainId),
+            policy
+          );
+        })()
+      );
+    } catch {
+      throw new TRPCError5({
+        code: "PRECONDITION_FAILED",
+        message: "Beta capacity is unavailable. Retry when RPC reads recover."
+      });
+    }
+  });
+}
+async function getDepositCapacities() {
+  const results = await Promise.allSettled(
+    BETA_DEPOSIT_POLICIES.map((policy) => getDepositCapacity(policy))
+  );
+  const answer = { capacities: [], unavailable: [] };
+  results.forEach((result, index) => {
+    const policy = BETA_DEPOSIT_POLICIES[index];
+    if (result.status === "fulfilled") answer.capacities.push(result.value);
+    else
+      answer.unavailable.push({
+        chainId: policy.chainId,
+        pool: policy.pool,
+        assetId: policy.assetId
+      });
+  });
+  return answer;
+}
+
 // server/privacy/router.ts
-var fieldElement2 = z.bigint().nonnegative().refine((v) => v < SNARK_SCALAR_FIELD, "not a field element");
-var address = z.string().refine((v) => isAddress2(v), "invalid address");
-var txHash = z.string().regex(/^0x[0-9a-fA-F]{64}$/).transform((v) => v);
-var chainId = z.number().int().positive();
-var interval = z.enum(Object.keys(POOL_INTERVALS));
-var g1 = z.tuple([z.bigint(), z.bigint()]);
-var proofSchema = z.object({ pA: g1, pB: z.tuple([g1, g1]), pC: g1 });
+var fieldElement2 = z2.bigint().nonnegative().refine((v) => v < SNARK_SCALAR_FIELD, "not a field element");
+var address = z2.string().refine((v) => isAddress2(v), "invalid address");
+var txHash = z2.string().regex(/^0x[0-9a-fA-F]{64}$/).transform((v) => v);
+var chainId = z2.number().int().positive();
+var interval = z2.enum(Object.keys(POOL_INTERVALS));
+var g1 = z2.tuple([z2.bigint(), z2.bigint()]);
+var proofSchema = z2.object({ pA: g1, pB: z2.tuple([g1, g1]), pC: g1 });
 var privacyRouter = router({
   /** Every served network's public configuration and live pool state, in registry order. The landing's request. */
   networks: publicProcedure.query(() => getNetworks()),
   /** Pools explorer: per-pool public statistics, one entry per served pool. */
-  pools: publicProcedure.input(z.object({ interval: interval.default("24h") }).optional()).query(({ input }) => listPools(input?.interval ?? "24h")),
+  pools: publicProcedure.input(z2.object({ interval: interval.default("24h") }).optional()).query(({ input }) => listPools(input?.interval ?? "24h")),
   /** One pool, by chain and address: time series, full public activity, ASP root history, privacy-health heuristics. */
-  poolDetail: publicProcedure.input(z.object({ chainId, pool: address, interval: interval.default("7d") })).query(({ input }) => getPoolDetail(input.chainId, input.pool, input.interval)),
+  poolDetail: publicProcedure.input(z2.object({ chainId, pool: address, interval: interval.default("7d") })).query(({ input }) => getPoolDetail(input.chainId, input.pool, input.interval)),
   /**
    * Public deposits/exits with amounts and times, one list per pool. Parameterless and the same for every caller:
    * the vault's privacy check reads its active pool's entry on the device.
    */
   poolActivity: publicProcedure.query(() => getPoolActivity()),
+  /** Input-less public snapshot, identical in scope for every visitor. Never accepts an amount. */
+  deposit: router({
+    capacity: publicProcedure.input(z2.void()).query(() => getDepositCapacity()),
+    capacities: publicProcedure.input(z2.void()).query(() => getDepositCapacities())
+  }),
   /**
    * Association set (screening policy v1). There is deliberately no per-label proof or per-label state here: asking
    * for the proof or the state of one label tells the server which deposit is about to be spent. Devices rebuild every
@@ -3357,28 +4268,348 @@ var privacyRouter = router({
     /** One quote per served network (available: false with relayer_unfunded when the relayer cannot pay for one). */
     quote: publicProcedure.query(() => getQuotes()),
     submit: publicProcedure.input(
-      z.object({
+      z2.object({
         chainId,
-        withdrawal: z.object({ recipient: address, relayer: address, fee: z.bigint().nonnegative(), deadline: z.bigint().nonnegative() }),
+        withdrawal: z2.object({ recipient: address, relayer: address, fee: z2.bigint().nonnegative(), deadline: z2.bigint().nonnegative() }),
         proof: proofSchema,
-        pubSignals: z.array(fieldElement2).length(6)
+        pubSignals: z2.array(fieldElement2).length(6)
       })
     ).mutation(async ({ input }) => {
       try {
         return await relayWithdrawal(input);
       } catch (err) {
-        if (err instanceof TRPCError5) throw err;
+        if (err instanceof TRPCError6) throw err;
         const name = networkById(input.chainId)?.name ?? `network ${input.chainId}`;
-        throw new TRPCError5({ code: "INTERNAL_SERVER_ERROR", message: `Relay failed on ${name}: ${describeError(err)}` });
+        throw new TRPCError6({ code: "INTERNAL_SERVER_ERROR", message: `Relay failed on ${name}: ${describeError(err)}` });
       }
     }),
-    status: publicProcedure.input(z.object({ chainId, txHash })).query(({ input }) => getRelayStatus(input.txHash, input.chainId))
+    status: publicProcedure.input(z2.object({ chainId, txHash })).query(({ input }) => getRelayStatus(input.txHash, input.chainId))
+  })
+});
+
+// server/aztec/settlement.ts
+import { readFileSync } from "node:fs";
+import {
+  createPublicClient as createPublicClient2,
+  erc20Abi as erc20Abi3,
+  http as http2,
+  keccak256 as keccak2565,
+  zeroHash,
+  zeroAddress as zeroAddress4
+} from "viem";
+
+// shared/aztec/networks.ts
+var AZTEC_NETWORKS = {
+  mainnet: {
+    id: "mainnet",
+    label: "Aztec Alpha",
+    l1ChainId: 1,
+    rollupVersion: 2070860440,
+    explorer: "https://aztecscan.xyz"
+  },
+  testnet: {
+    id: "testnet",
+    label: "Aztec Testnet",
+    l1ChainId: 11155111,
+    rollupVersion: 679261766,
+    explorer: "https://testnet.aztecscan.xyz"
+  }
+};
+var AZTEC_SETTLEMENT_NETWORKS = {
+  mainnet: {
+    rollup: "0xE37A2663Cc9c119BA41572C40fAb0bbb23a5402f",
+    outbox: "0xFD2a12658A82d7156DA56c7A8d49A69fC966c8D1",
+    usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+  },
+  testnet: {
+    rollup: "0x1f435a7F2dA358caF887A470FAeEE7d5D5f4eFBA",
+    outbox: "0xA5A0f7a7BDAf280964a1922A68C83462E5F6E15b",
+    usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238"
+  }
+};
+
+// shared/aztec/settlement.ts
+import {
+  concatHex,
+  encodeFunctionData,
+  encodePacked as encodePacked2,
+  isAddress as isAddress3,
+  padHex,
+  parseAbi as parseAbi3,
+  sha256 as sha2562,
+  toFunctionSelector,
+  toHex,
+  zeroAddress as zeroAddress3
+} from "viem";
+import { z as z3 } from "zod";
+var AZTEC_FIELD_MODULUS = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+var settlementAddress = z3.string().refine(
+  (value) => isAddress3(value) && value.toLowerCase() !== zeroAddress3,
+  "Expected a nonzero Ethereum address"
+);
+var settlementHash = z3.string().regex(/^0x[\da-fA-F]{64}$/).transform((value) => value);
+var field = settlementHash.refine(
+  (value) => /^0x[\da-fA-F]{64}$/.test(value) && BigInt(value) > 0n && BigInt(value) < AZTEC_FIELD_MODULUS
+);
+var uint = z3.string().regex(/^(0|[1-9]\d*)$/).max(78).pipe(z3.string().refine((value) => BigInt(value) < 2n ** 256n));
+var AZTEC_TOKEN_PORTAL_ABI = parseAbi3([
+  "function initializer() view returns (address)",
+  "function underlying() view returns (address)",
+  "function l2Bridge() view returns (bytes32)",
+  "function outbox() view returns (address)",
+  "function rollup() view returns (address)",
+  "function rollupVersion() view returns (uint256)",
+  "function withdraw(address recipient, uint256 amount, bool withCaller, uint256 epoch, uint256 numCheckpointsInEpoch, uint256 leafIndex, bytes32[] path)"
+]);
+var AZTEC_OUTBOX_ABI = parseAbi3([
+  "function ROLLUP() view returns (address)",
+  "function VERSION() view returns (uint256)",
+  "function getRootData(uint256 epoch, uint256 numCheckpointsInEpoch) view returns (bytes32)",
+  "function hasMessageBeenConsumedAtEpoch(uint256 epoch, uint256 leafId) view returns (bool)"
+]);
+var aztecSettlementRouteSchema = z3.object({
+  id: z3.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  network: z3.enum(["mainnet", "testnet"]),
+  adapter: z3.literal("hylsia-aztec-token-portal-v1"),
+  l1ChainId: z3.number().int().positive(),
+  rollupVersion: z3.number().int().positive(),
+  portal: settlementAddress,
+  portalCodeHash: settlementHash,
+  outbox: settlementAddress,
+  outboxCodeHash: settlementHash,
+  rollup: settlementAddress,
+  l2Bridge: field,
+  token: settlementAddress,
+  tokenDecimals: z3.number().int().min(0).max(36),
+  maxAmountBaseUnits: uint.pipe(
+    z3.string().refine((value) => BigInt(value) > 0n && BigInt(value) < 2n ** 128n)
+  )
+}).strict();
+var aztecSettlementManifestSchema = z3.object({
+  version: z3.literal(1),
+  routes: z3.array(aztecSettlementRouteSchema).max(2)
+}).strict().superRefine((manifest, ctx) => {
+  if (new Set(manifest.routes.map((route) => route.id)).size !== manifest.routes.length || new Set(manifest.routes.map((route) => route.network)).size !== manifest.routes.length) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Duplicate settlement route or network"
+    });
+  }
+});
+var aztecClaimSchema = z3.object({
+  routeId: z3.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
+  recipient: settlementAddress,
+  amountBaseUnits: uint.pipe(
+    z3.string().refine((value) => BigInt(value) > 0n && BigInt(value) < 2n ** 128n)
+  ),
+  epoch: uint,
+  numCheckpointsInEpoch: z3.number().int().min(1).max(32),
+  leafIndex: uint,
+  siblingPath: z3.array(settlementHash).max(255)
+}).strict().superRefine((claim, ctx) => {
+  if (BigInt(claim.leafIndex) >= 2n ** BigInt(claim.siblingPath.length)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["leafIndex"],
+      message: "Leaf index exceeds the proof path"
+    });
+  }
+});
+var aztecSettlementReadinessSchema = z3.object({
+  transfersEnabled: z3.literal(false),
+  checkedAt: z3.number().int().nonnegative(),
+  networks: z3.array(
+    z3.object({
+      network: z3.enum(["mainnet", "testnet"]),
+      settlement: z3.enum(["unconfigured", "verified", "unavailable"]),
+      reason: z3.enum([
+        "portal_not_configured",
+        "configuration_invalid",
+        "rpc_not_configured",
+        "contract_check_failed"
+      ]).nullable()
+    }).strict()
+  ).length(2)
+}).strict();
+
+// server/aztec/settlement.ts
+var AztecSettlementError = class extends Error {
+  constructor(code) {
+    super(
+      {
+        configuration_invalid: "Aztec settlement configuration is invalid.",
+        route_unavailable: "This Aztec settlement route is not configured.",
+        contract_check_failed: "The configured Aztec portal did not pass its on-chain checks.",
+        invalid_claim: "Invalid Aztec withdrawal parameters.",
+        proof_pending: "The Aztec epoch proof is not available on Ethereum at this checkpoint depth yet.",
+        invalid_witness: "This withdrawal does not match the proven Aztec message root.",
+        already_claimed: "This Aztec withdrawal has already been claimed. Check its Ethereum settlement.",
+        simulation_failed: "The Ethereum claim could not be simulated. No transaction was sent."
+      }[code]
+    );
+    this.code = code;
+    this.name = "AztecSettlementError";
+  }
+};
+var equal = (a, b) => a.toLowerCase() === b.toLowerCase();
+async function verifySettlementRoute(route, client) {
+  try {
+    if (await client.getChainId() !== route.l1ChainId)
+      throw new Error("chain");
+    const blockNumber = await client.getBlockNumber({ cacheTime: 0 });
+    const portalRead = (functionName) => client.readContract({
+      address: route.portal,
+      abi: AZTEC_TOKEN_PORTAL_ABI,
+      functionName,
+      blockNumber
+    });
+    const checks2 = await Promise.all([
+      client.getCode({ address: route.portal, blockNumber }),
+      client.getCode({ address: route.outbox, blockNumber }),
+      portalRead("underlying"),
+      portalRead("l2Bridge"),
+      portalRead("outbox"),
+      portalRead("rollup"),
+      portalRead("rollupVersion"),
+      client.readContract({
+        address: route.outbox,
+        abi: AZTEC_OUTBOX_ABI,
+        functionName: "VERSION",
+        blockNumber
+      }),
+      client.readContract({
+        address: route.outbox,
+        abi: AZTEC_OUTBOX_ABI,
+        functionName: "ROLLUP",
+        blockNumber
+      }),
+      client.readContract({
+        address: route.token,
+        abi: erc20Abi3,
+        functionName: "decimals",
+        blockNumber
+      }),
+      portalRead("initializer")
+    ]);
+    const [
+      portalCode,
+      outboxCode,
+      token,
+      bridge,
+      outbox,
+      rollup,
+      version,
+      outboxVersion,
+      outboxRollup,
+      decimals,
+      initializer
+    ] = checks2;
+    if (!portalCode || portalCode === "0x" || !outboxCode || outboxCode === "0x" || !equal(keccak2565(portalCode), route.portalCodeHash) || !equal(keccak2565(outboxCode), route.outboxCodeHash) || !equal(String(token), route.token) || !equal(String(bridge), route.l2Bridge) || !equal(String(outbox), route.outbox) || !equal(String(rollup), route.rollup) || !equal(String(outboxRollup), route.rollup) || version !== BigInt(route.rollupVersion) || outboxVersion !== BigInt(route.rollupVersion) || decimals !== route.tokenDecimals || initializer !== zeroAddress4) {
+      throw new Error("pins");
+    }
+    return { blockNumber };
+  } catch {
+    throw new AztecSettlementError("contract_check_failed");
+  }
+}
+function loadSettlementRoutes(env = process.env) {
+  try {
+    const file = env.AZTEC_SETTLEMENT_ROUTES_FILE;
+    const inline = env.AZTEC_SETTLEMENT_ROUTES_JSON;
+    if (file && inline) throw new Error("choose one manifest source");
+    if (!file && !inline) return [];
+    const raw = inline || readFileSync(file, "utf8");
+    if (Buffer.byteLength(raw) > 32768) throw new Error("manifest too large");
+    const { routes } = aztecSettlementManifestSchema.parse(JSON.parse(raw));
+    for (const route of routes) {
+      const network2 = AZTEC_NETWORKS[route.network];
+      const l1 = AZTEC_SETTLEMENT_NETWORKS[route.network];
+      if (route.l1ChainId !== network2.l1ChainId || route.rollupVersion !== network2.rollupVersion || !equal(route.outbox, l1.outbox) || !equal(route.rollup, l1.rollup) || !equal(route.token, l1.usdc) || route.tokenDecimals !== 6) {
+        throw new Error("network mismatch");
+      }
+    }
+    return routes;
+  } catch {
+    throw new AztecSettlementError("configuration_invalid");
+  }
+}
+function readerFor(network2, env) {
+  const rpc = env[`AZTEC_SETTLEMENT_L1_RPC_${AZTEC_NETWORKS[network2].l1ChainId}`];
+  if (!rpc) return null;
+  try {
+    const url = new URL(rpc);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return createPublicClient2({
+      transport: http2(rpc, { timeout: 4e3, retryCount: 0 })
+    });
+  } catch {
+    return null;
+  }
+}
+async function getAztecSettlementReadiness(env = process.env) {
+  let routes;
+  let invalid = false;
+  try {
+    routes = loadSettlementRoutes(env);
+  } catch {
+    routes = [];
+    invalid = true;
+  }
+  const networks = await Promise.all(
+    Object.keys(AZTEC_NETWORKS).map(async (network2) => {
+      const route = routes.find((candidate) => candidate.network === network2);
+      if (invalid)
+        return {
+          network: network2,
+          settlement: "unavailable",
+          reason: "configuration_invalid"
+        };
+      if (!route)
+        return {
+          network: network2,
+          settlement: "unconfigured",
+          reason: "portal_not_configured"
+        };
+      const client = readerFor(network2, env);
+      if (!client)
+        return {
+          network: network2,
+          settlement: "unavailable",
+          reason: "rpc_not_configured"
+        };
+      try {
+        await verifySettlementRoute(route, client);
+        return { network: network2, settlement: "verified", reason: null };
+      } catch {
+        return {
+          network: network2,
+          settlement: "unavailable",
+          reason: "contract_check_failed"
+        };
+      }
+    })
+  );
+  return { transfersEnabled: false, checkedAt: Date.now(), networks };
+}
+var readinessCache;
+function getCachedAztecSettlementReadiness() {
+  if (!readinessCache || Date.now() - readinessCache.at >= 15e3) {
+    readinessCache = { at: Date.now(), pending: getAztecSettlementReadiness() };
+  }
+  return readinessCache.pending;
+}
+
+// server/aztec/router.ts
+var aztecRouter = router({
+  settlement: router({
+    readiness: publicProcedure.query(() => getCachedAztecSettlementReadiness())
   })
 });
 
 // server/routers.ts
 var appRouter = router({
-  privacy: privacyRouter
+  privacy: privacyRouter,
+  aztec: aztecRouter
 });
 
 // server/_core/context.ts
@@ -3402,7 +4633,7 @@ function relayerCors(env = process.env) {
     res.setHeader("Vary", "Origin");
     if (req.method === "OPTIONS") {
       res.setHeader("Access-Control-Allow-Methods", "GET, POST");
-      res.setHeader("Access-Control-Allow-Headers", "content-type, trpc-accept");
+      res.setHeader("Access-Control-Allow-Headers", "content-type, trpc-accept, x-hylsia-asset");
       res.setHeader("Access-Control-Max-Age", "600");
       res.status(204).end();
       return;
@@ -3422,10 +4653,12 @@ function getApp() {
     res.json({ ok: true, node: process.version, time: (/* @__PURE__ */ new Date()).toISOString() });
   });
   app.use("/api/trpc", relayerCors());
+  app.use("/api/trpc", poolAssetMiddleware);
   app.use(
     "/api/trpc",
     createExpressMiddleware({
       router: appRouter,
+      responseMeta: poolAssetResponseMeta,
       createContext
     })
   );

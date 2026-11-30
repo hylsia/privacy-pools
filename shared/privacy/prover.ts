@@ -13,6 +13,11 @@ export interface ProvingArtifacts {
   zkey: Uint8Array;
 }
 
+export interface ProverOptions {
+  /** Run within a dedicated worker without spawning another pool of workers. */
+  singleThread?: boolean;
+}
+
 export interface WithdrawCircuitInputs {
   withdrawnValue: bigint;
   stateRoot: bigint;
@@ -58,14 +63,36 @@ export function toCalldata(proof: SnarkProof): Groth16ProofCalldata {
 
 const mem = (data: Uint8Array) => ({ type: "mem" as const, data });
 
-async function prove(input: Record<string, unknown>, artifacts: ProvingArtifacts): Promise<ProofResult> {
+async function prove(
+  input: Record<string, unknown>,
+  artifacts: ProvingArtifacts,
+  options?: ProverOptions
+): Promise<ProofResult> {
   const snarkjs = await loadSnarkjs();
-  const { proof, publicSignals } = await snarkjs.groth16.fullProve(input, mem(artifacts.wasm), mem(artifacts.zkey));
-  return { proof: toCalldata(proof), publicSignals: publicSignals.map((s) => BigInt(s)), raw: proof };
+  const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+    input,
+    mem(artifacts.wasm),
+    mem(artifacts.zkey),
+    undefined,
+    undefined,
+    options
+  );
+  return {
+    proof: toCalldata(proof),
+    publicSignals: publicSignals.map(s => BigInt(s)),
+    raw: proof,
+  };
 }
 
-export async function proveWithdraw(inputs: WithdrawCircuitInputs, artifacts: ProvingArtifacts): Promise<ProofResult> {
-  if (inputs.stateSiblings.length !== TREE_DEPTH || inputs.ASPSiblings.length !== TREE_DEPTH) {
+export async function proveWithdraw(
+  inputs: WithdrawCircuitInputs,
+  artifacts: ProvingArtifacts,
+  options?: ProverOptions
+): Promise<ProofResult> {
+  if (
+    inputs.stateSiblings.length !== TREE_DEPTH ||
+    inputs.ASPSiblings.length !== TREE_DEPTH
+  ) {
     throw new Error("sibling paths must have TREE_DEPTH entries");
   }
   return prove(
@@ -86,10 +113,15 @@ export async function proveWithdraw(inputs: WithdrawCircuitInputs, artifacts: Pr
       ASPIndex: toDec(inputs.ASPIndex),
     },
     artifacts,
+    options
   );
 }
 
-export async function proveCommitment(inputs: CommitmentCircuitInputs, artifacts: ProvingArtifacts): Promise<ProofResult> {
+export async function proveCommitment(
+  inputs: CommitmentCircuitInputs,
+  artifacts: ProvingArtifacts,
+  options?: ProverOptions
+): Promise<ProofResult> {
   return prove(
     {
       value: toDec(inputs.value),
@@ -98,11 +130,19 @@ export async function proveCommitment(inputs: CommitmentCircuitInputs, artifacts
       secret: toDec(inputs.secret),
     },
     artifacts,
+    options
   );
 }
 
 /** Local verification against a verification key (sanity check before paying for gas). */
-export async function verifyLocally(vkey: unknown, result: ProofResult): Promise<boolean> {
+export async function verifyLocally(
+  vkey: unknown,
+  result: ProofResult
+): Promise<boolean> {
   const snarkjs = await loadSnarkjs();
-  return snarkjs.groth16.verify(vkey, result.publicSignals.map(toDec), result.raw);
+  return snarkjs.groth16.verify(
+    vkey,
+    result.publicSignals.map(toDec),
+    result.raw
+  );
 }

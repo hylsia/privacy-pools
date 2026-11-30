@@ -1,0 +1,48 @@
+{
+  "chainId": 1,
+  "protocol": "hylsia-pp-v2-erc20",
+  "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+  "asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+  "assetId": "usdc",
+  "assetDecimals": 6,
+  "withdrawVerifier": "0x3482C211042894457b48F1870Fc83731cd085B13",
+  "commitmentVerifier": "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+  "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "aspPostman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "scope": "15410763118716183564974661413811774951027259157288217608540897655048128261401",
+  "minDepositWei": "0",
+  "deployBlock": "26472102",
+  "poolReceiptBlock": "26472102",
+  "releaseId": "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+  "artifactManifestSha256": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+  "vkeySha256": {
+    "withdraw": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+    "commitment": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c"
+  },
+  "verifierCodeHash": {
+    "withdraw": "0x0026527e326a6236644221ee8af852b9c5ac4c19ef4aa911dff67e9afa2d449c",
+    "commitment": "0x4d33e76df5bcab30f66c5b7250b7c29a6776bfa44c9a2b9d4c6baf2a260984a7"
+  },
+  "libraries": [
+    {
+      "name": "PoseidonT3",
+      "address": "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085"
+    },
+    {
+      "name": "PoseidonT4",
+      "address": "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB"
+    }
+  ],
+  "txHashes": {
+    "PrivacyPoolV2ERC20": "0x4785aabfe24ebd264445e26e36fa5327c9968e8b82144131429d2a1839ccd214"
+  },
+  "trustModel": "single-operator",
+  "independentReview": false,
+  "operatorAuthorizationEvidence": "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-authorization.json",
+  "operatorAuthorizationSha256": "ba29fb624afa9ad591f31466420a5024dcbc4443d9072a7640e9e145b87bd8e0",
+  "runtimeCodeHash": "0xc28393aa5dd0d4c6b1ff42abecca7048d80839358a5fc7c24b31c0cbdbad0443",
+  "tokenCodeHash": "0xd80d4b7c890cb9d6a4893e6b52bc34b56b25335cb13716e0d1d31383e6b41505",
+  "deploymentGasUsed": "3444112",
+  "deploymentCostWei": "418625789848112"
+}

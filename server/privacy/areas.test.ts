@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPrivacyArea } from "../../client/src/areas";
+import { isPrivacyArea, isPrivateFundArea } from "../../client/src/areas";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (...p: string[]) => fs.readFileSync(path.join(ROOT, ...p), "utf8");
@@ -23,6 +23,7 @@ describe("isPrivacyArea", () => {
       "/pools/portfolio",
       "/pools/simulator",
       "/pools/screening",
+      "/pools/private-fund",
       "/pools/robinhood-testnet/0x0000000000000000000000000000000000000001",
       "/privacy",
     ]) {
@@ -42,6 +43,18 @@ describe("isPrivacyArea", () => {
     expect(app).toMatch(/<Route path="\/pools\/screening" component=\{ScreeningPolicy\} \/>/);
   });
 
+  it("routes Private Fund through Hylsia's existing encrypted vault before dynamic pool routes", () => {
+    const app = read("client", "src", "App.tsx");
+    expect(app).toContain('return <HylsiaArea />;');
+    const provider = app.slice(app.indexOf('<PrivacyProvider>'), app.indexOf('</PrivacyProvider>'));
+    expect(provider).toContain('<Route path="/pools/private-fund" component={PrivateFund} />');
+    expect(provider.indexOf('path="/pools/private-fund"')).toBeLessThan(provider.indexOf('path="/pools/:network/:address"'));
+    for (const page of ['/pools', '/pools/vault', '/pools/portfolio', '/pools/screening']) expect(provider).toContain(`path="${page}"`);
+    for (const page of ['/pools/private-fund', '/pools/private-fund/', '/pools/private-fund?asset=usdg']) expect(isPrivateFundArea(page)).toBe(true);
+    for (const page of ['/pools', '/pools/vault', '/pools/private-fund-other', '/docs', '/']) expect(isPrivateFundArea(page)).toBe(false);
+    expect(read("client", "src", "components", "pools", "PoolsShell.tsx")).toContain('label: "Private Fund", href: "/pools/private-fund"');
+  });
+
   it("leaves the landing and every other path, the old trading paths included, on the site", () => {
     for (const p of ["/", "/terms", "/docs", "/how-it-works", "/Pools", "/privacy/", "/pool", "/poolsx", "/trade", "/strategies", "/login", "/Trade", "/login/", "/tradex", "/trade/x"]) {
       expect(isPrivacyArea(p), p).toBe(false);
@@ -52,10 +65,11 @@ describe("isPrivacyArea", () => {
 describe("the wallet config (App.tsx)", () => {
   const app = read("client", "src", "App.tsx");
 
-  it("mounts Hylsia's config once, and no config-less (app-wide) provider", () => {
+  it("mounts one configured wallet provider above every route", () => {
     expect(app).not.toMatch(/<OnchainProvider>/);
     expect(app.match(/<OnchainProvider config=\{privacyWagmiConfig\}>/g)).toHaveLength(1);
-    expect(app).toMatch(/const HylsiaArea = memo\(function HylsiaArea\(\) \{\s*return \(\s*<OnchainProvider config=\{privacyWagmiConfig\}>\s*<HylsiaRouter \/>/);
+    expect(app).toMatch(/<OnchainProvider config=\{privacyWagmiConfig\}>[\s\S]*?<Router[\s\S]*?<WalletAreas \/>/);
+    expect(app).toContain("if (isOriginArea(location)) return <OriginCertificatePage key={location} />;");
   });
 
   it("renders the landing and the privacy area only: no trading routes and no wallet sign-in", () => {

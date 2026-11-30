@@ -1,0 +1,32 @@
+[
+  {
+    "contract": "WithdrawVerifierV2ETH",
+    "address": "0x3482C211042894457b48F1870Fc83731cd085B13",
+    "source": "existing-public-Ethereum-verification-only",
+    "publicSource": "https://sourcify.dev/server/v2/contract/1/0x3482C211042894457b48F1870Fc83731cd085B13?fields=metadata,sources",
+    "httpStatus": 202,
+    "result": {
+      "verificationId": "6c23ff5c-62fa-4542-b8e1-dfb0976f85bc"
+    }
+  },
+  {
+    "contract": "CommitmentVerifierV2ETH",
+    "address": "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+    "source": "existing-public-Ethereum-verification-only",
+    "publicSource": "https://sourcify.dev/server/v2/contract/1/0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea?fields=metadata,sources",
+    "httpStatus": 202,
+    "result": {
+      "verificationId": "11ffb816-f1ec-4690-abdb-d5b1d0d5b49f"
+    }
+  },
+  {
+    "contract": "PrivacyPoolV2ETH",
+    "address": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+    "source": "existing-public-Ethereum-verification-only",
+    "publicSource": "https://sourcify.dev/server/v2/contract/1/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?fields=metadata,sources",
+    "httpStatus": 202,
+    "result": {
+      "verificationId": "ab419bfe-eee2-4f39-b34b-65da378567a4"
+    }
+  }
+]

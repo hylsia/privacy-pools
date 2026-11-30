@@ -1,0 +1,17 @@
+Use case: infographic-diagram.
+Asset type: professional landscape 16:9 technical explainer for a social development update.
+Create a premium, clean infographic about the PLANNED Hylsia Private Fund route using Aztec. Reference 1 is the exact Hylsia logo; reference 2 is the exact Aztec logo. Preserve both marks and their original colors and proportions. Use the same visual family as a restrained technology brand: graphite background, off-white modern sans-serif typography, lavender structure, lime reserved for Aztec. Flat, precise vector-like diagram styling, generous aligned spacing and large readable labels. No decorative 3D tokens, no fake metrics, no partnership or audit badges.
+Title exactly: "Planned Private Fund Flow"
+Subtitle exactly: "Aztec privacy. Ethereum settlement. Polygon funding."
+Show five clearly separated, sequential stages connected LEFT TO RIGHT by fine directional connectors, with balanced cards and enough space for the labels:
+1. "Aztec wallet" / "Private USDC balance"
+2. "Authorize withdrawal" / "Aztec proof"
+3. "Ethereum settlement" / "Relayer claim after proof finality"
+4. "Polymarket Bridge" / "Bridge and asset conversion"
+5. "Polymarket account" / "pUSD on Polygon"
+A small separate note below the first stage, not an extra main stage: "Funding an Aztec balance requires a compatible token portal."
+The first two stages belong to a softly outlined zone labeled "AZTEC"; the third zone label is "ETHEREUM"; final destination zone label is "POLYGON". Make the fourth stage clearly the cross-chain bridge, not an Aztec-native Polymarket exchange.
+Place the two supplied brand marks in a clean title-area lockup with labels "Hylsia" and "Aztec". All text is professional English. Use big, legible text, not tiny paragraphs.
+Prominent status label exactly: "IN DEVELOPMENT — TRANSFERS NOT LIVE"
+Footer exactly: "Polymarket balances and trades remain public. Amounts and timing can reveal links."
+This is a proposed architecture, not a demonstrated or activated production transfer. Do not imply instant settlement, guaranteed anonymity, a completed integration, or an official partnership.

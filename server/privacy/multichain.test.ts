@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { LEGACY_DEPOSIT_DISABLED } from "../../shared/privacy/applicationPolicy";
 import type { Address, Hex } from "viem";
 
 type FakeLog = { eventName: string; args: Record<string, unknown>; blockNumber: bigint; transactionHash: Hex; logIndex: number };
@@ -428,6 +429,13 @@ describe("two pools at one address stay apart", () => {
       { chainId: 31337, configured: true, available: true, pool: POOL, scope: SCOPE_A, leafCount: 3n, lastRoot: 31_337_000n, poolBalance: 3n * 10n ** 17n, relayerFeeBps: 100, ...services },
       { chainId: 31338, configured: true, available: true, pool: POOL, scope: SCOPE_B, leafCount: 2n, lastRoot: 31_338_000n, poolBalance: 4n * 10n ** 18n, relayerFeeBps: 50, ...services },
     ]);
+    for (const status of answer.networks) {
+      expect(status).toMatchObject({ dead: false, appDeposits: { state: "maintenance", allowed: false, reason: LEGACY_DEPOSIT_DISABLED } });
+    }
+    // Blocking new application deposits must leave the existing v1 pool and its exit data accessible.
+    const pools = await listPools("24h");
+    expect(pools.pools).toHaveLength(2);
+    expect(pools.pools.every(pool => pool.appDeposits?.allowed === false && !pool.dead)).toBe(true);
   });
 });
 
@@ -446,7 +454,7 @@ describe("isolation", () => {
     expect((await getPublicAssociationSets()).sets.map((s) => s.chainId)).toEqual([31337]);
     const networks = await getNetworks();
     expect(networks.networks[0]).toMatchObject({ chainId: 31337, available: true });
-    expect(networks.networks[1]).toEqual({ chainId: 31338, configured: true, available: false, pool: POOL, reason: "rpc_error" });
+    expect(networks.networks[1]).toEqual({ chainId: 31338, configured: true, available: false, pool: POOL, reason: "rpc_error", appDeposits: { state: "maintenance", allowed: false, reason: LEGACY_DEPOSIT_DISABLED } });
     const { results } = await publishBehindRoots();
     expect(results[0]).toMatchObject({ chainId: 31337, status: "published" });
     expect(results[1]).toEqual({ chainId: 31338, pool: POOL, status: "unavailable", root: null });
@@ -493,7 +501,7 @@ describe("isolation", () => {
       expect(statuses.unavailable).toEqual(hung);
       expect(sets.sets.map((p) => p.chainId)).toEqual([31337]);
       expect(networks.networks[0]).toMatchObject({ chainId: 31337, available: true });
-      expect(networks.networks[1]).toEqual({ chainId: 31338, configured: true, available: false, pool: POOL, reason: "rpc_error" });
+      expect(networks.networks[1]).toEqual({ chainId: 31338, configured: true, available: false, pool: POOL, reason: "rpc_error", appDeposits: { state: "maintenance", allowed: false, reason: LEGACY_DEPOSIT_DISABLED } });
       expect(published.results).toEqual([
         expect.objectContaining({ chainId: 31337, status: "published" }),
         { chainId: 31338, pool: POOL, status: "unavailable", root: null },
@@ -898,7 +906,7 @@ describe("router surface", () => {
   it("has the multi-network procedures, no server event mirror and no per-label proof", () => {
     const procedures = Object.keys(privacyRouter._def.procedures).sort();
     expect(procedures).toEqual(
-      ["asp.publish", "asp.set", "asp.status", "networks", "poolActivity", "poolDetail", "pools", "relayer.quote", "relayer.status", "relayer.submit"].sort(),
+      ["asp.publish", "asp.set", "asp.status", "deposit.capacities", "deposit.capacity", "networks", "poolActivity", "poolDetail", "pools", "relayer.quote", "relayer.status", "relayer.submit"].sort(),
     );
   });
 

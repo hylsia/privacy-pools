@@ -1,0 +1,41 @@
+Generation mode: built-in image generation.
+Input roles: Hylsia SVG rendered faithfully to PNG as a logo reference; supplied Aztec PNG as a logo reference.
+Final files: announcement-cover-v1.png and planned-funding-flow-v2.png.
+
+ANNOUNCEMENT COVER
+Use case: ads-marketing.
+Asset type: professional social-media development update cover, landscape 16:9.
+Create a polished, restrained, premium editorial technology graphic for Hylsia Private Fund's planned integration with Aztec. It must look like a carefully designed brand announcement, not a generic crypto advertisement.
+Reference 1 is the actual Hylsia mark: preserve its two purple gradient uprights and central gold diamond precisely. Reference 2 is the actual Aztec mark: preserve its lime double-diamond geometry and dark burgundy square. Use both provided logos faithfully, with balanced optical size. Do not invent a partnership seal or an endorsement.
+Design: deep graphite background, off-white typography, Hylsia lavender and a small Aztec lime accent. Crisp modern sans-serif, disciplined grid, substantial negative space, generous margins. A very subtle geometric privacy motif may sit behind the main composition, with fine connecting lines; no padlock clip art, coins, robots, fake app screens or fake balances. Make the logos important but give the headline the clearest hierarchy.
+Exact visible text, and no additional copy:
+"DEVELOPMENT UPDATE"
+"Private Fund"
+"Aztec Integration"
+"Building private funding for Polymarket."
+"IN DEVELOPMENT"
+"Wallet connectivity implemented. Funding transfers are not live."
+Small brand labels beside the supplied marks: "Hylsia" and "Aztec".
+Typography must be accurate and highly readable at social-feed size. Keep the in-development notice clearly visible, not microscopic. This is an integration under development, not a live launch, and not an announcement of an official organizational partnership.
+
+PLANNED FLOW — INITIAL PROMPT
+Use case: infographic-diagram.
+Asset type: professional landscape 16:9 technical explainer for a social development update.
+Create a premium, clean infographic about the PLANNED Hylsia Private Fund route using Aztec. Reference 1 is the exact Hylsia logo; reference 2 is the exact Aztec logo. Preserve both marks and their original colors and proportions. Use the same visual family as a restrained technology brand: graphite background, off-white modern sans-serif typography, lavender structure, lime reserved for Aztec. Flat, precise vector-like diagram styling, generous aligned spacing and large readable labels. No decorative 3D tokens, no fake metrics, no partnership or audit badges.
+Title exactly: "Planned Private Fund Flow"
+Subtitle exactly: "Aztec privacy. Ethereum settlement. Polygon funding."
+Show five clearly separated, sequential stages connected LEFT TO RIGHT by fine directional connectors, with balanced cards and enough space for the labels:
+1. "Aztec wallet" / "Private USDC balance"
+2. "Authorize withdrawal" / "Aztec proof"
+3. "Ethereum settlement" / "Relayer claim after proof finality"
+4. "Polymarket Bridge" / "Bridge and asset conversion"
+5. "Polymarket account" / "pUSD on Polygon"
+A small separate note below the first stage, not an extra main stage: "Funding an Aztec balance requires a compatible token portal."
+The first two stages belong to a softly outlined zone labeled "AZTEC"; the third zone label is "ETHEREUM"; final destination zone label is "POLYGON". Make the fourth stage clearly the cross-chain bridge, not an Aztec-native Polymarket exchange.
+Place the two supplied brand marks in a clean title-area lockup with labels "Hylsia" and "Aztec". All text is professional English. Use big, legible text, not tiny paragraphs.
+Prominent status label exactly: "IN DEVELOPMENT — TRANSFERS NOT LIVE"
+Footer exactly: "Polymarket balances and trades remain public. Amounts and timing can reveal links."
+This is a proposed architecture, not a demonstrated or activated production transfer. Do not imply instant settlement, guaranteed anonymity, a completed integration, or an official partnership.
+
+PLANNED FLOW — FINAL TARGETED EDIT
+Edit the supplied planned-flow infographic with ONE targeted technical correction. Keep the title, subtitle, five stage labels and descriptions, logos, all footer text, in-development banner, palette, crisp typography and overall landscape style unchanged. Correct ONLY the network grouping, adjusting horizontal spacing as necessary. There must be FOUR outer zones: AZTEC encloses only stages 1 "Aztec wallet" and 2 "Authorize withdrawal"; ETHEREUM encloses only stage 3 "Ethereum settlement"; BRIDGE encloses only stage 4 "Polymarket Bridge"; POLYGON encloses only stage 5 "Polymarket account". In particular, the Polymarket Bridge is a cross-network service and MUST NOT be inside the POLYGON zone. Preserve the left-to-right five-stage arrows and all existing exact wording. Each zone heading should be clearly legible. Do not introduce any extra labels, new claims, stages or badges. Preserve the line "IN DEVELOPMENT — TRANSFERS NOT LIVE" and the complete privacy footer.

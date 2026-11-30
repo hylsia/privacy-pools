@@ -1,5 +1,6 @@
+import { POOL_ASSET } from "@/privacy/config";
 import { DUPLICATE_NOTE_RISK } from "@/privacy/safetyCopy";
-import { IS_ETHEREUM_MAINNET } from "@/privacy/environmentCopy";
+import { IS_MAINNET, MAINNET_LABEL } from "@/privacy/environmentCopy";
 import { Link } from "wouter";
 import { MULTI_NETWORK, PRIVACY_NETWORKS } from "@/privacy/config";
 import { inclusionDelay } from "@/privacy/publicData";
@@ -105,10 +106,11 @@ export default function PrivacyNotice() {
   const ref = useActivePool();
   const status = useASPStatusOf(ref);
   const delay = inclusionDelay(status.screening, ref?.chainId);
-  if (IS_ETHEREUM_MAINNET) return (
+  if (IS_MAINNET) return (
     <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
-      <h3 className="font-semibold text-foreground">Ethereum Mainnet privacy and trust</h3>
-      <p>This native ETH pool uses separately finalized v2 proving keys from a single operator. It has not been independently audited. Source verification checks deployed bytecode; it is not an audit.</p>
+      <h3 className="font-semibold text-foreground">{MAINNET_LABEL} privacy and trust</h3>
+      <p>This {POOL_ASSET.symbol} pool uses separately finalized v2 proving keys from a single operator. It has not been independently audited. Source verification checks deployed bytecode; it is not an audit.</p>
+      {POOL_ASSET.kind === "erc20" && <p>{POOL_ASSET.symbol} is issued by a third party. Issuer freezes, pauses or token upgrades can block transfers, including public exits. Approvals cover the deposit amount; gas is paid in native ETH.</p>}
       <p>The browser generates proofs locally. Your vault, backup and note derivation are separate from testnet; importing a testnet backup cannot move funds or notes here.</p>
       <p>The ASP publisher signs eligibility roots with its wallet. A deposit waits for confirmation, the inclusion delay and a published root before a private withdrawal. You can pay withdrawal gas yourself; that paying wallet is visible onchain.</p>
       <p>Deposits, amounts, timing and withdrawals remain public. Privacy depends on other eligible deposits and your usage. The original depositor can use the public exit without ASP approval, revealing the deposit label and any related change history.</p>

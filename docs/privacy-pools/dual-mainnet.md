@@ -1,10 +1,11 @@
 # Native ETH on Ethereum and Robinhood Chain
 
 Native ETH v2 tooling supports **Ethereum mainnet (1)** and **Robinhood Chain mainnet (4663)**.
-Ethereum has a [recorded single-operator native ETH v2 deployment](single-operator-mainnet.md), explicitly
-authorized by the project owner without independent contributors. Robinhood Chain remains a preparation
-target without a recorded mainnet deployment. Neither has an independently reviewed application release.
-The existing Robinhood Chain testnet v1 pool remains the default application network.
+Both have receipt-verified, owner-authorized single-operator deployments:
+[Ethereum](single-operator-mainnet.md) and [Robinhood Chain](robinhood-mainnet.md). Neither has an
+independent security audit. The application offers both exact mainnet profiles and the separate
+Robinhood Chain testnet v1 profile. The private local environment now selects Robinhood mainnet;
+hosting requires the updated client/server build and public configuration.
 
 ## Deployment wallet
 
@@ -54,18 +55,20 @@ Actual final zkeys and a verified source workspace are required. Example paths a
 available release files. The deployer rejects a package for another chain before RPC or signer access.
 Reviewed release entries bind the chain ID, protocol, release ID, manifest digest and actual review evidence.
 The reviewed-release registry is empty, so the default reviewed deployment routes remain blocked.
-The separately authorized Ethereum package uses `--operator-authorized` and exact evidence in
+The separately authorized mainnet packages use `--operator-authorized` and exact evidence in
 `config/operator-mainnet-deployments.json`; this does not open the application's mainnet gate.
 
 Ethereum source verification uses Ethereum Blockscout; Robinhood uses Robinhood Chain Blockscout. Records
 are generated only after actual receipts and runtime checks, under `contracts/deployments/1.json` and
-`contracts/deployments/4663.json`. The [Ethereum record](../../contracts/deployments/1.json) now exists;
-there is no Robinhood mainnet deployment record.
+`contracts/deployments/4663.json`. Both the [Ethereum record](../../contracts/deployments/1.json)
+and [Robinhood record](../../contracts/deployments/4663.json) now exist. Do not deploy them again.
 
-After reviewed deployments, stage each exact artifact directory at `client/public/zk-v2-eth/<its-releaseId>/`.
+After exact application authorization, stage each artifact directory at `client/public/zk-v2-eth/<its-releaseId>/`.
 Deployment sync accepts `--v2-release-1` and `--v2-release-4663` to validate both packages in one run.
 The older `--v2-release` option remains available for a single package. Each record is checked against
 its own package, published manifest and onchain verifiers.
+The validation run used `--out output/robinhood-mainnet-verified-deployments.ts`; the generic deployment
+registry remains separate from the explicitly authorized application registry.
 
 ## Local checks
 

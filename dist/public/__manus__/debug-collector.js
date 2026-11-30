@@ -24,7 +24,7 @@
   // ==========================================================================
   // Privacy area: record nothing
   // ==========================================================================
-  var PRIVACY_PATH = /^\/(?:pools|privacy|docs)(?:\/|$)/;
+  var PRIVACY_PATH = /^\/(?:pools|privacy|docs|verify-origin|create-origin)(?:\/|$)/;
 
   function inPrivacyArea() {
     try {

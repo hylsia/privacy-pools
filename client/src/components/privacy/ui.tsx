@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PRIVACY_NETWORKS } from "@/privacy/config";
 import type { NetworkInfo, NetworkSlug } from "@shared/privacy/networks";
+import { poolInMaintenance } from "@/components/pools/types";
+import type { ApplicationDepositPolicy } from "@shared/privacy/applicationPolicy";
 
 /** The pool avatar lives with the brand marks; re-exported here for the workspace strips. */
 export { PoolMark } from "@/components/brand/PoolMark";
@@ -258,6 +260,7 @@ export function Pill({
  * wait for the association-set publisher, rose = deposits closed (withdrawals and ragequit still work).
  */
 const POOL_STATUS = {
+  maintenance: { label: "Maintenance", pill: "bg-amber-500/10 text-amber-800 dark:text-amber-300", dot: "bg-amber-500" },
   open: { label: "Open", pill: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400", dot: "bg-emerald-600 dark:bg-emerald-400" },
   awaiting: { label: "Awaiting association set", pill: "bg-muted text-muted-foreground", dot: "bg-muted-foreground" },
   closed: { label: "Deposits closed", pill: "bg-red-700/8 text-red-700 dark:bg-destructive/12 dark:text-destructive", dot: "bg-red-700 dark:bg-destructive" },
@@ -271,8 +274,9 @@ export type PoolStatus = keyof typeof POOL_STATUS;
  * only while it has deposits, no published root, and a publisher that reports it cannot post one now (`aspCanPublish`
  * false; unknown counts as able).
  */
-export function poolStatus(pool: { dead: boolean; aspRootPublished: boolean; deposits?: number; aspCanPublish?: boolean }): PoolStatus {
+export function poolStatus(pool: { dead: boolean; aspRootPublished: boolean; deposits?: number; aspCanPublish?: boolean; chainId?: number; pool?: string; appDeposits?: ApplicationDepositPolicy }): PoolStatus {
   if (pool.dead) return "closed";
+  if (poolInMaintenance(pool)) return "maintenance";
   return !pool.aspRootPublished && (pool.deposits ?? 0) > 0 && pool.aspCanPublish === false ? "awaiting" : "open";
 }
 

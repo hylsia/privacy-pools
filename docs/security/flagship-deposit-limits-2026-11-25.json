@@ -1,0 +1,210 @@
+{
+  "clientDate": "2026-11-25",
+  "recordedAt": "2026-11-25T08:33:44.665618+00:00",
+  "branch": "codex/flagship-deposit-limits-2026-11-25",
+  "scope": "Phase 1 deposit limits only; no other phase work, no hosting deployment, no signer or mainnet transaction",
+  "filesChangedByThisTask": [
+    "config/flagship-beta.json",
+    "shared/privacy/depositLimits.ts",
+    "client/src/privacy/depositLimits.ts",
+    "client/src/privacy/useBetaDepositCapacity.ts",
+    "client/src/privacy/PrivacyProvider.tsx",
+    "client/src/components/privacy/BetaDepositAmounts.tsx",
+    "client/src/components/privacy/DepositPanel.tsx",
+    "server/privacy/depositLimits.ts",
+    "server/privacy/router.ts",
+    "server/privacy/depositLimits.test.ts",
+    "server/privacy/depositLimitsUi.test.ts",
+    "server/privacy/multichain.test.ts",
+    "docs/privacy-pools/flagship-deposit-limits.md",
+    "SECURITY.md",
+    "docs/security/flagship-discovery-2026-11-25.md",
+    "readme.txt",
+    "docs/security/flagship-deposit-limits-2026-11-25.json"
+  ],
+  "configuration": {
+    "path": "config/flagship-beta.json",
+    "sha256": "c9385f5f01446bb8dbc733778000291f2c985522457de4ef598c1beda61b4029",
+    "maxDepositUSDC": "100",
+    "maxPoolBalanceUSDC": "1000",
+    "depositAmountsUSDC": [
+      "50",
+      "100"
+    ],
+    "scope": "Exact Ethereum mainnet USDC deployment only"
+  },
+  "behavior": {
+    "capacityBasis": "USDC.balanceOf(pool) at a freshly observed block; direct transfers included",
+    "clientAndServerChecks": true,
+    "beforeWallet": true,
+    "beforeApproval": true,
+    "afterApprovalBeforeDeposit": true,
+    "freeAmountInputRemovedForFlagship": true,
+    "fullMessage": "kapasitas beta penuh",
+    "withdrawalAndRagequitGatedByCap": false,
+    "onchainCapEnforced": false,
+    "capacityReservedByPreflight": false,
+    "directCallsOrConcurrentDepositsCanExceedTVL": true
+  },
+  "verification": [
+    {
+      "command": "npm run check",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run check:privacy-scripts",
+      "exitCode": 0
+    },
+    {
+      "command": "npm test -- --reporter=dot",
+      "exitCode": 0,
+      "filesPassed": 69,
+      "testsPassed": 899,
+      "testsFailed": 0,
+      "newDepositLimitTests": 23,
+      "durationSeconds": 21.47,
+      "logSha256": "5f0cb45c10f8c697396eba3f2645c3ca67409993c20553f0f7d6b90f1ad29806"
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0,
+      "clientBuildSeconds": 8.38,
+      "includes": [
+        "client",
+        "Node server",
+        "serverless API"
+      ],
+      "warnings": [
+        "Dependency annotation comments removed by Rollup",
+        "Some minified chunks exceed 500 kB"
+      ],
+      "logSha256": "46fd887ea742d9e68d3e1dd18199013ca224e2b03725499c249cf8634ea6893d"
+    },
+    {
+      "command": "npm run check:artifacts",
+      "exitCode": 0,
+      "trackedFrozenFilesUnchanged": 17,
+      "localOnlyEntriesExcluded": 20
+    }
+  ],
+  "earlierTestFailures": [
+    {
+      "scope": "Initial new UI tests",
+      "failure": "Mock omitted POOL_ASSET_ID; fixture corrected"
+    },
+    {
+      "scope": "Next new UI tests",
+      "failure": "Disabled assertion matched CSS utility classes; assertions now check the actual disabled HTML attribute"
+    },
+    {
+      "scope": "First full suite",
+      "testsPassed": 898,
+      "testsFailed": 1,
+      "reason": "Existing router surface whitelist did not include the two new read-only deposit queries; exact whitelist updated",
+      "finalRetryPassed": true
+    }
+  ],
+  "notRun": [
+    {
+      "command": "npm run zk:contracts:test",
+      "reason": "No contracts/circuits/proof changes; this policy is implemented entirely in client/API"
+    },
+    {
+      "command": "npm run zk:v2:e2e",
+      "reason": "Local development-pool E2E does not exercise the exact mainnet USDC beta policy; no proof engine changes"
+    },
+    {
+      "check": "Live wallet/browser/mainnet transfer",
+      "reason": "Outside this scoped task; no signatures, broadcast or hosting deployment"
+    }
+  ],
+  "limitations": [
+    "Withdrawal routing regression mocks relay submission; not proof of a live USDC withdrawal",
+    "UI tests render the real deposit form with mocked wallet and RPC hooks; no browser-extension QA",
+    "Updated client and API must be deployed together; older hosted or packaged builds remain unchanged",
+    "Pool remains unaudited with single-operator setup and USDC issuer controls",
+    "Other Phase 1 features, dependency remediation and Safe ownership preparation are deferred until after this report"
+  ],
+  "integrity": {
+    "protectedFilesCount": 70,
+    "protectedFileHashesUnchanged": true,
+    "sha256BeforeAndAfter": {
+      "contracts/src/PrivacyPool.sol": "9eda7afb10307ea9f6b5928fcc28bc0925feea1ac57a2d0e380beb35a49bbf8d",
+      "contracts/src/MerkleTreeWithHistory.sol": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb",
+      "contracts/src/aztec/HylsiaAztecTokenPortal.sol": "309b689f8ad0e0e4bc903c7a7634014f15fdb865ba855d976bce2b811e92a97d",
+      "contracts/src/verifiers/WithdrawVerifier.sol": "24d0bca1ff59ef5d66ed57282bd85a5e9f9c354b147d2dc7aeff23dd6aff8fa3",
+      "contracts/src/verifiers/CommitmentVerifier.sol": "87b88c30088ff14e2f03f354852da8443376936d02064978c45f30858712f2b7",
+      "contracts/src/v2/PrivacyPoolV2.sol": "69a8c13e59b99b1ddfdbc9c982c1898b3705957ca9b68c85a6f399dc979ca557",
+      "contracts/src/v2/PrivacyPoolV2ERC20.sol": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37",
+      "contracts/src/v2/PrivacyPoolV2ETH.sol": "5a9b96c23bdf612d62aaeed85d2dc8720157d0b15d71e604e17304fc654b2ead",
+      "contracts/src/v2/dev-verifiers/CommitmentVerifierV2Dev.sol": "cedb9db8eca26b919aafee7dc22b0f866d3c77caf781f9a50669f9b1eea9280d",
+      "contracts/src/v2/dev-verifiers/WithdrawVerifierV2Dev.sol": "5449620382bf1cf44505852e6c92b210c90e10e279116e7b10ca156523c949ca",
+      "contracts/src/v2/factories/PrivacyPoolV2ERC20Factory.sol": "3152a8e38cc77509a31db601eae3c79dd19a76835c0c77288c813dcc4192fb67",
+      "contracts/src/v2/factories/PrivacyPoolV2ETHFactory.sol": "8d61e5f092d29675f3721c547b59be8dbe9e1c9d35f2035b91f319f113739ab1",
+      "contracts/src/v2/factories/PrivacyPoolV2Factory.sol": "a277a79b72bc5c856f3da3342c47fa0925be646fa67e51d6390e0ef1bd2bb2fb",
+      "contracts/src/interfaces/IVerifiers.sol": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f",
+      "contracts/deployments/1.json": "6dffd1a8b5872bfe0db7585aa4d72f179be5d491a7c4459760ad72528a13e751",
+      "contracts/deployments/46630.json": "cf9399675d8bcccf81ca019522737f51fc13d4fc800543b01abda0c3affc7094",
+      "contracts/deployments/31337.json": "d18ddb859d481abe6f24dca8c8ed3563999879affa6b361622b0453e6b83a353",
+      "contracts/deployments/4663.json": "8132512db5e3729ad06f789040770a2052645db40f7397bfb6c14edab5a60eff",
+      "contracts/deployments/erc20/1-usdc.json": "2c4563b94bb1a9db0be71b5334f9f61fbd7e2df5a5036ffeb8c105c85cff7864",
+      "contracts/deployments/erc20/4663-usdg.json": "ff5a170436688215956e7c82aa3d2c1d2891a2e69f63a190918b9188d60d0385",
+      "contracts/deployments/erc20/1-usdg.json": "9e38b4db700da08f8c8ecf701e24d705f2937589bca77e5df51c0ab0406d6188",
+      "client/public/zk/withdraw.wasm": "4f0cb6505161780cd759ffcbfb9fee18af2939a9c5e143a14eb5b71ad6b47fa1",
+      "client/public/zk/commitment.zkey": "06464000c466aeaf3900d2b5b20dcebc768e678fcbfa0321a8afef81801fe931",
+      "client/public/zk/withdraw.vkey.json": "1dc4aa6699fd8c403c9322bda1b63c01ed87c28c73dd993f3f188d497936d2a1",
+      "client/public/zk/commitment.vkey.json": "139d663703e1607edee64c2331550b890396e9f7afb809bde18ef9826dbb2db1",
+      "client/public/zk/commitment.wasm": "00b219d406248c3276f91c635c9e4ec8d0d6d593d0bf55ea6123c537bb64a9b1",
+      "client/public/zk/manifest.json": "7528ea8eabdf4645ddf46f4d7bc6dd1ab16a87ffbe798af38dfcb9eab9921b48",
+      "client/public/zk/withdraw.zkey": "c6c0f48cf194a34422d0faa4f586c18f4547bbe2d8ba2dd1d94eafb36da02c73",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/withdraw.wasm": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/commitment.zkey": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/withdraw.vkey.json": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/commitment.vkey.json": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/commitment.wasm": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/manifest.json": "546ae336183d51bf580d7118b5a945581d6d2bdbb988b12d305e338350e55c32",
+      "client/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/withdraw.zkey": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/withdraw.wasm": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/commitment.zkey": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/withdraw.vkey.json": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/commitment.vkey.json": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/commitment.wasm": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/manifest.json": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+      "client/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/withdraw.zkey": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/withdraw.wasm": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/commitment.zkey": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/withdraw.vkey.json": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/commitment.vkey.json": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/commitment.wasm": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/manifest.json": "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+      "client/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/withdraw.zkey": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/withdraw.wasm": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/commitment.zkey": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/withdraw.vkey.json": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/commitment.vkey.json": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/commitment.wasm": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/manifest.json": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+      "client/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/withdraw.zkey": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/withdraw.wasm": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/commitment.zkey": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/withdraw.vkey.json": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/commitment.vkey.json": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/commitment.wasm": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/manifest.json": "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+      "client/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/withdraw.zkey": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "circuits/commitment.circom": "b10a4a080e926aba84356b372a50a37f2429267e182fd9d0f2dbc5588c23c4ed",
+      "circuits/withdraw.circom": "73b797e56db3192967969c311b29d6e08c0a62a4b8db0bde001b6511c2ab3ba6",
+      "circuits/v2/commitment.circom": "668f0b3e1476fdf09e3c47d34b2c4d08e2902bb8abe3edcd229445a842e4d11c",
+      "circuits/v2/withdraw.circom": "ad4ec5a0873b4c452c7b7c242f35112c95a7d7bc51f2bec2dd393633af9e842d",
+      "circuits/lib/merkleProof.circom": "717f184331a403ac2cc458a85d05df6f989884baeb9ef0c93eead3fb567e2413",
+      "package.json": "9f2b89ce62bd0d764ebed7399f37a67e66a1817e150ff28f9c922ffcf4c18f47",
+      "package-lock.json": "95e02916e6521016934309e6696cd755af8ca620726817cb1e08b4d7f91d755c"
+    },
+    "packageAndLockfileUnchanged": true,
+    "contractsCircuitsVerifiersProvingKeysUnchanged": true
+  },
+  "transactionsSigned": 0,
+  "transactionsBroadcast": 0,
+  "hostingUpdated": false,
+  "pullRequestCreated": false
+}

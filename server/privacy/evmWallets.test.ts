@@ -207,16 +207,17 @@ describe("explicit EVM wallet routing", () => {
     expect(phantom.request).not.toHaveBeenCalled();
   });
 
-  it("restores an authorized MetaMask connection instead of an old Phantom selection", async () => {
+  it.each(["app.phantom", "metaMask"])("restores only the explicitly saved allowed connector (%s)", async recent => {
     const phantom = provider({ isPhantom: true });
     const metamask = provider();
     browser(phantom, [
       ["io.metamask", metamask],
       ["app.phantom", phantom],
     ]);
-    const c = config("app.phantom");
+    const c = config(recent);
     await reconnect(c);
-    expect(getAccount(c).connector?.id).toBe("metaMask");
+    expect(getAccount(c).connector?.id).toBe(recent === "metaMask" ? "metaMask" : undefined);
+    if (recent !== "metaMask") expect(metamask.request).not.toHaveBeenCalled();
     expect(phantom.request).not.toHaveBeenCalled();
     expect(
       metamask.request.mock.calls.every(([a]) =>

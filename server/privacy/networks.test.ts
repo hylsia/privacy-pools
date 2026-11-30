@@ -583,6 +583,29 @@ describe("fetchPoolEvents with several calls in flight", () => {
   }
   const blocks = [3n, 17n, 18n, 41n, 99n, 100n];
 
+  it("scans a week of sparse Robinhood mainnet history without hundreds of cold-start calls, adapting to stricter providers", async () => {
+    const mainnet = networkById(4663)!;
+    const from = 120_779_675n;
+    const head = from + 4_500_000n;
+    const sparse = [from, from + 1_000_000n, head];
+    for (const limit of [100_000n, 50_000n]) {
+      const rpc = fakeRpc(sparse, limit);
+      const progress: [bigint, bigint][] = [];
+      const events = await fetchPoolEvents(rpc.client, POOL_ADDR, from, head, {
+        chunkSize: mainnet.logChunk,
+        minChunkSize: mainnet.minLogChunk,
+        concurrency: 4,
+        onProgress: (a, b) => progress.push([a, b]),
+      });
+      expect(events.map(e => e.blockNumber)).toEqual(sparse);
+      expect(progress[0][0]).toBe(from);
+      expect(progress.at(-1)![1]).toBe(head);
+      for (let i = 1; i < progress.length; i++) expect(progress[i][0]).toBe(progress[i - 1][1] + 1n);
+      if (limit === 100_000n) expect(rpc.calls.length).toBeLessThan(100);
+      else expect(rpc.calls.length).toBeLessThan(150);
+    }
+  });
+
   it("finds the same events as one call at a time, in chain order, with fewer rounds", async () => {
     const one = fakeRpc(blocks, 1_000n);
     const many = fakeRpc(blocks, 1_000n);

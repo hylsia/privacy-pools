@@ -1,10 +1,15 @@
 # Robinhood Chain mainnet migration
 
-Ethereum mainnet (1) is also supported as a separate preparation target. The [two-network guide](dual-mainnet.md)
+**22 November 2026 update:** native ETH v2 is now deployed on Robinhood and Ethereum using exact,
+separately owner-authorized single-operator packages. See the [Robinhood deployment](robinhood-mainnet.md)
+and [application operation](application-mainnet.md). This runbook retains the original preparation and
+independently reviewed release requirements; it is not a claim that independent review was completed.
+
+Ethereum mainnet (1) is also supported as a separate target. The [two-network guide](dual-mainnet.md)
 describes per-chain packages and the `DEPLOY_PRIVATE_KEY_MAINNET` signer selected with `PRIVACY_DEPLOY_SIGNER=env`.
 
-Target: **Robinhood Chain, chain ID 4663**, native ETH. This is migration preparation, not a mainnet launch.
-The existing testnet deployment on chain 46630 remains the default and is not modified.
+Original preparation target: **Robinhood Chain, chain ID 4663**, native ETH.
+The existing testnet deployment on chain 46630 remains a separate profile and is not modified.
 
 ## Implemented
 

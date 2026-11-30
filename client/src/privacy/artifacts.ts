@@ -6,10 +6,16 @@ import { PROTOCOL_VERSION } from "@shared/privacy/constants";
 import {
   protocolDefinition,
   V2_ETH_PROTOCOL,
+  V2_ERC20_PROTOCOL,
+  isFinalV2Protocol,
   isV2Protocol,
   type PrivacyProtocol,
 } from "@shared/privacy/protocols";
 import type { ProvingArtifacts } from "@shared/privacy/prover";
+import {
+  createBrowserArtifactCache,
+  type ArtifactCache,
+} from "./artifactCache";
 
 export type CircuitName = "withdraw" | "commitment";
 type ArtifactKind = "wasm" | "zkey" | "vkey";
@@ -51,6 +57,7 @@ const PUBLIC_SIGNALS: Record<CircuitName, number> = {
   commitment: 4,
 };
 const DIGEST = /^[0-9a-f]{64}$/i;
+const persistentArtifactCache = createBrowserArtifactCache();
 
 function parseManifest(raw: unknown, binding: ArtifactBinding): ZkManifest {
   if (!raw || typeof raw !== "object")
@@ -62,7 +69,7 @@ function parseManifest(raw: unknown, binding: ArtifactBinding): ZkManifest {
     );
   const definition = protocolDefinition(binding.protocol);
   if (
-    binding.protocol === V2_ETH_PROTOCOL &&
+    isFinalV2Protocol(binding.protocol) &&
     (manifest.status !== "ceremony-verified" ||
       manifest.productionReady !== false ||
       manifest.releaseId !== binding.releaseId)
@@ -125,7 +132,7 @@ function parseManifest(raw: unknown, binding: ArtifactBinding): ZkManifest {
     ...(definition.candidate
       ? { status: "development" as const, productionReady: false as const }
       : {}),
-    ...(binding.protocol === V2_ETH_PROTOCOL
+    ...(isFinalV2Protocol(binding.protocol)
       ? {
           status: "ceremony-verified" as const,
           productionReady: false as const,
@@ -153,7 +160,8 @@ async function readPinnedManifest(response: Response): Promise<Uint8Array> {
       if (done) break;
       length += value.byteLength;
       if (length > 65536) {
-        await reader.cancel().catch(() => {});
+        // Cancelling a tee may wait for another reader; validation must not wait for that reader.
+        void reader.cancel().catch(() => {});
         throw new Error("Artifact manifest exceeds size limit");
       }
       chunks.push(value);
@@ -176,7 +184,8 @@ export function createArtifactLoader(
   fetchFile: (path: string, options?: RequestInit) => Promise<Response> = (
     path,
     options
-  ) => fetch(path, options)
+  ) => fetch(path, options),
+  persistent: ArtifactCache = persistentArtifactCache
 ) {
   const definition = protocolDefinition(expected.protocol);
   const pins = expected.vkeySha256;
@@ -185,7 +194,7 @@ export function createArtifactLoader(
       "V2 candidate artifacts require explicit verification-key pins"
     );
   if (
-    expected.protocol === V2_ETH_PROTOCOL &&
+    isFinalV2Protocol(expected.protocol) &&
     (!expected.releaseId ||
       !/^[0-9a-f]{64}$/.test(expected.releaseId) ||
       !expected.manifestSha256 ||
@@ -204,7 +213,7 @@ export function createArtifactLoader(
     throw new Error("Invalid deployment verification-key pins");
   const binding: ArtifactBinding = {
     protocol: expected.protocol,
-    ...(expected.protocol === V2_ETH_PROTOCOL
+    ...(isFinalV2Protocol(expected.protocol)
       ? {
           releaseId: expected.releaseId,
           manifestSha256: expected.manifestSha256,
@@ -225,6 +234,7 @@ export function createArtifactLoader(
   const cache = new Map<CircuitName, Promise<ProvingArtifacts>>();
   const verificationKeys = new Map<CircuitName, Promise<unknown>>();
   let manifestPromise: Promise<ZkManifest> | null = null;
+  let manifestDigest: string | null = null;
 
   function loadManifest(): Promise<ZkManifest> {
     if (!manifestPromise) {
@@ -239,19 +249,17 @@ export function createArtifactLoader(
               binding.protocol +
               ". Restore the matching frozen artifacts."
           );
-        if (binding.manifestSha256) {
-          const bytes = await readPinnedManifest(response);
-          if (
-            bytes.byteLength > 65536 ||
-            (await sha256Hex(bytes)) !== binding.manifestSha256
-          )
-            throw new Error("Artifact manifest integrity check failed");
-          return parseManifest(
-            JSON.parse(new TextDecoder().decode(bytes)),
-            binding
-          );
-        }
-        return parseManifest(await response.json(), binding);
+        // Always load the current manifest; cached files cannot replace its protocol/key checks.
+        const bytes = await readPinnedManifest(response);
+        const digest = await sha256Hex(bytes);
+        if (binding.manifestSha256 && digest !== binding.manifestSha256)
+          throw new Error("Artifact manifest integrity check failed");
+        const manifest = parseManifest(
+          JSON.parse(new TextDecoder().decode(bytes)),
+          binding
+        );
+        manifestDigest = digest;
+        return manifest;
       })();
       manifestPromise = pending;
       pending.catch(() => {
@@ -261,11 +269,11 @@ export function createArtifactLoader(
     return manifestPromise;
   }
 
-  async function fetchVerified(
+  async function readVerified(
+    response: Response,
     entry: FileEntry,
     onProgress?: (p: LoadProgress) => void
   ): Promise<Uint8Array> {
-    const response = await fetchFile(base + "/" + entry.path, NO_COOKIES);
     if (!response.ok || !response.body)
       throw new Error(
         "Failed to download " + entry.path + " (" + response.status + ")"
@@ -279,7 +287,7 @@ export function createArtifactLoader(
         if (done) break;
         loaded += value.byteLength;
         if (loaded > entry.bytes) {
-          await reader.cancel().catch(() => {});
+          void reader.cancel().catch(() => {});
           throw new Error(
             "Artifact exceeds its declared byte length: " + entry.path
           );
@@ -302,6 +310,46 @@ export function createArtifactLoader(
     }
     if ((await sha256Hex(bytes)) !== entry.sha256)
       throw new Error("Integrity check failed for " + entry.path);
+    return bytes;
+  }
+
+  async function fetchVerified(
+    entry: FileEntry,
+    onProgress?: (p: LoadProgress) => void
+  ): Promise<Uint8Array> {
+    // The content key binds files to the protocol, release, exact manifest, and individual digest.
+    const key = `/__hylsia_proving_cache__/v1/${binding.protocol}/${binding.releaseId ?? "frozen"}/${manifestDigest}/${entry.sha256}/${entry.path}`;
+    const cached = await persistent.get(key).catch(() => undefined);
+    if (cached) {
+      try {
+        const bytes = await readVerified(cached, entry);
+        onProgress?.({
+          file: entry.path,
+          loaded: bytes.length,
+          total: entry.bytes,
+        });
+        return bytes;
+      } catch {
+        // Storage is not trusted. Remove corrupt/truncated data and retry the original verified download.
+        await persistent.delete(key).catch(() => {});
+      }
+    }
+    const bytes = await readVerified(
+      await fetchFile(base + "/" + entry.path, NO_COOKIES),
+      entry,
+      onProgress
+    );
+    await persistent
+      .put(
+        key,
+        new Response(bytes.slice().buffer, {
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "Content-Length": String(bytes.length),
+          },
+        })
+      )
+      .catch(() => {});
     return bytes;
   }
 

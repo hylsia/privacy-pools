@@ -1,8 +1,13 @@
+import {
+  CERTIFICATE_DOCUMENT_PATHS,
+  documentPath,
+  isKnownSitePath,
+} from "./siteRoutes";
 /** Public site identity and US-English search/social metadata. No account, vault or request data is used. */
 export const SITE_ORIGIN = "https://www.hylsiapools.tech";
-export const SITE_TITLE = "Hylsia Privacy Pools | Robinhood Chain Testnet";
+export const SITE_TITLE = "Hylsia Privacy Pools | Privacy for Your Next Move";
 export const SITE_DESCRIPTION =
-  "Native ETH privacy pools built for Robinhood Chain Testnet. Explore private withdrawals, backup recovery, and transparent privacy limits. Testnet only. Not audited.";
+  "Explore ETH, USDG and USDC privacy pools on Ethereum and Robinhood Chain. Local proofs, partial withdrawals and encrypted backups. Not independently audited.";
 export const SHARE_IMAGE = {
   path: "/web-share.png",
   width: 1774,
@@ -80,7 +85,25 @@ export function applySiteMetadata(html: string, page: PageMetadata): string {
   );
 }
 export function shouldIndexPath(path: string): boolean {
-  return !/^\/(?:api|health|zk)(?:\/|$)|^\/(?:privacy(?:\/|$)|pools\/(?:vault|portfolio)(?:\/|$))/.test(
+  if (
+    !isKnownSitePath(path) ||
+    CERTIFICATE_DOCUMENT_PATHS.includes(documentPath(path))
+  )
+    return false;
+  return !/^\/(?:api|health|zk)(?:\/|$)|^\/(?:privacy(?:\/|$)|pools\/(?:vault|portfolio|private-fund|stealth|monero)(?:\/|$))/.test(
     path
   );
 }
+
+export const NOT_FOUND_METADATA: PageMetadata = {
+  path: "/404.html",
+  title: "404 — Page not found | Hylsia",
+  description:
+    "This page does not exist. Check the address or return to Hylsia.",
+  index: false,
+};
+/** Static, useful fallback before JS starts (and on hosts serving the 404 page without JS). */
+export const NOT_FOUND_HTML =
+  '<main style="max-width:42rem;margin:15vh auto;padding:2rem;font:1.1rem/1.6 system-ui;color:#f3f2f8;background:#101115"><p>Hylsia · 404</p><h1>Page not found</h1><p>This page does not exist. Check the address or return to Hylsia.</p><a style="color:#b9a4ff" href="/">Go home</a> · <a style="color:#b9a4ff" href="/docs">Read the docs</a></main>';
+export const ORIGIN_EXPLAINER_HTML =
+  '<main style="max-width:60rem;margin:4rem auto;padding:2rem;font:1.1rem/1.6 system-ui"><p>Hylsia · Ethereum USDC</p><h1>Funds Origin: explain a withdrawal, keep note secrets private</h1><p>A real certificate checks a historical Hylsia private withdrawal, its association-set acceptance and a recipient signature bound to a fresh verifier challenge. The selected deposit and note secrets are not exported.</p><h2>Create a challenge. Share it. Verify the certificate.</h2><p>Recipient, amount, fee and transaction time remain public. Amounts, timing and small pools can still suggest a deposit connection. This does not guarantee clean or legal funds, or prove external income.</p><p>Enable JavaScript to try the wallet-free educational example. The example has no transaction, signature or on-chain evidence.</p><a href="/docs/funds-origin">Read the guide</a> · <a href="/pools/funds-origin">Open the real verifier</a></main>';

@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   APPLICATION_DEPLOYMENTS,
   ETHEREUM_APPLICATION_RELEASE as record,
+  ROBINHOOD_APPLICATION_RELEASE as robinhoodRecord,
   applicationProfileHref,
   applicationProfileReader,
+  applicationProfileAvailable,
   isAuthorizedApplicationRelease,
   resolveApplicationNetworks,
   selectedApplicationProfile,
@@ -20,7 +22,51 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("explicit testnet / Ethereum application profiles", () => {
+describe("explicit testnet / Ethereum / Robinhood application profiles", () => {
+  it("activates the exact deployed Robinhood release by slug or chain URL and rejects Ethereum deployment substitutions", () => {
+    expect(selectedApplicationProfile("?environment=robinhood-mainnet")).toBe("robinhood-mainnet");
+    for (const path of ["/pools/robinhood-mainnet/0x1234", "/pools/4663/0x1234"])
+      expect(selectedApplicationProfile("", path)).toBe("robinhood-mainnet");
+    expect(applicationProfileAvailable("robinhood-mainnet")).toBe(true);
+    expect(isAuthorizedApplicationRelease(robinhoodRecord)).toBe(true);
+    const activated = resolveApplicationNetworks(applicationProfileReader(read({
+      PRIVACY_ENABLE_MAINNET_APP: "true",
+    }), "robinhood-mainnet")).networks[0];
+    expect(activated.pool).toBe(robinhoodRecord.pool);
+    expect(activated.deployBlock).toBe(BigInt(robinhoodRecord.deployBlock));
+    expect(activated.problems).toEqual([]);
+    const reader = applicationProfileReader(read({
+      PRIVACY_ENABLE_MAINNET_APP: "true",
+      PRIVACY_POOL_ADDRESS_4663: record.pool,
+      PRIVACY_POOL_DEPLOY_BLOCK_4663: record.deployBlock,
+    }), "robinhood-mainnet");
+    const resolved = resolveApplicationNetworks(reader);
+    expect(resolved.protocol).toBe(V2_ETH_PROTOCOL);
+    expect(resolved.networks.map(entry => entry.network.chainId)).toEqual([4663]);
+    expect(resolved.networks[0].problems).toContain("mainnet_release_blocked");
+    expect(isAuthorizedApplicationRelease({ ...record, chainId: 4663 })).toBe(false);
+    expect(isAuthorizedApplicationRelease({ ...robinhoodRecord, chainId: 1 })).toBe(false);
+    for (const change of [
+      { ...robinhoodRecord, deployBlock: "1" },
+      { ...robinhoodRecord, pool: "0x1111111111111111111111111111111111111111" as const },
+      { ...robinhoodRecord, releaseId: record.releaseId },
+      { ...robinhoodRecord, artifactManifestSha256: record.artifactManifestSha256 },
+      { ...robinhoodRecord, vkeySha256: { ...robinhoodRecord.vkeySha256!, withdraw: "a".repeat(64) } },
+    ]) expect(isAuthorizedApplicationRelease(change)).toBe(false);
+  });
+  it("does not inherit unsuffixed testnet service keys or secret files into either mainnet profile", () => {
+    const vars = {
+      PRIVACY_ASP_POSTMAN_PRIVATE_KEY: "testnet-secret",
+      PRIVACY_RELAYER_PRIVATE_KEY_FILE: "/testnet/secret",
+      PRIVACY_ASP_POSTMAN_PRIVATE_KEY_4663: "explicit-chain-secret",
+    };
+    for (const profile of ["ethereum-mainnet", "robinhood-mainnet"] as const) {
+      const reader = applicationProfileReader(read(vars), profile);
+      expect(reader("PRIVACY_ASP_POSTMAN_PRIVATE_KEY")).toBeUndefined();
+      expect(reader("PRIVACY_RELAYER_PRIVATE_KEY_FILE")).toBeUndefined();
+    }
+    expect(applicationProfileReader(read(vars), "robinhood-mainnet")("PRIVACY_ASP_POSTMAN_PRIVATE_KEY_4663")).toBe("explicit-chain-secret");
+  });
   it("selects only a single whitelisted environment, never a protocol, arbitrary pool or duplicate parameter", () => {
     expect(selectedApplicationProfile("?environment=ethereum-mainnet")).toBe(
       "ethereum-mainnet"
@@ -128,6 +174,10 @@ describe("explicit testnet / Ethereum application profiles", () => {
       aspPostmanPrivateKey: null,
     });
     expect(config.byChainId.get(46630)?.aspPostmanPrivateKey).toBe(key);
+    expect(config.byChainId.get(4663)).toMatchObject({
+      protocol: V2_ETH_PROTOCOL, pool: robinhoodRecord.pool, problems: [],
+      relayerPrivateKey: null, aspPostmanPrivateKey: null,
+    });
     expect(
       applicationProfileReader(
         reader,
@@ -178,22 +228,25 @@ describe("explicit testnet / Ethereum application profiles", () => {
     expect(selected.networks.map(network => network.chainId)).toEqual([1]);
     expect(answer.pools).toHaveLength(2);
   });
-  it("uses a distinct native ETH vault and pinned final artifacts after an explicit mainnet selection", async () => {
+  it.each([
+    { profile: "ethereum-mainnet", chainId: 1, release: record },
+    { profile: "robinhood-mainnet", chainId: 4663, release: robinhoodRecord },
+  ])("uses the native ETH vault and exact final artifacts for $profile", async ({ profile, chainId, release }) => {
     vi.stubEnv("VITE_PRIVACY_ENABLE_MAINNET_APP", "true");
     vi.stubEnv("VITE_PRIVACY_CHAIN_IDS", "46630");
     vi.stubGlobal("window", {
-      location: { search: "?environment=ethereum-mainnet" },
+      location: { search: `?environment=${profile}` },
       addEventListener: vi.fn(),
     });
     const config = await import("../../client/src/privacy/config");
     expect(config.PRIVACY_PROTOCOL).toBe(V2_ETH_PROTOCOL);
     expect(config.DEVICE_STORAGE_PREFIX).toBe("hylsia.pp.protocol-v2-eth.");
     expect(config.activeProtocolStorageKey("hylsia.pp.vault.v2")).toBe(false);
-    expect(config.PRIVACY_POOLS.map(pool => pool.chainId)).toEqual([1]);
+    expect(config.PRIVACY_POOLS.map(pool => pool.chainId)).toEqual([chainId]);
     expect(config.PRIVACY_POOLS[0].artifacts).toMatchObject({
       protocol: V2_ETH_PROTOCOL,
-      releaseId: record.releaseId,
-      manifestSha256: record.artifactManifestSha256,
+      releaseId: release.releaseId,
+      manifestSha256: release.artifactManifestSha256,
     });
   });
 });

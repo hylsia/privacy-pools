@@ -1,3 +1,4 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, Redirect, useParams } from "wouter";
 import {
@@ -35,6 +36,7 @@ import { Segmented } from "@/components/pools/TopStats";
 import { age, ago, ethAmount, minFeeText, plural, relayerFeeTerms, short, signedEth } from "@/components/pools/format";
 import {
   poolHref,
+  poolInMaintenance,
   PUBLISHER_WAIT_NOTE,
   publisherNote,
   publisherUp,
@@ -50,7 +52,7 @@ import { firstRootClause, joinsClause, nextRootChange, nextRootChangeText, publi
 import { explorerAddressUrl, explorerTxUrl, findPool, PRIVACY_NETWORKS } from "@/privacy/config";
 import { inclusionDelay } from "@/privacy/publicData";
 import type { ASPScreening } from "@shared/privacy/api";
-import { STANDARD_LADDER } from "@shared/privacy/guidance";
+import { STANDARD_LADDER } from "@/privacy/guidance";
 import { networkById, networkBySlug, type NetworkInfo, type PoolId } from "@shared/privacy/networks";
 
 const DETAIL_INTERVALS = ["24h", "7d", "30d"] as const;
@@ -74,7 +76,7 @@ const KIND_META = {
 const CHARTS: { key: ChartKind; label: string; title: string; icon: IconType }[] = [
   { key: "anonymity", label: "Anonymity set", title: "Anonymity set growth", icon: Users },
   { key: "activity", label: "Activity", title: "Deposits and withdrawals", icon: LineChart },
-  { key: "balance", label: "Balance", title: "Pool balance", icon: Ethereum },
+  { key: "balance", label: "Balance", title: "Pool balance", icon: ASSET_SYMBOL === "ETH" ? Ethereum : Landmark },
 ];
 
 /** The workspace card (the Pools table and the vault use the same one, close to the landing's SURFACE.card). */
@@ -314,13 +316,13 @@ export default function PoolPage() {
 
   return (
     <PoolsShell>
-      <div className="mx-auto w-full max-w-7xl space-y-5">
+      <div className="w-full min-w-0 space-y-5">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-muted-foreground">
           <Link href="/pools" className="rounded hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             Pools
           </Link>
           <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          <span className="min-w-0 text-foreground">ETH Privacy Pool · {network.name}</span>
+          <span className="min-w-0 text-foreground">{ASSET_SYMBOL} Privacy Pool · {network.name}</span>
         </nav>
 
         {/* header */}
@@ -329,7 +331,7 @@ export default function PoolPage() {
             <PoolMark size="lg" className="mt-0.5" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] sm:text-[1.75rem]">ETH Privacy Pool</h1>
+                <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] sm:text-[1.75rem]">{ASSET_SYMBOL} Privacy Pool</h1>
                 {p && <PoolStatusPill status={poolStatus(p)} />}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -366,9 +368,9 @@ export default function PoolPage() {
           {ours && (
             <div className="flex flex-wrap gap-2 lg:ml-auto">
               {/* a closed pool gets a real disabled button: `disabled` on Button asChild would land on the link and do nothing */}
-              {p?.dead ? (
+              {p?.dead || poolInMaintenance(p ?? ours) ? (
                 <Button disabled className={`rounded-full ${FILLED}`}>
-                  <ArrowDownToLine className="mr-1.5 h-4 w-4" aria-hidden /> Deposits closed
+                  <ArrowDownToLine className="mr-1.5 h-4 w-4" aria-hidden /> {p?.dead ? "Deposits closed" : "Maintenance"}
                 </Button>
               ) : (
                 <Button asChild className="rounded-full">
@@ -405,7 +407,7 @@ export default function PoolPage() {
             <Info className="mt-1 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
             <span>
               <span className="font-medium text-foreground">No deposits yet.</span> Every deposit grows this pool&apos;s anonymity set, and withdrawals
-              hide better once many have joined. Its charts and health checks fill in from the first deposit{ours ? ": use Deposit above to make one" : ""}.
+              hide better once many have joined. Its charts and health checks fill in from the first deposit{ours && !poolInMaintenance(p) ? ": use Deposit above to make one" : ""}.
               {publisherDown && <> {PUBLISHER_WAIT_NOTE}</>}
             </span>
           </p>

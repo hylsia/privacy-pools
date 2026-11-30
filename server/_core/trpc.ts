@@ -7,5 +7,5 @@ const t = initTRPC.context<TrpcContext>().create({
 });
 
 export const router = t.router;
-// Every Hylsia procedure is public: there is no sign-in and no session (readme.txt 9.1).
+// Every Hylsia procedure is public: there is no sign-in and no session (README.md and SECURITY.md).
 export const publicProcedure = t.procedure;

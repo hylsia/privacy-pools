@@ -1,0 +1,7 @@
+{
+  "chainId": 1,
+  "assetId": "usdc",
+  "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+  "publisher": "0xbfda403d07e5B68d5b0fC0e3518D5BA8ACEA7221",
+  "intervalSeconds": 60
+}

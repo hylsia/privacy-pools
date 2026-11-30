@@ -1,3 +1,5 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
+import { workerIsHealthy } from "@shared/privacy/aspAutomation";
 /**
  * The association set's screening policy as the vault, My notes and the pool pages show it (the rules:
  * shared/privacy/screening.ts; the public page: /pools/screening). Where each of the vault's deposits stands (in the
@@ -19,7 +21,7 @@ import { AlertTriangle, DoorOpen, FileCheck2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { MULTI_NETWORK, type PoolRef } from "@/privacy/config";
-import { formatEth, shortHex } from "@/privacy/format";
+import { formatPoolAmount, shortHex } from "@/privacy/format";
 import type { PoolState } from "@/privacy/PrivacyProvider";
 import {
   activeASPStatus,
@@ -33,7 +35,7 @@ import {
   type NoteScreening,
 } from "@/privacy/publicData";
 import type { ASPScreening, PublisherBlock } from "@shared/privacy/api";
-import { formatAge } from "@shared/privacy/guidance";
+import { formatAge } from "@/privacy/guidance";
 import type { PoolId } from "@shared/privacy/networks";
 import type { Note } from "@shared/privacy/notes";
 import { EXCLUSION_REASONS, formatDelay, type ExclusionReason, type RootProblem } from "@shared/privacy/screening";
@@ -184,6 +186,11 @@ const UNVERIFIED_LINE: Record<RootProblem, string> = {
  * said about it.
  */
 function nextRootClause(s: Pick<NoteScreening, "screening" | "canPublish" | "publishBlock" | "rootPosted">, name: string): string {
+  const worker = s.screening?.automation;
+  if (worker?.state === "verified" && workerIsHealthy(worker.worker))
+    return `, which the automatic publisher checks every ${formatDelay(worker.worker.intervalSeconds)} after the screening requirements are met`;
+  if (s.screening?.publicationMode === "wallet" && s.screening.walletPublishable === true)
+    return ", which the authorized ASP publisher must approve and publish with its wallet";
   if (s.canPublish === false) return `, but ${publisherDownClause(s.publishBlock, name)}`;
   const withdrawals = s.rootPosted || MULTI_NETWORK;
   const auto = s.screening?.autoPublish;
@@ -220,6 +227,9 @@ export function screeningLine(s: NoteScreening, name: string): string | null {
       }
       if (st.why === "delay") {
         const when = etaText(s);
+        if (s.screening?.publicationMode === "wallet" && s.screening.walletPublishable === true) {
+          return `Waiting for screening: ${when ? `it becomes eligible ${when}` : "it is eligible"}. After the screening wait and confirmations, the authorized ASP publisher must approve and publish a root that includes it with its wallet. Ragequit (public exit) works now.`;
+        }
         return down
           ? `Waiting for screening: ${when ? `it becomes eligible ${when}` : "it is eligible"}, but ${publisherDownClause(s.publishBlock, name)}. Ragequit (public exit) works now.`
           : `Waiting for screening: ${eligibleThenJoins(s)}. Ragequit (public exit) works now.`;
@@ -377,7 +387,7 @@ export function ExcludedCallout({
       </p>
       <div className="mt-1 space-y-1.5 text-xs leading-relaxed text-foreground">
         <p>
-          {noteName(note)} ({formatEth(note.value)} ETH){" "}
+          {noteName(note)} ({formatPoolAmount(note.value)} {ASSET_SYMBOL}){" "}
           {st.listed ? (
             <>
               was excluded from the association set{reason ? <> (reason: {reason})</> : null}
@@ -466,6 +476,8 @@ export function nextRootChangeText(change: { joins: number; removals: number } |
  * pool too.
  */
 export function firstRootClause(screening: ASPScreening | null | undefined): string {
+  if (screening?.publicationMode === "wallet" && screening.walletPublishable === true)
+    return "the authorized ASP publisher must approve and publish the first one with its wallet after a deposit has passed screening";
   if (screening && !screening.autoPublish.running) {
     return MULTI_NETWORK
       ? "the operator posts the first one once a deposit has passed screening, or the publisher does when a private withdrawal on another network asks for a newer root (this server runs no periodic publisher)"

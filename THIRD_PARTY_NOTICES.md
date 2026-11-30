@@ -14,6 +14,12 @@ distribution is MIT-only.
 | circomlib | 2.0.5 in the reviewed lockfile | GPL-3.0 in package metadata | [iden3/circomlib](https://github.com/iden3/circomlib) |
 | poseidon-solidity | 0.0.5 in the reviewed lockfile | MIT in package metadata | [vimwitch/poseidon-solidity](https://github.com/vimwitch/poseidon-solidity) |
 | poseidon-lite | 0.3.0 in the reviewed lockfile | MIT in package metadata | [npm package](https://www.npmjs.com/package/poseidon-lite) |
+| monero-ts | 0.11.22; browser worker/WASM copied from that package during the build | MIT in package metadata; bundled native/upstream notices retain their own terms | [woodser/monero-ts](https://github.com/woodser/monero-ts) |
+| @noble/curves | 1.9.7 in the reviewed lockfile | MIT in package metadata | [paulmillr/noble-curves](https://github.com/paulmillr/noble-curves) |
+| @noble/hashes | 1.8.0 in the reviewed lockfile | MIT in package metadata | [paulmillr/noble-hashes](https://github.com/paulmillr/noble-hashes) |
+| Inter (Latin variable WOFF2, Google Fonts v20) | `client/public/fonts/inter-latin.woff2` | SIL Open Font License 1.1, `inter-OFL.txt` in that directory | [Google Fonts / Inter](https://github.com/google/fonts/tree/main/ofl/inter) |
+| Space Grotesk (Latin variable WOFF2, Google Fonts v22) | `client/public/fonts/space-grotesk-latin.woff2` | SIL Open Font License 1.1, `space-grotesk-OFL.txt` in that directory | [Google Fonts / Space Grotesk](https://github.com/google/fonts/tree/main/ofl/spacegrotesk) |
+| JetBrains Mono (Latin variable WOFF2, Google Fonts v24) | `client/public/fonts/jetbrains-mono-latin.woff2` | SIL Open Font License 1.1, `jetbrains-mono-OFL.txt` in that directory | [Google Fonts / JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono) |
 
 Other application and development dependencies are recorded with exact versions, download locations,
 and integrity hashes in `package-lock.json`. Their own license files and notices remain applicable.

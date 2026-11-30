@@ -4,6 +4,7 @@ import { type Server } from "http";
 import { nanoid } from "nanoid";
 import path from "path";
 import { fileURLToPath } from "url";
+import { documentPath, isKnownSitePath } from "../../shared/siteRoutes";
 import { shouldIndexPath } from "../../shared/siteMetadata";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -53,7 +54,12 @@ export async function setupVite(app: Express, server: Server) {
         `src="/src/main.tsx?v=${nanoid()}"`
       );
       const page = await vite.transformIndexHtml(url, template);
-      res.status(200).set({ "Content-Type": "text/html" }).end(page);
+      res
+        .status(
+          isKnownSitePath(new URL(url, "http://localhost").pathname) ? 200 : 404
+        )
+        .set({ "Content-Type": "text/html" })
+        .end(page);
     } catch (e) {
       vite.ssrFixStacktrace(e as Error);
       next(e);
@@ -61,8 +67,8 @@ export async function setupVite(app: Express, server: Server) {
   });
 }
 
-export function serveStatic(app: Express) {
-  let distPath = path.resolve(__dirname, "public");
+export function serveStatic(app: Express, directory?: string) {
+  let distPath = directory ?? path.resolve(__dirname, "public");
 
   if (!fs.existsSync(distPath)) {
     // Fallback: check dist/public relative to CWD (common in some deployments)
@@ -78,20 +84,28 @@ export function serveStatic(app: Express) {
 
   // Index only public content. The generated HTML carries metadata before JavaScript executes.
   app.use((req, res, next) => {
-    if (!shouldIndexPath(req.path)) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (!shouldIndexPath(req.path))
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
     next();
   });
   app.use(express.static(distPath, { redirect: false }));
 
-  // fall through to index.html if the file doesn't exist (but not for API routes)
+  // Known SPA routes retain their entry point. Unknown URLs receive an actual HTTP 404.
   app.use("*", (req, res) => {
     if (req.originalUrl.startsWith("/api/")) {
       res.status(404).json({ error: "API route not found" });
       return;
     }
-    const pathname = new URL(req.originalUrl, "http://localhost").pathname.replace(/\/+$/, "");
-    const publicPage = /^\/(?:docs(?:\/[a-z-]+)?|pools(?:\/screening)?)$/.test(pathname)
-      ? path.join(distPath, pathname.slice(1), "index.html") : null;
-    res.sendFile(publicPage && fs.existsSync(publicPage) ? publicPage : path.resolve(distPath, "index.html"));
+    const pathname = documentPath(
+      new URL(req.originalUrl, "http://localhost").pathname
+    );
+    if (!isKnownSitePath(pathname)) {
+      res.status(404).sendFile(path.resolve(distPath, "404.html"));
+      return;
+    }
+    const document = path.join(distPath, pathname.slice(1), "index.html");
+    res.sendFile(
+      fs.existsSync(document) ? document : path.resolve(distPath, "index.html")
+    );
   });
 }

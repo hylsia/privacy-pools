@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getAddress } from "viem";
 import { publishWalletRoot } from "../../client/src/privacy/publishRoot";
+import { publishedSnapshot } from "../../client/src/privacy/publicationStatus";
 import { buildAssociationSet } from "../../shared/privacy/associationSet";
 import { formatRecipe } from "../../shared/privacy/screening";
 import { networkById } from "../../shared/privacy/networks";
@@ -33,6 +34,85 @@ const cid = formatRecipe({
   asOfTime: 1000,
   delaySeconds: 0,
   confirmations: 1,
+});
+
+describe("publication display after wallet confirmation", () => {
+  const posted: PoolEvent = {
+    kind: "asproot",
+    root,
+    cid,
+    blockNumber: 21n,
+    txHash: "0x02",
+    logIndex: 0,
+  };
+  const ready = () => ({
+    status: "ready" as const,
+    inSync: true,
+    historyVerified: true,
+    aspRoot: root,
+    events: [...events, posted],
+  });
+  it("reconciles an old due answer only after the exact current root and its public recipe verify locally", () => {
+    expect(screening.rootDue).toBe(true);
+    expect(publishedSnapshot(ready(), screening)?.memberCount).toBe(1);
+    expect(
+      publishedSnapshot({ ...ready(), aspRoot: 0n }, screening)
+    ).toBeNull();
+    expect(publishedSnapshot({ ...ready(), events }, screening)).toBeNull();
+    expect(
+      publishedSnapshot({ ...ready(), historyVerified: false }, screening)
+    ).toBeNull();
+    expect(
+      publishedSnapshot({ ...ready(), inSync: false }, screening)
+    ).toBeNull();
+  });
+  it("does not hide a pending update for invalid recipes or an unverified current root", () => {
+    expect(
+      publishedSnapshot(ready(), {
+        ...screening,
+        snapshot: { ...screening.snapshot, cid: "invalid" },
+      })
+    ).toBeNull();
+    expect(
+      publishedSnapshot(
+        { ...ready(), events: [...events, { ...posted, cid: "invalid" }] },
+        screening
+      )
+    ).toBeNull();
+    expect(
+      publishedSnapshot(ready(), {
+        ...screening,
+        snapshot: { ...screening.snapshot, root: "invalid" },
+      })
+    ).toBeNull();
+  });
+  it("keeps publication due when the same numeric root still needs to record an exclusion", () => {
+    const second: PoolEvent = {
+      ...events[0],
+      kind: "deposit",
+      label: 8n,
+      leafIndex: 1,
+      blockNumber: 2n,
+    } as PoolEvent;
+    const nextCid = formatRecipe({
+      version: 1,
+      considered: 1,
+      excludedLeaves: [1],
+      asOfBlock: 22n,
+      asOfTime: 1001,
+      delaySeconds: 0,
+      confirmations: 1,
+    });
+    expect(
+      publishedSnapshot(
+        { ...ready(), events: [events[0], second, posted] },
+        {
+          ...screening,
+          snapshot: { ...screening.snapshot, cid: nextCid },
+        }
+      )
+    ).toBeNull();
+  });
 });
 const screening = {
   policyVersion: 1,

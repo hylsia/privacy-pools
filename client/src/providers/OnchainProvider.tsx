@@ -62,7 +62,7 @@ const THEME_CSS = [
   `[data-rk][role="dialog"]{background:var(--rk-colors-modalBackdrop) !important;border:0 !important;backdrop-filter:var(--rk-blurs-modalOverlay) !important}`,
 ].join("");
 
-/** Wallet and RainbowKit providers, for Hylsia's wallet config (App.tsx passes privacyWagmiConfig). */
+/** One persistent app-level EVM provider. Route changes never remount or reconnect it. */
 export function OnchainProvider({ children, config }: { children: ReactNode; config: Config }) {
   return (
     <WagmiProvider config={config}>

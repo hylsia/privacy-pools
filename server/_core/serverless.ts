@@ -4,6 +4,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { relayerCors } from "../privacy/relayerCors";
+import { poolAssetMiddleware, poolAssetResponseMeta } from "../privacy/assetContext";
 
 let _app: ReturnType<typeof express> | null = null;
 
@@ -20,10 +21,12 @@ function getApp() {
 
   // another Hylsia front-end may send withdrawals through this server's relayer: its two procedures answer any origin
   app.use("/api/trpc", relayerCors());
+  app.use("/api/trpc", poolAssetMiddleware);
   app.use(
     "/api/trpc",
     createExpressMiddleware({
       router: appRouter,
+      responseMeta: poolAssetResponseMeta,
       createContext,
     }),
   );

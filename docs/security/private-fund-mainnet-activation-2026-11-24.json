@@ -1,0 +1,103 @@
+{
+  "clientDate": "2026-11-24",
+  "scope": "Ethereum USDC mainnet relayer funded and available on a loopback-only self-hosted dashboard",
+  "userSteering": "No Vercel access or production hosting change; activate mainnet components only",
+  "status": "Local mainnet service running; actual private funding remains gated by real deposits, eligibility publication and other cover",
+  "contractDeploymentPerformed": false,
+  "provingArtifactsChanged": false,
+  "ownerKeyCopiedToRelayerRuntime": false,
+  "automaticAspPublication": false,
+  "relayer": {
+    "chainId": 1,
+    "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+    "address": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+    "balanceETH": "0.0009",
+    "quoteAvailableAtLastCheck": true,
+    "feeBps": 50,
+    "minimumFeeUSDC": "1",
+    "keyStorage": "Ignored local regular file with mode 0600; never printed or included in deployment output"
+  },
+  "budget": {
+    "approvedMaximumETH": "0.001",
+    "initialTransferETH": "0.0007",
+    "topupETH": "0.0002",
+    "totalTransferredETH": "0.0009",
+    "combinedNetworkFeesETH": "0.00001201398723",
+    "aggregateCountedAgainstBudgetETH": "0.00091201398723",
+    "remainingApprovedBudgetETH": "0.00008798601277"
+  },
+  "confirmedTransactions": [
+    {
+      "purpose": "Initial dedicated relayer gas funding",
+      "hash": "0xb65048bc5283b9a8f06f9035b78f1640d6c994d2c541b2130f14f9d058f6047a"
+    },
+    {
+      "purpose": "Gas-price reserve topup within the already-approved total",
+      "hash": "0x3a8fc96f5225f2ffdf3acb9799ea67b0fd20bede1aa332f34b9b6da07862dddd"
+    }
+  ],
+  "transactionSafety": {
+    "exactOwnerAndRecipientVerified": true,
+    "chainIdVerified": true,
+    "nonceAndPendingChecked": true,
+    "cumulativeBudgetEnforced": true,
+    "signedTransactionRecordedBeforeBroadcast": true,
+    "duplicateTransfersPreventedByPrivateAttemptMarkers": true
+  },
+  "runtime": {
+    "url": "http://127.0.0.1:4317/pools/private-fund?environment=ethereum-mainnet&asset=usdc",
+    "bind": "127.0.0.1",
+    "publicDeployment": false,
+    "existingPublicSiteChanged": false,
+    "command": "node --import tsx scripts/privacy/v2/run-private-fund-mainnet.ts --port 4317",
+    "rpc": "https://rpc.mevblocker.io",
+    "rpcHistoryVerification": "passed; deployed pool and verifier checks plus complete ASP history",
+    "previousRpcIssue": "PublicNode returned HTTP 403 for historical logs because archive requests require a personal token"
+  },
+  "eligibility": {
+    "statusRead": true,
+    "unavailablePools": 0,
+    "eligibleMembers": 0,
+    "onChainRoot": "0",
+    "rootDue": false,
+    "confirmations": 12,
+    "inclusionDelaySeconds": 3600,
+    "rootPublicationPerformed": false,
+    "reason": "The pool is empty and no eligible root publication is due"
+  },
+  "actualPolymarketFundingPerformed": false,
+  "userTokenDepositsMoved": false,
+  "sourceToDestinationAttributionVerified": false,
+  "validation": {
+    "productionBuild": "passed with public VITE_PRIVACY_RPC_URL_1 override only",
+    "operatorTypecheck": "passed",
+    "releaseGuardTests": {
+      "passed": 8,
+      "log": "/private/tmp/hylsia-mainnet-release-tests.log"
+    },
+    "releaseHashVerification": "passed for all 223 files",
+    "privateMaterialScan": "passed for owner/service secrets and the new hot-wallet key",
+    "trackedFrozenFilesUnchanged": 17,
+    "proverWorkerUnchanged": true,
+    "browserVisualQA": "not performed; verified local HTML and read-only API responses"
+  },
+  "release": {
+    "directory": "output/private-fund-release-v11",
+    "manifestSha256": "eda33ccfbf779f38dbfaf203490dd01bdce7993f11b138b7993d5c55a631677d",
+    "files": 223,
+    "publiclyDeployed": false
+  },
+  "remaining": [
+    "Real USDC deposits and other eligible cover participants",
+    "12 confirmations and the one-hour inclusion policy",
+    "Owner-wallet publication of an actually due and verified eligibility root",
+    "User-reviewed real bridge funding test; none has been sent",
+    "Separate public server operation if public end-user access is later requested"
+  ],
+  "sources": {
+    "scripts/privacy/v2/run-private-fund-mainnet.ts": "6128541bb256ac478478baa7929c2d42d67c5d190128573b96820e3c15d86ae1",
+    "scripts/privacy/v2/package-private-fund.ts": "daf7b59841cd6ba614267200e6a4eb886a8c40d2ce249a7f2da314b00913f8f4",
+    "server/privacy/privateFundRelease.test.ts": "9c5ce00ae6eb856234dc05ab31e3c85a160a0e549a9903fe9086713d43667359",
+    "docs/privacy-pools/private-fund-mainnet-local.md": "7205ea77cbd50a02c3214d4cd3c5995821cdf1b75830979d348e7d074a69a781"
+  }
+}

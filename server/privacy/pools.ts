@@ -8,11 +8,13 @@
  * whose chain fails is listed under `unavailable` and the others answer; a network without a pool makes no RPC call.
  */
 import { TRPCError } from "@trpc/server";
-import { zeroAddress, type Address } from "viem";
+import { erc20Abi, zeroAddress, type Address } from "viem";
+import { POOL_ASSETS, standardAmountsForAsset, type PoolAssetId } from "../../shared/privacy/assets";
 import { PRIVACY_POOL_ABI } from "../../shared/privacy/abi";
 import type { NetworksAnswer, NetworkStatus, PoolActivityAnswer, PoolServices, PoolsAnswer } from "../../shared/privacy/api";
 import { associationSetLabels, buildAssociationSet, prefixSizes } from "../../shared/privacy/associationSet";
 import { PROTOCOL_VERSION } from "../../shared/privacy/constants";
+import { applicationDepositPolicy, type ApplicationDepositPolicy } from "../../shared/privacy/applicationPolicy";
 import { isStandardAmount } from "../../shared/privacy/guidance";
 import { poolKey } from "../../shared/privacy/networks";
 import { isScreenedCid, parseRecipe, recipeMemberCount } from "../../shared/privacy/screening";
@@ -33,7 +35,9 @@ import { blockTimestamps, resetBlockTimes } from "./blockTimes";
 import { readExclusions } from "./exclusions";
 import { getPublicClient } from "./chain";
 import { chainConfig, privacyConfig, type PrivacyChainConfig } from "./config";
-import { publisherServices, readFunding, relayerServices } from "./funding";
+import { requestPoolAsset } from "./assetContext";
+import { readFunding, relayerServices } from "./funding";
+import { effectivePublisherServices } from "./aspWorkerMonitor";
 import { relayerAddress } from "./relayer";
 
 export const POOL_INTERVALS = { "1h": 3_600, "4h": 14_400, "12h": 43_200, "24h": 86_400, "7d": 604_800, "30d": 2_592_000 } as const;
@@ -66,7 +70,9 @@ export interface PoolActivity {
 export interface PoolSummary extends PoolServices {
   chainId: number;
   pool: Address;
-  asset: "ETH";
+  /** Application policy is separate from the deployed contract's `dead` flag. Optional for older API clients. */
+  appDeposits?: ApplicationDepositPolicy;
+  asset: (typeof POOL_ASSETS)[PoolAssetId]["symbol"];
   scope: bigint;
   owner: Address;
   aspPostman: Address;
@@ -250,7 +256,9 @@ async function load(cfg: PrivacyChainConfig): Promise<Loaded> {
     read<bigint>("minDeposit"),
     read<number>("nextIndex"),
     read<bigint>("currentASPRoot"),
-    client.getBalance({ address: pool }),
+    cfg.assetId && cfg.assetId !== "eth" && cfg.asset
+      ? client.readContract({ address: cfg.asset, abi: erc20Abi, functionName: "balanceOf", args: [pool] })
+      : client.getBalance({ address: pool }),
     // the relayer's and publisher's balances (cached 30 s, the same for every visitor; unknown when the read fails)
     readFunding(chainId),
   ]);
@@ -282,7 +290,8 @@ async function load(cfg: PrivacyChainConfig): Promise<Loaded> {
     summaryBase: {
       chainId,
       pool,
-      asset: "ETH",
+      appDeposits: applicationDepositPolicy(cfg),
+      asset: POOL_ASSETS[cfg.assetId ?? "eth"].symbol,
       scope,
       owner,
       aspPostman,
@@ -307,7 +316,7 @@ async function load(cfg: PrivacyChainConfig): Promise<Loaded> {
       relayerMinFeeWei: cfg.relayerMinFeeWei,
       ...relayerServices(cfg, funding),
       // publishing paused (an invalid exclusion list, say) is reported like a publisher that cannot post
-      ...(screened.policyError !== null ? PAUSED : publisherServices(cfg, aspPostman, funding)),
+      ...(screened.policyError !== null ? PAUSED : await effectivePublisherServices(cfg, aspPostman, funding)),
     },
   };
 }
@@ -401,7 +410,7 @@ function summarize(l: Loaded, interval: PoolInterval): PoolSummary {
 }
 
 /** The pool page's privacy-health heuristics, from public activity only. */
-export function privacyHealth(activity: readonly PoolActivity[]): PrivacyHealth {
+export function privacyHealth(activity: readonly PoolActivity[], asset: PoolAssetId = "eth"): PrivacyHealth {
   const deposits = activity.filter((a) => a.kind === "deposit");
   const withdrawals = activity.filter((a) => a.kind === "withdraw");
   const amountCount = new Map<string, number>();
@@ -417,7 +426,7 @@ export function privacyHealth(activity: readonly PoolActivity[]): PrivacyHealth 
     exactMatchWithdrawals: exactMatch,
     recipientIsDepositor: withdrawals.filter((w) => depositors.has(w.account.toLowerCase())).length,
     selfRelayed: withdrawals.filter((w) => w.relayer === null).length,
-    standardAmountShare: all.length ? all.filter((a) => isStandardAmount(a.value)).length / all.length : 1,
+    standardAmountShare: all.length ? all.filter((a) => isStandardAmount(a.value, standardAmountsForAsset(asset))).length / all.length : 1,
   };
 }
 
@@ -468,7 +477,7 @@ export async function getPoolDetail(chainId: number, address: Address, interval:
     activity: activity.slice(0, ACTIVITY_CAP),
     activityTruncated: activity.length > ACTIVITY_CAP,
     aspUpdates,
-    health: privacyHealth(l.activity),
+    health: privacyHealth(l.activity, cfg.assetId ?? "eth"),
   };
 }
 
@@ -491,7 +500,8 @@ async function networkStatus(cfg: PrivacyChainConfig): Promise<NetworkStatus> {
   if (!cfg.pool && cfg.problems.length === 0) return { chainId, configured: false };
   // an invalid configured address has no pool to name: the zero address stands in (problems never read as "not deployed")
   const pool = cfg.pool ?? zeroAddress;
-  if (cfg.problems.length > 0) return { chainId, configured: true, available: false, pool, reason: "config_error" };
+  const appDeposits = applicationDepositPolicy(cfg);
+  if (cfg.problems.length > 0) return { chainId, configured: true, available: false, pool, appDeposits, reason: "config_error" };
   try {
     // within the pool deadline: one hung RPC must not hold the landing's answer for every network
     const { deployBlock, scope, lastRoot, aspRoot, nextIndex, dead, minDeposit, poolBalance, aspPostman, funding } = await withPoolDeadline(
@@ -508,7 +518,9 @@ async function networkStatus(cfg: PrivacyChainConfig): Promise<NetworkStatus> {
           read<number>("nextIndex"),
           read<boolean>("dead"),
           read<bigint>("minDeposit"),
-          client.getBalance({ address: pool }),
+          cfg.assetId && cfg.assetId !== "eth" && cfg.asset
+            ? client.readContract({ address: cfg.asset, abi: erc20Abi, functionName: "balanceOf", args: [pool] })
+            : client.getBalance({ address: pool }),
           read<Address>("aspPostman"),
           // the relayer's and publisher's balances (cached 30 s, the same for every visitor; unknown when the read fails)
           readFunding(chainId),
@@ -521,6 +533,7 @@ async function networkStatus(cfg: PrivacyChainConfig): Promise<NetworkStatus> {
       configured: true,
       available: true,
       pool,
+      appDeposits,
       deployBlock,
       scope,
       lastRoot,
@@ -534,19 +547,20 @@ async function networkStatus(cfg: PrivacyChainConfig): Promise<NetworkStatus> {
       ...relayerServices(cfg, funding),
       // the landing's answer reads no events: an invalid exclusion list is the pause it can see (privacy.pools and
       // privacy.asp.status report every cause)
-      ...(readExclusions(privacyConfig().aspExclusions).status === "invalid" ? PAUSED : publisherServices(cfg, aspPostman, funding)),
+      ...(readExclusions(privacyConfig().aspExclusions).status === "invalid" ? PAUSED : await effectivePublisherServices(cfg, aspPostman, funding)),
     };
   } catch (err) {
     logPoolFailure(cfg, "networks", err);
-    return { chainId, configured: true, available: false, pool, reason: unavailableReason(err) };
+    return { chainId, configured: true, available: false, pool, appDeposits, reason: unavailableReason(err) };
   }
 }
 
-let networksMemo: { promise: Promise<NetworksAnswer>; settledAt: number | null } | null = null;
+const networksMemos = new Map<PoolAssetId, { promise: Promise<NetworksAnswer>; settledAt: number | null }>();
 
-/** privacy.networks: one status per served network, in registry order, cached for 10 s (the landing's request). */
+/** privacy.networks: per-asset status, cached for 10 s without sharing answers between token profiles. */
 export function getNetworks(): Promise<NetworksAnswer> {
-  const hit = networksMemo;
+  const asset = requestPoolAsset();
+  const hit = networksMemos.get(asset);
   if (hit && (hit.settledAt === null || Date.now() - hit.settledAt < NETWORKS_CACHE_MS)) return hit.promise;
   const memo: { promise: Promise<NetworksAnswer>; settledAt: number | null } = {
     promise: Promise.resolve().then(async () => ({
@@ -559,9 +573,9 @@ export function getNetworks(): Promise<NetworksAnswer> {
     memo.settledAt = Date.now();
   };
   memo.promise.then(settle, () => {
-    if (networksMemo === memo) networksMemo = null; // a configuration error is not cached
+    if (networksMemos.get(asset) === memo) networksMemos.delete(asset); // a configuration error is not cached
   });
-  networksMemo = memo;
+  networksMemos.set(asset, memo);
   return memo.promise;
 }
 
@@ -569,12 +583,12 @@ export function getNetworks(): Promise<NetworksAnswer> {
 // block numbers now name other blocks, so its memoized answers go with the rest (asp.ts drops its block times).
 onPoolReset((chainId, pool) => {
   loads.delete(poolKey(chainId, pool));
-  networksMemo = null;
+  networksMemos.clear();
 });
 
 /** test hook: block times (server/privacy/blockTimes.ts), the load memo and the networks cache */
 export function resetPoolCaches() {
   resetBlockTimes();
   loads.clear();
-  networksMemo = null;
+  networksMemos.clear();
 }

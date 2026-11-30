@@ -1,0 +1,63 @@
+{
+  "passed": true,
+  "concurrent": true,
+  "results": [
+    {
+      "asset": "eth",
+      "http": 200,
+      "pools": [
+        {
+          "chainId": 46630,
+          "pool": "0xbBc4362133e4d50157206Cc907909d0C0211913f",
+          "asset": "ETH",
+          "balance": "7000000000000000"
+        },
+        {
+          "chainId": 4663,
+          "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+          "asset": "ETH",
+          "balance": "145000000000000"
+        },
+        {
+          "chainId": 1,
+          "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+          "asset": "ETH",
+          "balance": "1400000000000000"
+        }
+      ],
+      "vary": "trpc-accept, accept, x-hylsia-asset"
+    },
+    {
+      "asset": "usdg",
+      "http": 200,
+      "pools": [
+        {
+          "chainId": 4663,
+          "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+          "asset": "USDG",
+          "balance": "0"
+        },
+        {
+          "chainId": 1,
+          "pool": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+          "asset": "USDG",
+          "balance": "0"
+        }
+      ],
+      "vary": "trpc-accept, accept, x-hylsia-asset"
+    },
+    {
+      "asset": "usdc",
+      "http": 200,
+      "pools": [
+        {
+          "chainId": 1,
+          "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+          "asset": "USDC",
+          "balance": "0"
+        }
+      ],
+      "vary": "trpc-accept, accept, x-hylsia-asset"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 import { Ethereum } from "@/components/icons";
 import { HylsiaMark } from "@/components/brand/HylsiaLogo";
 import { cn } from "@/lib/utils";
+import { POOL_ASSET } from "@/privacy/config";
 
 const SIZES = {
   /** 36px: the quick view header */
@@ -24,6 +25,7 @@ export type PoolMarkSize = keyof typeof SIZES;
 
 export function PoolMark({ size = "md", className }: { size?: PoolMarkSize; className?: string }) {
   const s = SIZES[size];
+  if (POOL_ASSET.kind === "erc20") return <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center bg-background ring-1 ring-border/70", s.tile, className)}><img src={POOL_ASSET.logo} alt="" width={32} height={32} className="h-8 w-8" /></span>;
   return (
     <span aria-hidden className={cn("relative inline-flex shrink-0", className)}>
       <span className={cn("inline-flex items-center justify-center bg-background ring-1 ring-border/70", s.tile)}>

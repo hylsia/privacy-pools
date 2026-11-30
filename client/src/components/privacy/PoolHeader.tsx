@@ -1,3 +1,4 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 import { Fragment, useEffect } from "react";
 import { useAccount } from "wagmi";
 import { AlertTriangle, CheckCircle2, ExternalLink, Info, KeyRound, Lock, LockOpen, RefreshCw, type IconType } from "@/components/icons";
@@ -7,14 +8,16 @@ import { NetworkSwitcher, type SwitcherOption } from "@/components/pools/Network
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { explorerAddressUrl } from "@/privacy/config";
-import { formatEth, shortHex } from "@/privacy/format";
+import { formatPoolAmount, shortHex } from "@/privacy/format";
 import { usePrivacy } from "@/privacy/PrivacyProvider";
 import { poolReadState } from "@/privacy/publicData";
 import { networkById } from "@shared/privacy/networks";
 import { InlineAction } from "./PrivacyCheck";
 import { firstRootClause, useASPStatusOf } from "./Screening";
+import { publishedSnapshot } from "@/privacy/publicationStatus";
 import { CARD, Figure, Pill, PoolMark, QUIET_HOVER, TONE_TEXT } from "./ui";
 import { LOCK_LATER, lockOrSay } from "./VaultPanel";
+import { applicationDepositPolicy } from "@shared/privacy/applicationPolicy";
 
 /** The strip's icon buttons share the Pools toolbar's refresh button look. */
 const CTRL = `h-9 w-9 rounded-lg border-border/60 bg-card/50 px-0 ${QUIET_HOVER}`;
@@ -37,12 +40,14 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
   const { configured, pool, pools, networks, activePool, setActivePool, busy, vault, balance, spendable, notes, sync, lock, lockPending } = usePrivacy();
   const { chainId: walletChainId } = useAccount();
   const unlocked = vault.status === "unlocked";
+  const depositPolicy = applicationDepositPolicy(activePool);
   const loading = pool.status === "loading";
   const ready = pool.status === "ready";
   const name = activePool?.network.name ?? "";
   const poolLink = activePool ? explorerAddressUrl(activePool.chainId, activePool.pool) : null;
   // the active pool's screening status (the shell's copy): who posts a pool's first root on this server
   const screening = useASPStatusOf(activePool).screening;
+  const publicationPending = screening?.rootDue && !publishedSnapshot(pool, screening);
 
   // a failed read shows a human line; the raw message goes to the console for developers
   const readFailed = configured && pool.status === "error";
@@ -61,7 +66,7 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
         poolReadState(v.state) === "unavailable"
           ? [`${v.ref.network.name}: unavailable`]
           : v.balance > 0n
-            ? [`+${formatEth(v.balance)} ETH on ${v.ref.network.name}`]
+            ? [`+${formatPoolAmount(v.balance)} ${ASSET_SYMBOL} on ${v.ref.network.name}`]
             : [],
       )
     : [];
@@ -106,7 +111,7 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
         notices.push({
           tone: "warning",
           icon: Info,
-          text: `You also have ${v.spendable.length} spendable note(s) (${formatEth(v.balance)} ETH) on ${v.ref.network.name}.`,
+          text: `You also have ${v.spendable.length} spendable note(s) (${formatPoolAmount(v.balance)} ${ASSET_SYMBOL}) on ${v.ref.network.name}.`,
           action: busy ? undefined : { label: `Switch to ${v.ref.network.name}`, run: () => setActivePool(v.ref.key) },
         });
       }
@@ -126,10 +131,10 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
   });
 
   return (
-    <section className={`${CARD} flex min-w-0 flex-col gap-3 px-4 py-3 ${className}`} aria-label="Pool and vault summary">
+    <section className={`${CARD} flex min-w-0 flex-col gap-3 px-4 py-3 sm:px-6 ${className}`} aria-label="Pool and vault summary">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
         <PoolMark />
-        <h2 className="whitespace-nowrap text-base font-semibold tracking-tight">ETH Privacy Pool</h2>
+        <h2 className="whitespace-nowrap text-base font-semibold tracking-tight">{ASSET_SYMBOL} Privacy Pool</h2>
         {activePool ? (
           // the network switcher: a static menu (nothing in it animates or fades), locked while an operation runs
           <NetworkSwitcher options={options} active={activePool.network} activeKey={activePool.key} onSelect={(key) => setActivePool(key)} locked={busy}>
@@ -170,6 +175,7 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
           // otherwise on their own row below it with the buttons at its right end (never alone on a row).
           <div className="flex min-w-0 flex-auto items-center gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
+              {!depositPolicy.allowed && <Pill icon={AlertTriangle} title={depositPolicy.reason ?? undefined}>Maintenance</Pill>}
               {vault.status === "none" ? (
                 <Pill icon={KeyRound}>No vault</Pill>
               ) : vault.status === "locked" ? (
@@ -243,18 +249,18 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
 
       {configured && (
         // gap-x-6 below xl keeps the five figures on one row from about 1280px up
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-3 xl:gap-x-8">
+        <div className="pool-summary-figures flex flex-wrap items-end gap-x-6 gap-y-3 xl:gap-x-8">
           {/* yours: the gold note diamond (gold means "your note", as on the landing). The active network's balance;
               another network's is named beside it, never added in. */}
           <Figure
             mark={<NoteDiamond />}
             label="Private balance"
-            value={unlocked ? (activeRead === "ready" ? `${formatEth(balance)} ETH` : unreadFigure) : vault.status === "locked" ? "Locked" : "—"}
+            value={unlocked ? (activeRead === "ready" ? `${formatPoolAmount(balance)} ${ASSET_SYMBOL}` : unreadFigure) : vault.status === "locked" ? "Locked" : "—"}
             sub={otherLines.length > 0 ? otherLines.join(" · ") : undefined}
           />
           <Figure
             mark={<NoteDiamond />}
-            label="Spendable notes"
+            label="Unspent notes"
             value={unlocked && activeRead === "ready" ? spendable.length : unlocked ? unreadFigure : "—"}
             sub={unlocked && activeRead === "ready" && notes.list.length > spendable.length ? `of ${notes.list.length}` : undefined}
           />
@@ -263,7 +269,8 @@ export default function PoolHeader({ className = "" }: { className?: string }) {
             label="Association set"
             // a new pool: nothing to publish before the first deposit; after it, the publisher (or, on a server without a
             // periodic publisher, the operator) posts the first root once a deposit has passed screening
-            value={ready ? (pool.aspRoot !== 0n ? "Published" : pool.leafCount === 0 ? "No deposits yet" : "No root yet") : loading ? "…" : "—"}
+            value={ready ? (publicationPending ? "Update pending" : pool.aspRoot !== 0n ? "Published" : pool.leafCount === 0 ? "No deposits yet" : "No root yet") : loading ? "…" : "—"}
+            sub={ready && publicationPending ? "Eligible deposits need publisher approval" : undefined}
             title={
               pool.aspRoot
                 ? pool.aspRoot.toString()

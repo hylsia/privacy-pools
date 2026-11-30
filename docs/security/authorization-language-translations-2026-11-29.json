@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-29",
+  "language": "en",
+  "ownerAuthorizedTranslation": true,
+  "historicalDeploymentHashesRewritten": false,
+  "signingAllowlistsChanged": false,
+  "operationalImpact": "These translations no longer match original authorization pins. Existing signing tools fail closed on those historical entries. Any future deployment requires fresh explicit authorization and a reviewed registry update; no validation bypass was added. Original evidence remains recoverable from the immutable Git objects listed below.",
+  "entries": [
+    {
+      "path": "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-authorization.json",
+      "originalSha256": "ba29fb624afa9ad591f31466420a5024dcbc4443d9072a7640e9e145b87bd8e0",
+      "originalGitBlob": "4b9a504a1ba0a3c975e7775eb036f6d1a8494f3c",
+      "originalGitCommit": "ec5b040dafdd5b77e84ce579c909eea7e142f4b5",
+      "translatedSha256": "f92619baa572cc1b43db6aa8f4637df39bffc11e7271e4369e09e82624ce6c97"
+    },
+    {
+      "path": "docs/security/ethereum-mainnet-usdg-v2-2026-11-23-authorization.json",
+      "originalSha256": "10c77b90a5e559d80714384a7f59d15a311641cda1ec034d1b595a84d2d0f13b",
+      "originalGitBlob": "b5925a3d651eb07df91601e6c56069f1369c5327",
+      "originalGitCommit": "ec5b040dafdd5b77e84ce579c909eea7e142f4b5",
+      "translatedSha256": "59cbf90843c98959dfa70b435ee0287c80eadf5897cf5c086cfbdb07780b6d91"
+    },
+    {
+      "path": "docs/security/robinhood-mainnet-usdg-v2-2026-11-23-authorization.json",
+      "originalSha256": "6c981ba5d482ff683baad3db13f8d3c11af8ecc1b94e8a54c709ad16a2b3b527",
+      "originalGitBlob": "97b8605b96825d5c4affc1be432c710a793dc2b0",
+      "originalGitCommit": "ec5b040dafdd5b77e84ce579c909eea7e142f4b5",
+      "translatedSha256": "cff856cd47058c2c56c7d8e564058be23c6984aeb35ace2a29da5c1d1d16496f"
+    },
+    {
+      "path": "docs/security/robinhood-mainnet-single-operator-release.json",
+      "originalSha256": "35d4a174bd92c35a50c69134d988b8a344a9730a10a110a71d168cee52185cb6",
+      "originalGitBlob": "4988a266d4aa2bbc7473c9260fa0307a7658128f",
+      "originalGitCommit": "ec5b040dafdd5b77e84ce579c909eea7e142f4b5",
+      "translatedSha256": "a064f879494c660b3165e9b4f36fe37e129173eecc9dd9bcaa911d1379363cbf"
+    }
+  ]
+}

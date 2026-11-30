@@ -1,0 +1,14 @@
+{
+  "status": "confirmed",
+  "chainId": 1,
+  "releaseId": "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+  "artifactManifestSha256": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+  "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "nonce": 5,
+  "predictedPool": "0x02845158aef237047B741af64178494fe2757fFA",
+  "transactionHash": "0x4785aabfe24ebd264445e26e36fa5327c9968e8b82144131429d2a1839ccd214",
+  "startedAt": "2026-11-22T17:18:25.090Z",
+  "confirmedAt": "2026-11-22T17:18:39.650Z",
+  "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+  "poolReceiptBlock": "26472102"
+}

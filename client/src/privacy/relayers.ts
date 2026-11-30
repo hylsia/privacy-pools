@@ -22,6 +22,7 @@ import type { AppRouter } from "../../../server/routers";
 import { isAddress, zeroAddress } from "viem";
 import type { RelayerQuote } from "@shared/privacy/api";
 import { validateRpcUrl } from "./rpcOverride";
+import { ASSET_REQUEST_HEADERS } from "./applicationProfile";
 
 export const RELAYERS_KEY = "hylsia.pools.relayers.v1";
 export const SELF_RELAYER_ID = "self";
@@ -190,6 +191,7 @@ export function remoteRelayerClient(origin: string): TRPCClient<AppRouter> {
       links: [
         httpLink({
           url: `${origin}/api/trpc`,
+          headers: ASSET_REQUEST_HEADERS,
           transformer: superjson,
           fetch: (input, init) => globalThis.fetch(input, { ...(init ?? {}), credentials: "omit", referrerPolicy: "no-referrer", redirect: "error" }),
         }),

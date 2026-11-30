@@ -1,3 +1,4 @@
+import { isMainnetChainId } from "@shared/privacy/mainnetTargets";
 /**
  * PrivacyProvider — client-side state machine for the Privacy Pools on every network this build offers (Robinhood
  * Chain Testnet; local builds may add local chains, and Robinhood Chain mainnet comes later). One vault (one seed)
@@ -34,8 +35,21 @@ import { useAccount } from "wagmi";
 import { getAccount, getWalletClient, switchChain } from "wagmi/actions";
 import { zeroAddress, type Address, type Hex, type PublicClient } from "viem";
 import { trpc } from "@/lib/trpc";
+import { BETA_CAPACITY_SCHEDULE, checkDepositLimits, capacityComparisonFor, type BetaCapacitySnapshot } from "./depositLimits";
+import { usesBetaDepositLimits } from "@shared/privacy/depositLimits";
+import { requireApplicationDeposit } from "@shared/privacy/applicationPolicy";
 import { protocolRuntime } from "@shared/privacy/runtime";
-import { isV2Protocol } from "@shared/privacy/protocols";
+import { isFinalV2Protocol, isV2Protocol, V2_ERC20_PROTOCOL } from "@shared/privacy/protocols";
+import { PRIVACY_POOL_V2_ERC20_ABI, PRIVACY_POOL_V2_ABI } from "@shared/privacy/v2/abi";
+import { PRIVACY_POOL_ABI as V1_POOL_ABI } from "@shared/privacy/abi";
+import { approvePoolToken } from "./token";
+import { submitReviewedWithdrawal, type WithdrawalSubmission } from "./submissionGuard";
+import { assertFundingMetadata, parseFundingMetadata, readFundingTransfer, type FundingMetadata } from "./privateFundHistory";
+import { verifyFundingSource, assertSourceFundingReceipt } from "./fundingTracking";
+import { requirePrivateFundingRelayer, privateFundingCoverSize, privateFundingPrivacyBlocker } from "./privateFundWorkflow";
+import { requirePrivateFundEnabled } from "@shared/privacy/features";
+import { changeFundingJournal, submitFundingOnce, fundingRelayHash, EMPTY_FUNDING_JOURNAL, FUNDING_JOURNAL_KEY, loadFundingJournal, saveDraft, recordFundingObservation, type FundingDraft, type FundingJournal, type FundingObservation } from "./fundingJournal";
+import { POOL_ASSET } from "./config";
 import type {
   ASPStatusAnswer,
   AssociationSetsAnswer,
@@ -46,7 +60,8 @@ import type {
   RelaySubmitAnswer,
 } from "@shared/privacy/api";
 import { AssociationProofError, resolveAssociationProof, type WithdrawalQuestion } from "@shared/privacy/associationSet";
-import { announcedExclusions, formatDelay, type ShrinkAlarm } from "@shared/privacy/screening";
+import { announcedExclusions, formatDelay, recipeLabels, memberPositions, type ShrinkAlarm } from "@shared/privacy/screening";
+import { poolDeposits } from "@shared/privacy/guidance";
 import { computeContext } from "@shared/privacy/context";
 import {
   buildStateTree,
@@ -62,7 +77,7 @@ import { parseSnapshot, snapshotPath, verifySnapshotAgainstChain, type PoolSnaps
 import { MerkleTree } from "@shared/privacy/merkleTree";
 import { samePool, type NetworkInfo, type NetworkProblem, type PoolKey } from "@shared/privacy/networks";
 import type { MasterKeys, Note } from "@shared/privacy/notes";
-import { proveCommitment, proveWithdraw } from "@shared/privacy/prover";
+import { createBrowserProver } from "./prover";
 import {
   COMMITMENT_PUBLIC_SIGNALS,
   WITHDRAW_PUBLIC_SIGNALS,
@@ -115,6 +130,7 @@ import { createLockGate, waitInRounds } from "./unlockedWork";
 import { privacyWagmiConfig } from "./wagmi";
 import { setWalletReadChain } from "./walletGuard";
 import { publishWalletRoot } from "./publishRoot";
+import { assertWithdrawalReceipt, checkedWithdrawalHash, interruptedWithdrawal, LEGACY_RELOAD_ERROR, reconcileWithdrawal, relayRefusedBeforeBroadcast, submitWithdrawalOnce, withdrawalRetryBlocker, WITHDRAWAL_UNKNOWN, type WithdrawalRecovery } from "./withdrawalRecovery";
 
 const RUNTIME = protocolRuntime(PRIVACY_PROTOCOL);
 const { abi: PRIVACY_POOL_ABI, discover: discoverNotes, deriveMasterKeys,
@@ -151,6 +167,8 @@ export interface PoolState {
    * association-set roots) waits for the full scan that runs right after. Private withdrawals are held until then.
    */
   historyVerified: boolean;
+  /** Same scheduled read for every visitor; only a covered finalized block can establish quote expiry. */
+  finalizedBlock?: { number: bigint; timestamp: bigint };
 }
 
 export interface NotesState {
@@ -163,16 +181,20 @@ export type OpStage =
   | "idle"
   | "preparing"
   | "awaiting_wallet"
+  | "awaiting_approval"
+  | "approval_pending"
   | "downloading"
   | "proving"
   | "submitting"
   | "pending"
   | "confirmed"
+  | "unknown"
   | "failed";
 
 export interface OpState {
   kind: "deposit" | "withdraw" | "ragequit" | null;
   stage: OpStage;
+  activityId?: string;
   message?: string;
   progress?: LoadProgress;
   txHash?: Hex;
@@ -192,12 +214,20 @@ export interface OpState {
 export interface Activity {
   id: string;
   kind: "deposit" | "withdraw" | "ragequit";
-  status: "pending" | "confirmed" | "failed";
+  status: "pending" | "confirmed" | "failed" | "unknown";
   txHash?: Hex;
   createdAt: number;
   updatedAt: number;
   amountWei: bigint;
   feeWei?: bigint;
+  /** Funding route details; encrypted together with the rest of this device's activity. */
+  funding?: FundingMetadata;
+  /** Device timing and actual source gas, separate from bridge estimates. */
+  fundingMetrics?: { proofStartedAt?: number; proofReadyAt?: number; submittedAt?: number; sourceConfirmedAt?: number; sourceGasWei?: string };
+  fundingNullifier?: string;
+  /** A preparing record is known not to have reached a send; the durable recovery marker precedes every send. */
+  withdrawalPhase?: "preparing" | "submitting";
+  withdrawalRecovery?: WithdrawalRecovery;
   recipient?: Address;
   via?: "relayer" | "self";
   error?: string;
@@ -264,6 +294,13 @@ export interface WithdrawParams {
   expectedCrowd?: number | null;
   /** The maximum relayer fee displayed when the form was submitted, kept on this device only. */
   maxRelayerFeeWei?: bigint;
+  /** Optional destination review, rechecked after proving and wallet network switching, before submission. */
+  beforeSubmit?: (context: WithdrawalSubmission) => Promise<void>;
+  assertReview?: (context: WithdrawalSubmission) => void;
+  /** Notification only; failure must never interrupt receipt handling after funds have been sent. */
+  onSubmitted?: (txHash: Hex) => void;
+  /** Optional bridge receipt metadata, stored only in this vault's encrypted activity. */
+  funding?: FundingMetadata;
   /** the note's pool (a registry key); default: the active pool */
   poolKey?: PoolKey;
 }
@@ -313,6 +350,12 @@ export interface PrivacyContextValue {
    * decrypted only once the vault is unlocked, empty while it is locked, deleted by forgetVault.
    */
   activity: Activity[];
+  fundingJournal: FundingJournal;
+  fundingJournalError: string | null;
+  saveFundingDraft: (draft: FundingDraft) => Promise<void>;
+  removeFundingDraft: (id: string) => Promise<void>;
+  saveFundingObservation: (id: string, observation: FundingObservation) => Promise<void>;
+  checkFundingSource: (id: string, hash?: Hex) => Promise<number | null>;
   /** what unlocking found in the stored log; nothing while the vault is locked */
   activityNotice: ActivityNotice;
   /** deletes a set-aside log (one that did not decrypt with this vault's key) from this device, unread */
@@ -418,8 +461,7 @@ const SYNC_EVERY_MS = 45_000;
 /** the initial choice may follow the wallet's chain while its connection is restored, for this long at most */
 const WALLET_CHOICE_MS = 5_000;
 /** a log entry left pending without a transaction (the page was left before the wallet answered) */
-const INTERRUPTED =
-  "Interrupted by a page reload before a transaction was seen. Nothing more is sent from this app; if one was sent, your notes show it after the next sync.";
+const INTERRUPTED = LEGACY_RELOAD_ERROR;
 /** the vault this tab opened is no longer the one stored on this device (forgotten or replaced, here or in another tab) */
 const VAULT_CHANGED = "The vault on this device changed meanwhile, possibly in another tab. Nothing was sent. Reload the page and try again.";
 /** a deposit's pool holds reservations this vault cannot decrypt: they are never overwritten, so the deposit waits */
@@ -572,6 +614,9 @@ async function readPoolHeader(ref: PoolRef) {
   const address = ref.pool;
   if (isV2Protocol(ref.protocol) && await c.readContract({ address, abi: PRIVACY_POOL_ABI, functionName: "PROTOCOL_VERSION" }) !== ref.protocol) {
     throw new Error("The pool contract does not match this app's selected protocol");
+  }
+  if (ref.protocol === V2_ERC20_PROTOCOL && (await c.readContract({ address, abi: PRIVACY_POOL_V2_ERC20_ABI, functionName: "ASSET" })).toLowerCase() !== ref.asset?.toLowerCase()) {
+    throw new Error("The pool token does not match this asset profile");
   }
   const [scope, aspRoot, lastRoot, nextIndex, dead, minDeposit] = await Promise.all([
     c.readContract({ address, abi: PRIVACY_POOL_ABI, functionName: "SCOPE" }),
@@ -812,9 +857,26 @@ function privacyApi(utils: Utils) {
 const PrivacyContext = createContext<PrivacyContextValue | null>(null);
 
 export function PrivacyProvider({ children }: { children: ReactNode }) {
+  const [prover] = useState(() => createBrowserProver());
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      sessionRef.current = null;
+      prover.dispose();
+    };
+  }, [prover]);
   const configured = PRIVACY_POOLS.length > 0;
   const utils = trpc.useUtils();
   const api = useMemo(() => privacyApi(utils), [utils]);
+  // Same fixed beta-pool list, input-less schedule for every visitor of a beta-capable profile.
+  // No vault/note/amount condition and no action-triggered fetch or refetch.
+  const capacityQ = trpc.privacy.deposit.capacities.useQuery(undefined, {
+    ...BETA_CAPACITY_SCHEDULE, enabled: PRIVACY_POOLS.some(usesBetaDepositLimits),
+  });
+  const capacityRef = useRef<BetaCapacitySnapshot>({ failed: false, fetchedAt: 0 });
+  capacityRef.current = { data: capacityQ.data, failed: capacityQ.isError, fetchedAt: capacityQ.dataUpdatedAt };
   const account = useAccount({ config: privacyWagmiConfig });
 
   // The association-set publisher's public status, as the shell fetches it for every privacy-area visitor on one
@@ -888,6 +950,8 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
   const [activityNotice, setActivityNotice] = useState<ActivityNotice>(NO_NOTICE);
   /** the open log while the vault is unlocked (its key goes with it on lock and on Forget) */
   const sessionRef = useRef<ActivitySession | null>(null);
+  const [fundingJournal, setFundingJournal] = useState<FundingJournal>(EMPTY_FUNDING_JOURNAL);
+  const [fundingJournalError, setFundingJournalError] = useState<string | null>(null);
   const epochRef = useRef(0);
   /** a new number each time a log is opened or closed: the pending recheck below follows it */
   const sessionSeq = useRef(0);
@@ -918,6 +982,17 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
   const end = useCallback(() => {
     busyRef.current = false;
     setBusy(false);
+  }, []);
+
+  // Browser reloads and full-page navigation must warn while proving, submitting, or following a receipt.
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!busyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
   }, []);
 
   // ── active pool ── (memory only: the hash of an in-app link, else the wallet's chain once it reconnects, else the
@@ -1048,12 +1123,15 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
    */
   const closeActivity = useCallback(() => {
     sessionRef.current = null;
+    setFundingJournal(EMPTY_FUNDING_JOURNAL);
+    setFundingJournalError(null);
+    prover.dispose();
     lockGate.clear();
     setLockPending(false);
     showActivity(NO_ACTIVITY);
     setActivityNotice(NO_NOTICE);
     setLogSession(++sessionSeq.current);
-  }, [showActivity, lockGate]);
+  }, [showActivity, lockGate, prover]);
 
   /** Forget, create, restoring another vault: the log goes in every form (v2, v3, a set-aside copy), and no earlier write lands. */
   const clearActivity = useCallback(() => {
@@ -1063,6 +1141,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     const store = deviceStorage();
     try {
       if (store) clearActivityStorage(store);
+      store?.removeItem(FUNDING_JOURNAL_KEY);
     } catch {
       /* storage blocked */
     }
@@ -1095,8 +1174,17 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
       }
       if (store) await reservations.sealPlaintext(s, live).catch(() => 0);
       if (!live()) throw new Error("The vault on this device changed meanwhile, possibly in another tab. Reload the page and try again.");
+      let journal = EMPTY_FUNDING_JOURNAL;
+      let journalError: string | null = null;
+      if (store && !fresh) {
+        try { journal = await loadFundingJournal(store, s); }
+        catch { journalError = "Saved funding plans could not be decrypted. The stored copy was preserved. Restore the correct vault or recover your existing transactions before funding again."; }
+      }
+      if (!live()) throw new Error("The vault on this device changed. Reload and unlock again.");
       s.opened = ++sessionSeq.current;
       sessionRef.current = s;
+      setFundingJournal(journal);
+      setFundingJournalError(journalError);
       showActivity(entries);
       setActivityNotice(notice);
       setLogSession(s.opened);
@@ -1121,6 +1209,57 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     },
     [commitActivity],
   );
+
+  const editFundingJournal = useCallback(async (change: (journal: FundingJournal) => FundingJournal) => {
+    const s = sessionRef.current;
+    const store = deviceStorage();
+    if (!s || !store) throw new Error("Unlock your vault and enable device storage to save funding progress.");
+    const live = () => sessionRef.current === s && isLive(s);
+    const next = await changeFundingJournal(store, s, change, live);
+    if (live()) { setFundingJournal(next); setFundingJournalError(null); }
+  }, [isLive]);
+  const saveFundingDraft = useCallback(async (draft: FundingDraft) => {
+    await editFundingJournal(j => saveDraft(j, draft));
+  }, [editFundingJournal]);
+  const removeFundingDraft = useCallback(async (id: string) => {
+    await editFundingJournal(j => ({ ...j, plans: j.plans.filter(p => p.id !== id) }));
+  }, [editFundingJournal]);
+  const saveFundingObservation = useCallback(async (id: string, observation: FundingObservation) => {
+    if (!activityRef.current.some(a => a.id === id && a.funding && a.txHash)) throw new Error("Funding receipt is no longer open.");
+    await editFundingJournal(j => recordFundingObservation(j, id, observation));
+  }, [editFundingJournal]);
+  const checkFundingSource = useCallback(async (id: string, hash?: Hex): Promise<number | null> => {
+    const s = sessionRef.current;
+    const entry = activityRef.current.find(a => a.id === id);
+    if (!s || !entry?.funding) throw new Error("Unlock the vault containing this funding attempt.");
+    if (hash && (!/^0x[\da-fA-F]{64}$/.test(hash) || (entry.txHash && entry.txHash.toLowerCase() !== hash.toLowerCase()))) throw new Error("Transaction hash does not match the saved funding attempt.");
+    if (!entry.txHash && (!hash || !entry.fundingNullifier)) throw new Error("A verified source transaction hash is required to recover this attempt.");
+    const transfer = readFundingTransfer({ ...entry, txHash: entry.txHash ?? hash });
+    if (!transfer) throw new Error("Saved funding details cannot be verified.");
+    const result = await verifyFundingSource(transfer);
+    if (sessionRef.current !== s || !isLive(s)) throw new Error("Vault locked while checking. Unlock and check again.");
+    // A reverted transaction supplied by hand cannot identify which nullifier it tried to spend.
+    if (result.reverted && !entry.txHash) throw new Error("This transaction reverted. It cannot identify the missing funding attempt; the reservation was kept.");
+    updateActivity(id, { txHash: transfer.txHash, status: result.reverted ? "failed" : "confirmed", error: result.reverted ? "Transaction reverted" : undefined, ...(!result.reverted ? { fundingMetrics: { ...entry.fundingMetrics, sourceConfirmedAt: result.confirmedAt, sourceGasWei: result.gasWei } } : {}) });
+    await editFundingJournal(j => ({ ...j, attempts: j.attempts.map(a => a.id === id ? { ...a, txHash: transfer.txHash, outcome: result.reverted ? "reverted" : "confirmed" } : a) }));
+    return result.reverted ? null : result.confirmedAt;
+  }, [editFundingJournal, isLive, updateActivity]);
+  // Another tab may submit or edit a plan. Never decrypt while locked; never start bridge requests here.
+  useEffect(() => {
+    const refresh = () => {
+      const s = sessionRef.current;
+      const store = deviceStorage();
+      if (!s || !store) return;
+      void loadFundingJournal(store, s).then(j => {
+        if (sessionRef.current === s && isLive(s)) { setFundingJournal(j); setFundingJournalError(null); }
+      }).catch(() => {
+        if (sessionRef.current === s && isLive(s)) setFundingJournalError("Saved funding progress is unavailable. Check your existing transactions before sending again.");
+      });
+    };
+    const storageChanged = (event: StorageEvent) => { if (event.key === FUNDING_JOURNAL_KEY) refresh(); };
+    window.addEventListener("storage", storageChanged);
+    return () => window.removeEventListener("storage", storageChanged);
+  }, [isLive]);
 
   // ── sync ── (one guard per pool)
   const syncing = useRef(new Map<string, Promise<void>>());
@@ -1151,7 +1290,12 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
           // to a head at or after the block the current root was read at, so they hold that root's own record (its
           // ASPRootUpdated event) and the device need not take a server's record of it.
           const header = await readPoolHeader(ref);
-          const head = await client.getBlockNumber({ cacheTime: 0 });
+          const [head, finalized] = await Promise.all([
+            client.getBlockNumber({ cacheTime: 0 }),
+            client.getBlock({ blockTag: "finalized" }).catch(() => null),
+          ]);
+          const finalizedBlock = finalized?.number !== null && finalized?.number !== undefined && finalized.number <= head
+            ? { number: finalized.number, timestamp: finalized.timestamp } : undefined;
           let haveCache = !full && (prev.events.length > 0 || prev.lastBlock > 0n);
           // No copy on this device yet: start from the site's snapshot when it checks out (loadSnapshot), then scan only
           // the blocks after it. Its tree events are verified by the root check below; the rest of the history comes
@@ -1225,6 +1369,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
             syncedAt: Date.now(),
             error: inSync ? undefined : OUT_OF_SYNC,
             historyVerified: !snap,
+            finalizedBlock,
           };
           updateSlot(ref.key, () => ({ state, notes: discover(keysRef.current, ref, state) }));
           // the rest of the history, in the background: the full scan replaces this copy and sets historyVerified
@@ -1267,15 +1412,20 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
   // on its own network (registry pools' networks only) the way the operation itself would have been: its receipt for
   // up to 300 s, then a lookup on the other networks, then failed with what was found (followReceipt). A deposit's
   // index reservation is freed once its transaction is settled, and kept while it may still land. An entry left
-  // without a transaction (the page went before the wallet answered) is closed with a line saying so. This work keeps
+  // without a transaction is classified using the durable submission marker; withdrawals with an unknown outcome
+  // are reconciled from the complete public event scan below. This work keeps
   // only the number of this opening of the log and each entry's id, kind, network and hash, never the session or its
   // key: a lock or Forget stops it after the receipt round in progress (RECHECK_ROUND_MS), and the next unlock starts
   // it again.
   useEffect(() => {
     const opened = sessionRef.current?.opened;
     if (opened === undefined) return;
+    for (const entry of activityRef.current) {
+      const patch = interruptedWithdrawal(entry);
+      if (patch) updateActivity(entry.id, patch);
+    }
     const pending = activityRef.current
-      .filter(a => a.status === "pending")
+      .filter(a => a.status === "pending" || (a.kind === "withdraw" && a.status === "unknown" && !!a.txHash))
       .map(({ id, kind, txHash, chainId }) => ({ id, kind, txHash, chainId }));
     if (pending.length === 0) return;
     let cancelled = false;
@@ -1292,13 +1442,21 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         try {
           receipt = await followReceipt(ref, a.txHash, open);
         } catch (err) {
-          // not in after 300 s, or sent on another network: failed with that message; a deposit keeps its reservation
-          if (open()) updateActivity(a.id, { status: "failed", error: errorMessage(err) });
+          // A timeout is not proof that a withdrawal failed. Preserve its reservation and reconcile public history.
+          if (open()) updateActivity(a.id, a.kind === "withdraw"
+            ? { status: "unknown", error: WITHDRAWAL_UNKNOWN }
+            : { status: "failed", error: errorMessage(err) });
           return;
         }
         if (!receipt || !open()) return;
         const ok = receipt.status === "success";
-        updateActivity(a.id, ok ? { status: "confirmed" } : { status: "failed", error: "Transaction reverted" });
+        const entry = activityRef.current.find(entry => entry.id === a.id);
+        if (a.kind === "withdraw" && entry?.withdrawalRecovery && ok) {
+          try { assertWithdrawalReceipt(receipt, entry); }
+          catch { updateActivity(a.id, { status: "unknown", error: WITHDRAWAL_UNKNOWN }); return; }
+        }
+        // Withdrawals need their exact public event, not merely a successful hash returned by a relayer.
+        updateActivity(a.id, ok ? { status: "confirmed", error: undefined } : { status: "failed", error: "Transaction reverted" });
         if (a.kind === "deposit") {
           // the confirmed note is found first, so its index is never handed out again; then the reservation goes
           if (ok) await syncPool(ref, false);
@@ -1481,14 +1639,22 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     return { keys: k, pool: p, notes: slot.notes, opened };
   }, []);
 
+  /** A download or worker must never resume proof work for a closed/replaced session. */
+  const assertProofSession = useCallback((opened: number) => {
+    const session = sessionRef.current;
+    if (!mounted.current || session?.opened !== opened || !storedVaultIs(session.fingerprint))
+      throw new Error(VAULT_CHANGED);
+  }, []);
+
   const deposit = useCallback(
     async (amountWei: bigint, key?: PoolKey) => {
       const ref = opPool(key);
+      requireApplicationDeposit(ref);
       const { keys: k, pool: p, notes: n, opened } = requireReady(ref);
       if (!vaultRef.current.backupVerified) throw new Error("Verify your backup before depositing");
       if (p.dead) throw new Error("This pool no longer accepts deposits");
       if (amountWei <= 0n || amountWei < p.minDeposit) throw new Error("Amount is below the minimum deposit");
-      if (ref.chainId === 1) {
+      if (isMainnetChainId(ref.chainId)) {
         const cached = aspStatusRef.current;
         const status = activeASPStatus(cached.answer, cached.failed, ref, cached.fetchedAt, Date.now());
         if (status.status !== "ready" || status.screening?.walletPublishable !== true || status.screening.policyVersion !== 1) {
@@ -1506,9 +1672,15 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
       const id = newId();
       let depositIndex = -1;
       let sent: Hex | null = null;
+      const checkLimits = () => checkDepositLimits({
+        ref, amount: amountWei, client: publicClientFor(ref.chainId),
+        comparison: capacityComparisonFor(ref, capacityRef.current),
+      });
       begin(opened);
       try {
         try {
+          await checkLimits();
+          assertProofSession(opened);
           // this pool's own index sequence (its scope differs from every other pool's), held before the wallet is asked
           if (!isV2Protocol(ref.protocol)) {
             const held = await reserve(list => {
@@ -1535,17 +1707,32 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
           )
             throw new Error(VAULT_CHANGED);
           setOp({ kind: "deposit", stage: "awaiting_wallet", message: `Confirm the deposit on ${name} in your wallet`, ...at });
-          const txHash = await wallet
-            .writeContract({
+          if (ref.protocol === V2_ERC20_PROTOCOL) {
+            await checkLimits();
+            assertProofSession(opened);
+            await approvePoolToken({ ref, wallet, client: publicClientFor(ref.chainId), amount: amountWei,
+              progress: (stage, hash) => setOp({ kind: "deposit", stage, ...(hash ? { txHash: hash } : {}),
+                message: stage === "awaiting_approval" ? `Approve exactly the deposit amount of ${POOL_ASSET.symbol} for this pool in your wallet` : `Waiting for ${POOL_ASSET.symbol} spending approval on ${name}`, ...at }) });
+            if (sessionRef.current?.opened !== opened || !storedVaultIs(sessionRef.current.fingerprint)) throw new Error(VAULT_CHANGED);
+            setOp({ kind: "deposit", stage: "awaiting_wallet", message: `Confirm the ${POOL_ASSET.symbol} deposit on ${name} in your wallet`, ...at });
+          }
+          await checkLimits();
+          assertProofSession(opened);
+          const request = ref.protocol === V2_ERC20_PROTOCOL ? wallet.writeContract({
+            address: ref.pool, abi: PRIVACY_POOL_V2_ERC20_ABI, functionName: "deposit",
+            args: [amountWei, precommitment, prepared.recoveryNonce!], account: wallet.account, chain: ref.network.chain,
+          }) : prepared.recoveryNonce !== undefined ? wallet.writeContract({
+            address: ref.pool, abi: PRIVACY_POOL_V2_ABI, functionName: "deposit", args: [precommitment, prepared.recoveryNonce], value: amountWei, account: wallet.account, chain: ref.network.chain,
+          }) : wallet.writeContract({
               address: ref.pool,
-              abi: PRIVACY_POOL_ABI,
+              abi: V1_POOL_ABI,
               functionName: "deposit",
-              args: prepared.recoveryNonce === undefined ? [precommitment] : [precommitment, prepared.recoveryNonce],
+              args: [precommitment],
               value: amountWei,
               account: wallet.account,
               chain: ref.network.chain,
-            })
-            .catch((err: unknown) => {
+            });
+          const txHash = await request.catch((err: unknown) => {
               throw writeError(err, ref, "deposit");
             });
           sent = txHash;
@@ -1577,27 +1764,55 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         finishOp(opened);
       }
     },
-    [opPool, requireReady, begin, end, finishOp, addActivity, updateActivity, sync, updateReservations],
+    [opPool, requireReady, begin, end, finishOp, addActivity, updateActivity, sync, updateReservations, utils, assertProofSession],
   );
 
+  // Reconcile only against this pool's complete, locally checked history. No resend or note-specific server query.
+  useEffect(() => {
+    if (!sessionRef.current) return;
+    for (const entry of activityRef.current) {
+      const ref = PRIVACY_POOLS.find(r => r.chainId === entry.chainId && r.pool.toLowerCase() === entry.pool.toLowerCase());
+      if (!ref) continue;
+      const patch = reconcileWithdrawal(entry, slotsRef.current[ref.key].state);
+      if (patch) updateActivity(entry.id, patch);
+    }
+  }, [slots, activity, logSession, updateActivity]);
+
+  useEffect(() => {
+    if (op.kind !== "withdraw" || op.stage !== "unknown" || !op.activityId) return;
+    const entry = activity.find(a => a.id === op.activityId);
+    if (entry?.status === "confirmed")
+      setOp(current => ({ ...current, stage: "confirmed", txHash: entry.txHash, error: undefined, message: "Withdrawal confirmed from synced chain history" }));
+    else if (entry?.status === "failed")
+      setOp(current => ({ ...current, stage: "failed", error: entry.error }));
+  }, [activity, op.kind, op.stage, op.activityId]);
+
   const withdraw = useCallback(
-    async ({ note, amountWei, recipient, via, confirmSmallSet, confirmShrink, expectedCrowd, maxRelayerFeeWei, poolKey: key }: WithdrawParams) => {
+    async ({ note, amountWei, recipient, via, confirmSmallSet, confirmShrink, expectedCrowd, maxRelayerFeeWei, beforeSubmit, assertReview, onSubmitted, funding, poolKey: key }: WithdrawParams) => {
+      if (funding !== undefined) requirePrivateFundEnabled();
       const ref = opPool(key);
       // Keep this withdrawal on the relayer selected at its start, including while crowd questions are open.
       const relayerEntry = selectedRelayer();
       const { keys: k, opened } = requireReady(ref);
+      const savedFunding = funding === undefined ? undefined : parseFundingMetadata(funding);
+      if (funding !== undefined && !savedFunding) throw new Error("Invalid funding route. Review funding again.");
+      if (savedFunding) requirePrivateFundingRelayer(via);
       if (note.spent) throw new Error("This note is already spent");
+      const retryBlocker = withdrawalRetryBlocker(activityRef.current, ref, note.commitment, note.nullifierHash);
+      if (retryBlocker) throw new Error(retryBlocker);
       if (amountWei <= 0n || amountWei > note.value) throw new Error("Invalid withdrawal amount");
       // Paying your own gas needs a wallet: checked before any work (the network switch comes after proving).
       if (via === "self" && !getAccount(privacyWagmiConfig).address) throw failure("not_connected", "withdraw", ref, null);
       const name = ref.network.name;
       const at = { chainId: ref.chainId, pool: ref.pool };
       const scope = ref.scope;
-      const step = (o: Omit<OpState, "kind" | "chainId" | "pool">) => setOp({ kind: "withdraw", ...o, ...at });
+      const step = (o: Omit<OpState, "kind" | "chainId" | "pool">) => setOp({ kind: "withdraw", activityId: id, ...o, ...at });
       const id = newId();
+      let submissionAttempted = false;
+      let transactionReverted = false;
       begin(opened);
       try {
-        addActivity({ id, kind: "withdraw", status: "pending", createdAt: Date.now(), updatedAt: Date.now(), amountWei, recipient, via, ...at });
+        addActivity({ id, kind: "withdraw", withdrawalPhase: "preparing", status: "pending", createdAt: Date.now(), updatedAt: Date.now(), amountWei, recipient, via, ...(savedFunding ? { funding: savedFunding } : {}), ...at });
         // 1. every registry pool, as any withdrawal on any network does: the publish decision reads them all
         step({ stage: "preparing", message: `Syncing pool state before withdrawing on ${name}` });
         await sync();
@@ -1614,6 +1829,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         const live = discoverNotes(k, scope, p.events).notes.find(
           n => n.commitment === note.commitment);
         if (!live || live.spent) throw new Error("This note is no longer spendable");
+        if (savedFunding) updateActivity(id, { fundingNullifier: live.nullifierHash.toString() });
         const stateProof = p.tree.proof(live.leafIndex);
         if (stateProof.leaf !== live.commitment) throw new Error("State tree mismatch for this note");
 
@@ -1640,6 +1856,9 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         step({ stage: "preparing", message: "Building the association-set proof on this device" });
         let published: PublishAnswer | null = null;
         const ask = async (q: WithdrawalQuestion): Promise<boolean> => {
+          if (savedFunding && q.kind === "small" && q.crowd < 2) {
+            throw new Error("Private Fund cannot hide a withdrawal in a one-participant association set. Wait for more eligible participants.");
+          }
           const context = { beforeRequest: q.beforeRequest, publishes: q.publishes };
           if (q.kind === "shrink") {
             const s = q.alarm;
@@ -1745,10 +1964,42 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         // the operator a withdrawal from this app can only be one of the others. Every question about it was asked above.
         const crowd = aspProof.effectiveSize;
         const announcedOut = aspProof.announcedOut;
+        const assertFundingPrivacy = (actualRelayer?: Address) => {
+          if (!savedFunding) return;
+          const events = slotsRef.current[ref.key].state.events;
+          const ownLabels = new Set<bigint>();
+          const ownAddresses = new Set<string>();
+          for (const slot of Object.values(slotsRef.current)) {
+            const labels = new Set(slot.notes.list.map(note => note.label));
+            for (const event of slot.state.events) {
+              if (event.kind === "deposit" && labels.has(event.label)) ownAddresses.add(event.depositor.toLowerCase());
+            }
+          }
+          for (const note of slotsRef.current[ref.key].notes.list) ownLabels.add(note.label);
+          const connected = getAccount(privacyWagmiConfig).address;
+          if (connected) ownAddresses.add(connected.toLowerCase());
+          const labels = recipeLabels(events, aspProof.recipe);
+          const announced = announcedExclusions(screening);
+          const members = labels ? memberPositions(events, labels.filter(label => !announced.has(label))) : null;
+          const rows = poolDeposits(events, null, { labels: ownLabels, addresses: ownAddresses });
+          const cover = members ? privateFundingCoverSize(rows, members, amountWei) : null;
+          const problem = privateFundingPrivacyBlocker({
+            cover,
+            destination: savedFunding.wallet,
+            sourceAddresses: ownAddresses,
+            relayer: actualRelayer,
+            bridgeRecipient: recipient,
+          });
+          if (problem) throw new Error(problem);
+          if (cover === null || cover < (savedFunding.minCover ?? 1)) throw new Error("Your minimum cover condition is no longer met. Wait or review different conditions. Nothing was sent.");
+          if (Date.now() < (savedFunding.notBefore ?? 0)) throw new Error("Your chosen waiting period has not ended. Nothing was sent.");
+        };
+        assertFundingPrivacy();
 
         let relayer: Address = zeroAddress;
         let fee = 0n;
-        let deadline = 0n;
+        // A finite self-paid deadline also bounds recovery if a wallet response is lost.
+        let deadline = BigInt(Math.floor(Date.now() / 1000) + 15 * 60);
         if (via === "relayer") {
           // this pool's own quote: another network's (or none) fails closed, saying why before anything is proved
           const quotes = await api.quotes(relayerEntry).catch(() => null);
@@ -1758,6 +2009,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
           relayer = quote.relayer!;
           deadline = BigInt(quote.expiresAt);
         }
+        assertFundingPrivacy(relayer);
         const context = computeContext(scope, { recipient, relayer, fee, deadline });
         const next = RUNTIME.nextSecrets(k, scope, live);
 
@@ -1766,8 +2018,11 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
           setOp(o => (o.stage === "downloading" ? { ...o, progress } : o)),
           ref.artifacts,
         );
+        const fundingMetrics: NonNullable<Activity["fundingMetrics"]> = { proofStartedAt: Date.now() };
+        if (savedFunding) updateActivity(id, { fundingMetrics: { ...fundingMetrics } });
         step({ stage: "proving", crowd, announcedOut, message: "Generating zero-knowledge proof on this device" });
-        const result = await proveWithdraw(
+        assertProofSession(opened);
+        const result = await prover.proveWithdraw(
           {
             withdrawnValue: amountWei,
             stateRoot: stateProof.root,
@@ -1798,29 +2053,92 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         }
 
         const withdrawal = { recipient, relayer, fee, deadline };
+        fundingMetrics.proofReadyAt = Date.now();
+        if (savedFunding) updateActivity(id, { fundingMetrics: { ...fundingMetrics }, feeWei: fee });
+        assertProofSession(opened);
         if (
-          sessionRef.current?.opened !== opened ||
-          !storedVaultIs(sessionRef.current.fingerprint)
-        )
-          throw new Error(VAULT_CHANGED);
-        if (
-          via === "relayer" &&
           deadline <= BigInt(Math.floor(Date.now() / 1000) + 30)
         ) {
           throw new Error(
-            "The relayer quote expired while proving. Review a fresh quote and try again. Nothing was sent."
+            "The withdrawal deadline expired while proving. Review the withdrawal again and try again. Nothing was sent."
           );
         }
         let txHash: Hex;
+        const submissionContext: WithdrawalSubmission = { chainId: ref.chainId, pool: ref.pool, recipient, amountWei, feeWei: fee, via };
+        if (savedFunding) assertFundingMetadata(savedFunding, submissionContext);
+        const assertSubmissionSession = () => {
+          if (savedFunding) requirePrivateFundEnabled();
+          assertProofSession(opened);
+          assertReview?.(submissionContext);
+          assertFundingPrivacy(relayer);
+          if (deadline <= BigInt(Math.floor(Date.now() / 1000) + 30)) {
+            throw new Error("The withdrawal deadline expired during the final check. Review the withdrawal again and try again. Nothing was sent.");
+          }
+        };
+        const submitToRelayer = () => api.submit(relayerEntry, { chainId: ref.chainId, withdrawal, proof: result.proof, pubSignals: [...ps] })
+          .catch((error: unknown) => {
+            if (relayRefusedBeforeBroadcast(error)) submissionAttempted = false;
+            throw error;
+          });
+        const sendOnce = async <T,>(send: () => Promise<T>): Promise<T> => {
+          const session = sessionFor(opened);
+          const store = deviceStorage();
+          if (!session || !store) throw new Error("Withdrawal recovery storage is unavailable. Nothing was sent.");
+          const recovery: WithdrawalRecovery = { version: 1, noteCommitment: live.commitment,
+            nullifierHash: live.nullifierHash, newCommitment: ps[WITHDRAW_PUBLIC_SIGNALS.newCommitmentHash],
+            relayer, deadline, afterBlock: p.lastBlock };
+          const entry = { ...activityRef.current.find(a => a.id === id)!, feeWei: fee,
+            withdrawalPhase: "submitting" as const, withdrawalRecovery: recovery };
+          return submitWithdrawalOnce({ entry, fingerprint: session.fingerprint,
+            assertReady: assertSubmissionSession,
+            read: async () => {
+              await logWriter.flush();
+              const loaded = await loadActivityLog(store, session, () => sessionFor(opened) === session && isLive(session));
+              if (loaded.setAside) throw new Error("Withdrawal recovery storage could not be read. Nothing was sent.");
+              return loaded.entries.map(toActivity);
+            },
+            persist: async () => {
+              updateActivity(id, { feeWei: fee, withdrawalPhase: "submitting", withdrawalRecovery: recovery });
+              await logWriter.flush();
+              return writeActivityLog(store, session, activityRef.current, () => sessionFor(opened) === session && isLive(session));
+            },
+            send: () => { submissionAttempted = true; return send(); },
+          });
+        };
         if (via === "relayer") {
           // a relayed withdrawal never touches the wallet; it names its network to the relayer, which sends it there
           step({ stage: "submitting", crowd, announcedOut, message: `Sending the proof to the relayer for ${name}` });
           // the relayer simulates first: a root that newer roots pushed out of the pool's 16 is refused, nothing sent
-          const res = await api.submit(relayerEntry, { chainId: ref.chainId, withdrawal, proof: result.proof, pubSignals: [...ps] }).catch((err: unknown) => {
+          const res = await submitReviewedWithdrawal({
+            context: submissionContext,
+            beforeSubmit,
+            assertSession: assertSubmissionSession,
+            send: () => sendOnce(async () => {
+              if (savedFunding) {
+                assertSubmissionSession();
+                const s = sessionFor(opened);
+                const store = deviceStorage();
+                if (!s || !store) throw new Error("Funding recovery storage is unavailable. Nothing was sent.");
+                await logWriter.flush();
+                const persisted = await writeActivityLog(store, s, activityRef.current, () => sessionFor(opened) === s && isLive(s));
+                if (!persisted) throw new Error("Funding recovery details could not be saved. Nothing was sent.");
+                assertSubmissionSession();
+                // Persist before calling the relayer. Lost responses and reloads must never cause an automatic resend.
+                return submitFundingOnce({ edit: editFundingJournal,
+                  attempt: { id, chainId: ref.chainId, pool: ref.pool, noteKey: note.commitment.toString(), startedAt: Date.now(), outcome: "unknown" },
+                  assertReady: assertSubmissionSession,
+                  send: submitToRelayer,
+                });
+              }
+              return submitToRelayer();
+            }),
+          }).catch((err: unknown) => {
             throw staleRootError(err) ?? err;
           });
-          if (typeof res?.chainId === "number" && res.chainId !== ref.chainId) throw new Error(`The relayer answered for another network than ${name}`);
-          txHash = res.txHash;
+          if (savedFunding) txHash = fundingRelayHash(res, ref.chainId);
+          else {
+            txHash = checkedWithdrawalHash(res, ref.chainId);
+          }
         } else {
           // pay-your-own-gas: the wallet switches now, after proving
           step({ stage: "awaiting_wallet", crowd, announcedOut, message: walletPrompt(ref, "withdrawal") });
@@ -1833,45 +2151,77 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
             throw lost(err);
           }
           step({ stage: "awaiting_wallet", crowd, announcedOut, message: `Confirm the withdrawal on ${name} in your wallet` });
-          if (
-            sessionRef.current?.opened !== opened ||
-            !storedVaultIs(sessionRef.current.fingerprint)
-          )
-            throw new Error(VAULT_CHANGED);
-          txHash = await wallet
-            .writeContract({
+          txHash = await submitReviewedWithdrawal<Hex>({
+            context: submissionContext,
+            beforeSubmit,
+            assertSession: assertSubmissionSession,
+            send: () => sendOnce(() => wallet.writeContract({
               address: ref.pool,
               abi: PRIVACY_POOL_ABI,
               functionName: "withdraw",
               args: [withdrawal, result.proof, ps as unknown as readonly [bigint, bigint, bigint, bigint, bigint, bigint]],
               account: wallet.account,
               chain: ref.network.chain,
-            })
+            }).catch((error: unknown) => {
+              if (classifyWalletError(error) === "switch_rejected") submissionAttempted = false;
+              throw error;
+            })),
+          })
             .catch((err: unknown) => {
               // the wallet estimates first: a root no longer accepted reverts there, before anything is sent
               throw (
                 staleRootError(err) ?? lost(writeError(err, ref, "withdraw")));
             });
         }
-        updateActivity(id, { txHash, feeWei: fee });
+        fundingMetrics.submittedAt = Date.now();
+        updateActivity(id, { txHash, feeWei: fee, ...(savedFunding ? { fundingMetrics: { ...fundingMetrics } } : {}) });
+        if (savedFunding) await editFundingJournal(j => ({ ...j, attempts: j.attempts.map(a => a.id === id ? { ...a, txHash, outcome: "submitted" } : a) })).catch(() => undefined);
+        try {
+          onSubmitted?.(txHash);
+        } catch {
+          // A UI notification cannot undo a broadcast transaction.
+        }
         step({ stage: "pending", txHash, crowd, announcedOut, message: `Waiting for confirmation on ${name}` });
         const receipt = await waitForReceipt(ref, txHash);
-        if (receipt.status !== "success") throw new Error("Withdrawal transaction reverted");
-        updateActivity(id, { status: "confirmed" });
+        if (receipt.status === "success") {
+          const entry = activityRef.current.find(a => a.id === id);
+          if (!entry) throw new Error("Withdrawal recovery details are unavailable. Sync this vault before retrying.");
+          assertWithdrawalReceipt(receipt, entry);
+        }
+        // A successful but unrelated/self-submitted receipt must not be labelled
+        // as confirmed Private Fund. Preserve its reservation for recovery.
+        if (savedFunding && receipt.status === "success") {
+          assertSourceFundingReceipt(receipt, {
+            txHash, pool: ref.pool, recipient,
+            feeWei: fee.toString(), netAmountWei: (amountWei - fee).toString(),
+            nullifierHash: live.nullifierHash.toString(),
+          }, relayer);
+        }
+        if (savedFunding) await editFundingJournal(j => ({ ...j, attempts: j.attempts.map(a => a.id === id ? { ...a, outcome: receipt.status === "success" ? "confirmed" : "reverted" } : a) })).catch(() => undefined);
+        if (receipt.status !== "success") {
+          transactionReverted = true;
+          throw new Error("Withdrawal transaction reverted");
+        }
+        fundingMetrics.sourceConfirmedAt = Date.now();
+        fundingMetrics.sourceGasWei = (receipt.gasUsed * receipt.effectiveGasPrice).toString();
+        updateActivity(id, { status: "confirmed", ...(savedFunding ? { fundingMetrics: { ...fundingMetrics } } : {}) });
         step({ stage: "confirmed", txHash, crowd, announcedOut, message: `Withdrawal confirmed on ${name}` });
       } catch (err) {
-        const msg = errorMessage(err);
-        updateActivity(id, { status: "failed", error: msg });
-        step({ stage: "failed", error: msg });
-        throw err;
+        const uncertain = submissionAttempted && !transactionReverted;
+        const msg = uncertain ? WITHDRAWAL_UNKNOWN : errorMessage(err);
+        updateActivity(id, { status: uncertain ? "unknown" : "failed", error: msg });
+        const txHash = activityRef.current.find(a => a.id === id)?.txHash;
+        step(uncertain ? { stage: "unknown", txHash, message: msg } : { stage: "failed", error: msg });
+        throw new Error(msg);
       } finally {
         end();
         // its outcome is in the log: a lock asked for meanwhile happens now (the sync below needs no key)
         finishOp(opened);
+        void sync({ poolKey: ref.key });
       }
       await sync({ poolKey: ref.key });
     },
-    [opPool, requireReady, begin, end, finishOp, addActivity, updateActivity, sync, api],
+    [opPool, requireReady, begin, end, finishOp, addActivity, updateActivity, sync, api, prover, assertProofSession, editFundingJournal],
   );
 
   const ragequit = useCallback(
@@ -1905,7 +2255,8 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
           ref.artifacts,
         );
         setOp({ kind: "ragequit", stage: "proving", message: "Generating ownership proof", ...at });
-        const result = await proveCommitment(
+        assertProofSession(opened);
+        const result = await prover.proveCommitment(
           { value: note.value, label: note.label, nullifier: note.nullifier, secret: note.secret },
           artifacts,
         );
@@ -1913,6 +2264,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
         if (ps[COMMITMENT_PUBLIC_SIGNALS.commitment] !== note.commitment || ps[COMMITMENT_PUBLIC_SIGNALS.nullifierHash] !== note.nullifierHash) {
           throw new Error("Prover returned unexpected public signals; aborting");
         }
+        assertProofSession(opened);
         setOp({ kind: "ragequit", stage: "awaiting_wallet", message: `Confirm the exit on ${name} in your wallet`, ...at });
         const txHash = await wallet
           .writeContract({
@@ -1943,7 +2295,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
       }
       await sync({ poolKey: ref.key });
     },
-    [opPool, requireReady, begin, end, finishOp, addActivity, updateActivity, sync],
+    [opPool, requireReady, begin, end, finishOp, addActivity, updateActivity, sync, prover, assertProofSession],
   );
 
   // ── views ──
@@ -1989,7 +2341,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
 
   const publishEligibilityRoot = useCallback(async (): Promise<Hex | null> => {
     const ref = opPool();
-    if (ref.chainId !== 1 || ref.protocol !== "hylsia-pp-v2-eth") throw new Error("Wallet publication is available for the Ethereum native ETH pool.");
+    if (!isMainnetChainId(ref.chainId) || !isFinalV2Protocol(ref.protocol)) throw new Error("Wallet publication is available for final-key mainnet pools.");
     if (busyRef.current) throw new Error("Wait for the current transaction to finish.");
     busyRef.current = true;
     setBusy(true);
@@ -2028,6 +2380,9 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
       ownDepositors,
       // The log pairs deposits with withdrawal recipients: shown only while the vault is unlocked.
       activity: vault.status === "unlocked" ? activity : NO_ACTIVITY,
+      fundingJournal: vault.status === "unlocked" ? fundingJournal : EMPTY_FUNDING_JOURNAL,
+      fundingJournalError: vault.status === "unlocked" ? fundingJournalError : null,
+      saveFundingDraft, removeFundingDraft, saveFundingObservation, checkFundingSource,
       activityNotice: vault.status === "unlocked" ? activityNotice : NO_NOTICE,
       discardSetAsideLog,
       op,
@@ -2048,7 +2403,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     }),
     [
       configured, activeView, vault, keys, networks, pools, activePool, setActivePool, busy, ownDepositors, activity,
-      activityNotice, discardSetAsideLog, op, sync, createVault, unlock, lock, lockPending, exportBackup, verifyBackup,
+      activityNotice, fundingJournal, fundingJournalError, saveFundingDraft, removeFundingDraft, saveFundingObservation, checkFundingSource, discardSetAsideLog, op, sync, createVault, unlock, lock, lockPending, exportBackup, verifyBackup,
       importBackup, forgetVault, deposit, withdraw, ragequit, resetOp, publishEligibilityRoot,
     ],
   );

@@ -1,3 +1,5 @@
+import { POOL_ASSET } from "@/privacy/config";
+import { usePoolWalletBalance } from "@/privacy/usePoolWalletBalance";
 /**
  * The first-time path on the testnet, in four short steps, where a new visitor's vault has nothing to show yet (the
  * Notes tab before the first note; without a vault, on narrow screens, above the setup forms instead, which come
@@ -11,7 +13,7 @@
  * query (same key), so a visitor without a vault sends no address anywhere because of this list.
  */
 import { useId, type ReactNode } from "react";
-import { useAccount, useBalance } from "wagmi";
+import { useAccount } from "wagmi";
 import { Check, ExternalLink } from "@/components/icons";
 import { usePrivacy } from "@/privacy/PrivacyProvider";
 import type { NetworkInfo } from "@shared/privacy/networks";
@@ -41,13 +43,13 @@ export default function GetStarted({
   const { vault, notes } = usePrivacy();
   const { address, isConnected } = useAccount();
   // the Deposit form's own balance query (same key), read from the cache only: this list never fetches it
-  const { data: bal } = useBalance({ address, chainId, query: { enabled: false } });
+  const { assetBalance: bal, gasBalance } = usePoolWalletBalance(address, chainId, false);
   const name = network.name;
   const faucet = network.faucet;
 
   const steps: Step[] = [
     {
-      title: network.chain.testnet === false ? "Prepare native ETH" : "Get testnet ETH",
+      title: network.chain.testnet === false ? `Prepare ${POOL_ASSET.symbol}${POOL_ASSET.kind === "erc20" ? " and ETH for gas" : ""}` : "Get testnet ETH",
       body: faucet ? (
         <>
           Free, from the{" "}
@@ -59,9 +61,9 @@ export default function GetStarted({
           . Testnet ETH only: never send real funds.
         </>
       ) : (
-        network.chain.testnet === false ? "Keep ETH on Ethereum Mainnet in your wallet for the deposit and gas. Testnet ETH cannot be used here." : "Testnet ETH only: never send real funds."
+        network.chain.testnet === false ? `Keep ${POOL_ASSET.symbol} on ${network.name} for the deposit${POOL_ASSET.kind === "erc20" ? " and native ETH for gas. A deposit first asks you to approve the exact token amount." : " and gas."}` : "Testnet ETH only: never send real funds."
       ),
-      done: !!bal && bal.value > 0n,
+      done: !!bal && bal.value > 0n && !!gasBalance && gasBalance.value > 0n,
     },
     {
       title: "Connect your wallet",

@@ -1,0 +1,124 @@
+{
+  "installCommand": "npm ci",
+  "buildCommand": "node verify-build.mjs",
+  "outputDirectory": "dist/public",
+  "functions": {
+    "api/index.js": {
+      "memory": 1024,
+      "maxDuration": 30,
+      "includeFiles": "dist/serverless/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/docs",
+      "destination": "/docs/index.html"
+    },
+    {
+      "source": "/docs/:chapter",
+      "destination": "/docs/:chapter/index.html"
+    },
+    {
+      "source": "/pools",
+      "destination": "/pools/index.html"
+    },
+    {
+      "source": "/pools/screening",
+      "destination": "/pools/screening/index.html"
+    },
+    {
+      "source": "/pools/funds-origin",
+      "destination": "/pools/funds-origin/index.html"
+    },
+    {
+      "source": "/pools/funds-origin/create",
+      "destination": "/pools/funds-origin/create/index.html"
+    },
+    {
+      "source": "/create-origin",
+      "destination": "/create-origin/index.html"
+    },
+    {
+      "source": "/verify-origin",
+      "destination": "/verify-origin/index.html"
+    },
+    {
+      "source": "/:path((?!assets/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/pools/funds-origin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/:page(create-origin|verify-origin)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/pools/:page(vault|portfolio|private-fund)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/privacy",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ]
+}

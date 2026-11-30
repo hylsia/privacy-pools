@@ -1,0 +1,122 @@
+{
+  "clientDate": "2026-11-24",
+  "scope": "Private Fund uses the existing Hylsia Privacy Pools protocol; supersedes the Aztec UI experiment",
+  "stack": {
+    "circuits": "Circom",
+    "proofSystem": "Groth16",
+    "prover": "snarkjs in a browser worker",
+    "contracts": "existing Solidity Hylsia pool/verifier deployments",
+    "wallet": "existing Hylsia EVM wallet and encrypted vault"
+  },
+  "independentAudit": false,
+  "auditDeferredAtUserRequest": true,
+  "auditFlagUsedAsTransferGate": false,
+  "newCircuitOrKeysGenerated": false,
+  "newMainnetContractsDeployed": false,
+  "mainnetTransactions": 0,
+  "polymarketCreditValidated": false,
+  "implemented": [
+    "existing-note funding and verified-backup new deposits",
+    "explicit Polymarket wallet/bridge/amount/fee review",
+    "relayer-only funding",
+    "one-participant, own-note cover and known-source-wallet reuse protection",
+    "proof-time and final submission privacy/session/review checks",
+    "encrypted funding receipts and manual recovery tracking",
+    "owner-wallet eligibility publication controls"
+  ],
+  "validation": {
+    "fullApplicationSuite": {
+      "passed": 819,
+      "files": 59,
+      "log": "/tmp/hylsia-own-private-fund-tests.log"
+    },
+    "applicationTypecheck": "passed",
+    "operatorScriptsTypecheck": "passed",
+    "productionBuild": "passed",
+    "trackedFrozenArtifactsUnchanged": 17,
+    "localRealProofAcceptance": {
+      "command": "npm run private-fund:e2e",
+      "passed": true,
+      "independentlyKeyedParticipant": "local fixture only",
+      "publisher": "wallet-signed actual ASP root",
+      "withdrawal": "real Groth16 proof / Solidity verifier / gas-paying relayer",
+      "rejectionsBeforeBroadcast": [
+        "no cover",
+        "source-wallet reuse",
+        "cancelled review"
+      ],
+      "backupAndChangeNoteRecovery": true,
+      "externalBridgeCalled": false,
+      "log": "/tmp/hylsia-own-private-fund-e2e.log"
+    },
+    "builtWorkerProofChecks": {
+      "protocols": [
+        "hylsia-pp-v1",
+        "hylsia-pp-v2-eth",
+        "hylsia-pp-v2-erc20"
+      ],
+      "validProofsPerProtocol": 2,
+      "mutatedPublicSignalsRejected": true,
+      "log": "/tmp/hylsia-own-private-fund-browser-prover.log"
+    },
+    "browserVisualQA": "unverified; exact local Chrome tab lookup returned browser host unavailable"
+  },
+  "unchangedExistingCoreFiles": [
+    "client/src/components/privacy/DepositPanel.tsx",
+    "client/src/components/pools/DashboardWallet.tsx",
+    "client/src/privacy/activityStore.ts",
+    "client/src/privacy/config.ts",
+    "shared/privacy/deployments.ts",
+    "server/privacy/config.ts",
+    "server/privacy/relayer.ts",
+    "server/privacy/asp.ts"
+  ],
+  "sharedFilesWithPrivateFundOnlyChanges": {
+    "client/src/privacy/PrivacyProvider.tsx": "funding metadata triggers added privacy guards; ordinary withdrawal branch retains existing behavior",
+    "client/src/components/privacy/WithdrawPanel.tsx": "privateFund=true adds privacy blockers; default withdrawal keeps both submission routes"
+  },
+  "release": {
+    "directory": "output/private-fund-release-v7",
+    "manifestSha256": "840413736dac442be5971cc1b8de86463e2981aaf07049712c364a06d0be73e4",
+    "files": 223,
+    "hashVerification": "passed",
+    "deployed": false
+  },
+  "publicServiceObservation": {
+    "eth": {
+      "ethereum": "no_relayer_key",
+      "robinhoodMainnet": "no_relayer_key"
+    },
+    "usdc": {
+      "ethereum": "no_relayer_key"
+    },
+    "usdg": {
+      "ethereum": "no_relayer_key",
+      "robinhoodMainnet": "no_relayer_key"
+    },
+    "liveEligibilityNotValidated": true
+  },
+  "remainingActivationDependencies": [
+    "hosting deployment access",
+    "dedicated runtime relayer signer provisioning and gas funding",
+    "authorized eligibility root publication",
+    "other real eligible participants",
+    "explicitly authorized bounded live Polymarket test"
+  ],
+  "sources": {
+    "client/src/App.tsx": "f2ddac52b03cd3a21c5897dbbe146574bbacc8ea503933e633cc9fd54095b769",
+    "client/src/areas.ts": "a0cdcb2ad55758ecb2447c421850856c8dd8a12a458b21d8416b83989ce48c54",
+    "client/src/pages/PrivateFund.tsx": "59e763de5d13facdac896f5f9399dace402a7607cc691e8567d31b50a3e79ec7",
+    "client/src/pages/private-fund-layout.css": "ffc3adaf556980d6147f3108058bca28a2a00703907cad57f2df7904c06d6e6b",
+    "client/src/privacy/privateFundWorkflow.ts": "439616cd10685dfb32b63751789b3ede6ab672e51531b8974b3c80ea7861559c",
+    "client/src/privacy/PrivacyProvider.tsx": "078cba2762e50ff4c592237bd6e4d49e9e5da7e14d38c61f4444bfac1bf27383",
+    "client/src/components/privacy/WithdrawPanel.tsx": "c9a97faaf963df80ac8c456e9f9fc29e6c5262ec540377d754aed4f6a8f563f2",
+    "client/src/components/pools/PoolsShell.tsx": "1eafc416d31acf8c3c1086d9c51729e1cb790bb378d69a3bca83ba9efe3961e5",
+    "scripts/privacy/v2/e2e.ts": "8488235a98aade4f5f2c349c25925ba64e43f4301320b2b75e513edb62f5971f",
+    "scripts/privacy/v2/package-private-fund.ts": "47f817a5f93fce2f221e5f32a4009077f526a5a5dc79938056432144fb28fc6b",
+    "docs/privacy-pools/private-fund.md": "aff6fefddbf38e7b2296d9b4dee5c86d433bc4724c8d28e1a5280fc6b4424f72",
+    "server/privacy/privateFundWorkspace.test.ts": "cb082986b0f56fec1695a0a1792e88c10eff187ab31201a7bc8b7368c2596d0c",
+    "server/privacy/privateFundPrivacy.test.ts": "6a3b45307e44f84bd4c95d046670e044ffcbf1f2a09e737d284119ee201a7e23",
+    "server/privacy/privateFundRouting.test.ts": "f6a061575dbbe1a4abf934ab250fcd589224a97521989ab7a6773ca175bd9cc5"
+  }
+}

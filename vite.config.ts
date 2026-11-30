@@ -4,9 +4,9 @@ import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin, type ViteDevServer } from "vite";
-import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
 import { siteSeoPlugin } from "./scripts/vite/siteSeo";
 import { englishWalletLocalePlugin } from "./scripts/vite/englishWalletLocale";
+import { moneroRuntimePlugin } from "./scripts/vite/moneroRuntime";
 import { DEPLOYMENTS } from "./shared/privacy/deployments";
 import { resolveViteNetworks } from "./shared/privacy/networks";
 
@@ -76,7 +76,7 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
 // /pools, /pools/* and /privacy handle notes, amounts and recipients: the collector is not injected into those pages,
 // its script records nothing while one is open (a session that starts elsewhere), and entries from them, or from the
 // privacy API (/api/trpc/privacy.*), are dropped here before anything is written to .manus-logs.
-const PRIVACY_PATH = /^\/(?:pools|privacy|docs)(?:\/|$)/;
+const PRIVACY_PATH = /^\/(?:pools|privacy|docs|verify-origin|create-origin)(?:\/|$)/;
 
 function pathOf(url: unknown): string | null {
   if (typeof url !== "string") return null;
@@ -216,10 +216,12 @@ function privacyNetworksCheck(): Plugin {
   };
 }
 
-const plugins = [privacyNetworksCheck(), englishWalletLocalePlugin(), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector(), siteSeoPlugin(PROJECT_ROOT)];
+// No global preview runtime: its parent-frame message channel must never see certificate/vault DOM.
+const plugins = [privacyNetworksCheck(), englishWalletLocalePlugin(), moneroRuntimePlugin(PROJECT_ROOT), react(), tailwindcss(), jsxLocPlugin(), vitePluginManusDebugCollector(), siteSeoPlugin(PROJECT_ROOT)];
 
 export default defineConfig({
   plugins,
+  worker: { format: "es" },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),

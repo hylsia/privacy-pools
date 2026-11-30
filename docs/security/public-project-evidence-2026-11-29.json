@@ -1,0 +1,187 @@
+{
+  "checkedAt": "2026-11-29T11:27:25.860950+00:00",
+  "clientDate": "2026-11-29",
+  "timezone": "Asia/Makassar",
+  "token": {
+    "symbol": "HYL",
+    "chainId": 4663,
+    "address": "0xaecf9909e55f5e98b84a9a737db0238b87393e1a",
+    "source": "user-provided address; Robinhood explorer token page confirms Hylsia (HYL)",
+    "explorer": "https://robinhoodchain.blockscout.com/token/0xaecf9909e55f5e98b84a9a737db0238b87393e1a"
+  },
+  "github": {
+    "repository": "https://github.com/hylsia/privacy-pools",
+    "public": true,
+    "homepageBefore": null,
+    "homepageAfter": "https://hylsiapools.tech",
+    "writeResult": "PATCH succeeded and fresh GET confirmed",
+    "localOrigin": "https://github.com/nemesisd-d/privacy-hylsia.git",
+    "localOriginHttp": 404,
+    "historyOrReleasesModified": false
+  },
+  "sourceVerification": {
+    "ethereumBlockscout": [
+      {
+        "chainId": 1,
+        "address": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+        "http": 200,
+        "name": "PrivacyPoolV2ETH",
+        "is_verified": true,
+        "is_fully_verified": true,
+        "verified_at": "2026-11-21T18:53:18.620424Z"
+      },
+      {
+        "chainId": 1,
+        "address": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+        "http": 200,
+        "name": "PrivacyPoolV2ERC20",
+        "is_verified": true,
+        "is_fully_verified": true,
+        "verified_at": "2026-11-23T17:34:09.283178Z"
+      },
+      {
+        "chainId": 1,
+        "address": "0x3482C211042894457b48F1870Fc83731cd085B13",
+        "http": 200,
+        "name": "WithdrawVerifierV2ETH",
+        "is_verified": true,
+        "is_fully_verified": true,
+        "verified_at": "2026-11-21T18:44:15.303562Z"
+      },
+      {
+        "chainId": 1,
+        "address": "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+        "http": 200,
+        "name": "CommitmentVerifierV2ETH",
+        "is_verified": true,
+        "is_fully_verified": true,
+        "verified_at": "2026-11-21T18:52:08.202681Z"
+      },
+      {
+        "chainId": 1,
+        "address": "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085",
+        "http": 200,
+        "name": "PoseidonT3",
+        "is_verified": true,
+        "is_fully_verified": false,
+        "verified_at": "2026-11-21T18:21:50.087138Z"
+      },
+      {
+        "chainId": 1,
+        "address": "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB",
+        "http": 200,
+        "name": "PoseidonT4",
+        "is_verified": true,
+        "is_fully_verified": false,
+        "verified_at": "2026-11-21T18:22:46.749207Z"
+      },
+      {
+        "chainId": 1,
+        "address": "0x02845158aef237047B741af64178494fe2757fFA",
+        "http": 200,
+        "name": "PrivacyPoolV2ERC20",
+        "is_verified": true,
+        "is_fully_verified": true,
+        "verified_at": "2026-11-23T17:34:07.005892Z"
+      }
+    ],
+    "robinhoodSourcify": [
+      {
+        "chainId": 4663,
+        "address": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+        "http": 200,
+        "match": "exact_match",
+        "runtimeMatch": "exact_match",
+        "creationMatch": "match",
+        "verifiedAt": "2026-11-22T13:55:13Z"
+      },
+      {
+        "chainId": 4663,
+        "address": "0x02845158aef237047B741af64178494fe2757fFA",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0x02845158aef237047B741af64178494fe2757fFA",
+        "http": 200,
+        "match": "exact_match",
+        "runtimeMatch": "exact_match",
+        "creationMatch": "match",
+        "verifiedAt": "2026-11-23T17:33:30Z"
+      },
+      {
+        "chainId": 4663,
+        "address": "0x3482C211042894457b48F1870Fc83731cd085B13",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0x3482C211042894457b48F1870Fc83731cd085B13",
+        "http": 200,
+        "match": "exact_match",
+        "runtimeMatch": "exact_match",
+        "creationMatch": "exact_match",
+        "verifiedAt": "2026-11-22T13:55:06Z"
+      },
+      {
+        "chainId": 4663,
+        "address": "0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0x0170A74750475BF45DEd1b1873d63Ca583EE42Ea",
+        "http": 200,
+        "match": "exact_match",
+        "runtimeMatch": "exact_match",
+        "creationMatch": "exact_match",
+        "verifiedAt": "2026-11-22T13:55:09Z"
+      },
+      {
+        "chainId": 4663,
+        "address": "0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0xCd9C4359AEc7C1C778Dea7E95C22B2C509Eea085",
+        "error": "HTTP Error 404: Not Found"
+      },
+      {
+        "chainId": 4663,
+        "address": "0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0x250E9cb1ddbcca6c2ADB24f34a351daBA7E0DCeB",
+        "error": "HTTP Error 404: Not Found"
+      },
+      {
+        "chainId": 4663,
+        "address": "0xaecf9909e55f5e98b84a9a737db0238b87393e1a",
+        "url": "https://sourcify.dev/server/v2/contract/4663/0xaecf9909e55f5e98b84a9a737db0238b87393e1a",
+        "error": "HTTP Error 404: Not Found"
+      }
+    ],
+    "robinhoodBlockscoutApiHttp": 403,
+    "robinhoodExplorerVerificationBadgeConfirmed": false
+  },
+  "website": {
+    "initialHtmlIncludesFullTokenAndGitHub": true,
+    "deploymentDocumentationIncludesNativeExplorerAndSourceLinks": true,
+    "productionGet": {
+      "url": "https://www.hylsiapools.tech/",
+      "http": 200,
+      "server": "Vercel",
+      "tokenInHtml": false,
+      "githubInHtml": false
+    },
+    "hostingDeployed": false,
+    "hostingBlocker": "No linked Vercel project or authenticated Vercel CLI/token in this workspace"
+  },
+  "validation": {
+    "defaultTestsPassed": 1160,
+    "defaultOptInTestsSkipped": 8,
+    "targetedHtmlTestsPassed": 19,
+    "appTypeCheck": "passed",
+    "staticRendererTypeCheck": "passed",
+    "productionBuild": "passed",
+    "frozenTrackedHashesUnchanged": 17,
+    "browser": {
+      "widths": [
+        1280,
+        390
+      ],
+      "javascript": [
+        false,
+        true
+      ],
+      "footerFullAddressAndGitHub": "passed",
+      "deploymentExplorerAndSourcifyLinks": "passed",
+      "overflow": "none in footer or contract cards",
+      "pageErrors": []
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "result": "passed",
+  "protocol": "hylsia-pp-v2-erc20",
+  "chainId": 4663,
+  "assetId": "usdg",
+  "token": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "decimals": 6,
+  "releaseId": "27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77",
+  "artifactManifestSha256": "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+  "contractSourceSha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37",
+  "finalKeyProofs": 9,
+  "publicInputMutationsRejected": 46,
+  "accountingTestsPassed": 19,
+  "finalKeyContractTestsPassed": 6,
+  "canonicalTokenForkPassed": true,
+  "forkUsesRealIssuerToken": true,
+  "forkUsesMockVerifiers": true,
+  "finalKeyTestsUseRealGroth16Verifiers": true,
+  "mainnetTransactionsInAcceptance": 0,
+  "independentReview": false,
+  "rawContractResults": {
+    "path": "docs/security/erc20-contract-acceptance-output.json",
+    "sha256": "6d51e27ce261aef3a43e17f5b0b139039690f391a800cff383b5e185f418341c"
+  },
+  "proofFixtures": {
+    "path": "releases/robinhood-mainnet-usdg-v2-2026-11-23/acceptance/fixtures/v2/pool.json",
+    "sha256": "37d1c257bf71936aab91af61ce84ca5a07c45e4ff86d6d93eb51ffa07353d47d"
+  },
+  "testSources": {
+    "contracts/test/PrivacyPoolV2ERC20.t.sol": "61ac7c7f84b6aacf9413d9c2785b8121c4eae4b4251df01a9af97906d19a0688",
+    "contracts/test/PrivacyPoolV2ERC20FinalKeys.t.sol": "995b914bbc911c576463a4e0789dc31e2bad335980ce0b96c211eb09a1eb5109",
+    "contracts/test/PrivacyPoolV2ERC20Fork.t.sol": "6c56080f6d3d5ae12bd065f8c5ce3cb60cf03e66edb827b8919e000ded6a7aab"
+  }
+}

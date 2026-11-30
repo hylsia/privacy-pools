@@ -1,0 +1,78 @@
+{
+  "clientDate": "2026-11-25",
+  "scope": "Private Fund USDC/USDT selection and per-asset network-status cache; local dashboard updated",
+  "dashboard": "http://127.0.0.1:4317/pools/private-fund?environment=ethereum-mainnet&asset=usdc",
+  "assets": {
+    "usdc": {
+      "chainId": 1,
+      "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "registeredDeployment": true,
+      "livePoolReadAvailable": true,
+      "relayerAvailable": true,
+      "aspRoot": "0",
+      "stateLeaves": "0"
+    },
+    "usdt": {
+      "chainId": 1,
+      "token": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+      "decimals": 6,
+      "issuerSource": "https://tether.to/en/supported-protocols/",
+      "pool": null,
+      "registeredDeployment": false,
+      "selectionOpensPendingPoolView": true,
+      "depositAndFundingControlsAvailable": false,
+      "usesUsdcPoolOrSigner": false
+    }
+  },
+  "bridgeSupportedAssetsRead": {
+    "endpoint": "https://bridge.polymarket.com/supported-assets",
+    "ethereumUsdcListed": true,
+    "ethereumUsdtListed": true,
+    "walletOrDestinationSubmitted": false,
+    "note": "Bridge support does not activate an undeployed Hylsia token pool"
+  },
+  "tokenSelection": {
+    "verticalLayout": true,
+    "locksVaultBeforeChangingToken": true,
+    "requiresFullReloadForAssetHeadersAndProofScope": true,
+    "blockedDuringAnOperation": true,
+    "doesNotSubmitApprovalsDepositsOrTransfers": true
+  },
+  "networkStatusCache": {
+    "previousIssue": "One process-wide privacy.networks promise could return another asset's cached response",
+    "fix": "Memoized responses keyed by the request-local asset; pool reset clears all asset entries",
+    "offlineRegressionTests": "both asset request orders passed",
+    "liveRequestOrderVerified": ["usdt", "usdc", "usdt", "usdc"],
+    "usdtNetworksEmpty": true,
+    "usdcDeploymentAndRelayerPreserved": true
+  },
+  "validation": {
+    "applicationTypecheck": "passed",
+    "operatorScriptsTypecheck": "passed",
+    "productionBuild": "passed",
+    "fullSuite": { "files": 62, "passed": 851 },
+    "releaseFileHashesVerified": 224,
+    "browserVisualCheck": "passed on the local dashboard",
+    "browserSelectionCheck": "USDC selected; USDT opened its pending view without funding controls; returning to USDC restored its pool, funding workspace and available relayer quote"
+  },
+  "release": {
+    "directory": "output/private-fund-release-v14",
+    "manifestSha256": "9c55863428360092c609ffb1d16fbeff8aa78bce81735a53c57a2e7d4cc9d0ed",
+    "files": 224,
+    "supersedesV13": true,
+    "publiclyDeployed": false
+  },
+  "iconSource": "https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/svg/color/usdt.svg",
+  "mainnetContractsDeployed": 0,
+  "transactionsSigned": 0,
+  "transactionsBroadcast": 0,
+  "polymarketFundingValidated": false,
+  "usdtActivationStillRequired": [
+    "USDT-specific release preparation and deployment validation",
+    "USDT allowance and token compatibility acceptance",
+    "Deployment and exact registration of its own token-bound pool",
+    "Explicit dedicated USDT relayer provisioning and gas funding",
+    "Eligible deposits, cover and published ASP root before funding"
+  ]
+}

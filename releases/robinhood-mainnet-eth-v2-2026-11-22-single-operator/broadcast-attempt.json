@@ -1,0 +1,12 @@
+{
+  "status": "confirmed",
+  "releaseId": "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  "chainId": 4663,
+  "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "nonce": 0,
+  "startedAt": "2026-11-22T13:44:50.444Z",
+  "confirmedAt": "2026-11-22T13:49:34.616Z",
+  "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+  "poolReceiptBlock": "120668703",
+  "explorerVerification": "pending-reconciliation"
+}

@@ -1,0 +1,83 @@
+{
+  "clientDate": "2026-11-24",
+  "runtime": "loopback-only; not a public deployment",
+  "base": "http://127.0.0.1:4317",
+  "rpc": "https://rpc.mevblocker.io",
+  "requests": "Public reads only; no user note, wallet or destination submitted",
+  "health": {
+    "ok": true,
+    "mode": "mainnet-loopback",
+    "relayer": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+    "asset": "USDC",
+    "chainId": 1,
+    "automaticPublisher": false
+  },
+  "reports": [
+    {
+      "endpoint": "privacy.relayer.quote",
+      "status": 200,
+      "data": {
+        "quotes": [
+          {
+            "chainId": 1,
+            "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+            "available": true,
+            "reason": null,
+            "relayer": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+            "feeBps": 50,
+            "minFeeWei": "1000000",
+            "expiresAt": 1795530472
+          }
+        ]
+      }
+    },
+    {
+      "endpoint": "privacy.asp.status",
+      "status": 200,
+      "data": {
+        "pools": [
+          {
+            "chainId": 1,
+            "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+            "confirmations": 12,
+            "memberCount": 0,
+            "localRoot": "14156904049083177897993991193038320785626429210422679697745946316095169011745",
+            "onChainRoot": "0",
+            "onChainIsCurrent": false,
+            "canPublish": false,
+            "publishBlock": "no_key",
+            "head": "26485538",
+            "screening": {
+              "walletPublishable": true,
+              "publicationMode": "wallet",
+              "policyVersion": 1,
+              "delaySeconds": 3600,
+              "confirmations": 12,
+              "autoPublish": {
+                "running": false,
+                "seconds": 0
+              },
+              "exclusions": "none",
+              "snapshot": {
+                "asOfBlock": "26485538",
+                "asOfTime": 1795529567,
+                "considered": 0,
+                "memberCount": 0,
+                "waiting": 0,
+                "root": "14156904049083177897993991193038320785626429210422679697745946316095169011745",
+                "cid": "hylsia-asp:v1;n=0;x=;asOf=26485538;t=1795529567;delay=3600;conf=12"
+              },
+              "current": null,
+              "rootDue": false,
+              "readmitted": 0,
+              "excluded": [],
+              "settling": false,
+              "next": null
+            }
+          }
+        ],
+        "unavailable": []
+      }
+    }
+  ]
+}

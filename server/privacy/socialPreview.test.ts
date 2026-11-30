@@ -112,6 +112,7 @@ describe("US-English metadata and original share artwork", () => {
     for (const p of [
       "/pools/vault",
       "/pools/portfolio",
+      "/pools/private-fund",
       "/privacy",
       "/api/trpc",
       "/health/ready",

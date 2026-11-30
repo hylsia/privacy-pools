@@ -1,0 +1,23 @@
+{
+  "retrievedAt": "2026-11-22T15:06:29.583758+00:00",
+  "assets": [
+    {
+      "file": "usdg.png",
+      "sourceUrl": "https://424565.fs1.hubspotusercontent-na1.net/hubfs/424565/GDN_USDG_Token_32x32.png",
+      "brandPage": "https://globaldollar.com/brand",
+      "sha256": "1873e7469ee4b55247aa6c65a93b6127953a55697f9cce2e2f072b8a556ed2da",
+      "bytes": 643,
+      "unmodified": true,
+      "notes": "Official USDG token icon, 32x32 PNG; use at 32px or smaller to avoid upscaling."
+    },
+    {
+      "file": "usdc.svg",
+      "sourceUrl": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/Pressroom/brandkit/logo-downloads/usdc.zip",
+      "brandPage": "https://www.circle.com/pressroom",
+      "sha256": "fe4f9d5f34ef4ebeb5d80e1f5ff63dcaf5a0d5495f4adf206e4c3011d1f5c57d",
+      "bytes": 1309,
+      "unmodified": true,
+      "notes": "Unmodified Token Logo/USDC Token.svg from official Circle brand kit. Circle token-logo guideline states minimum 32px display height."
+    }
+  ]
+}

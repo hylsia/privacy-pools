@@ -5,7 +5,9 @@ import { usePrivacy, type OpStage } from "@/privacy/PrivacyProvider";
 import { explorerTxUrl } from "@/privacy/config";
 import { networkById } from "@shared/privacy/networks";
 import { useActivePool } from "./PrivacyCheck";
+import { POOL_ASSET } from "@/privacy/config";
 import { INSET, QUIET_HOVER, TONE_TEXT } from "./ui";
+import { withdrawalPrivacySummary } from "@/privacy/guidance";
 
 const STAGES: { key: OpStage[]; label: string }[] = [
   { key: ["preparing"], label: "Prepare" },
@@ -21,13 +23,18 @@ const KIND_WORD = { deposit: "Deposit", withdraw: "Withdrawal", ragequit: "Rageq
  * when it started) and links that network's explorer, whatever the vault shows while it runs.
  */
 export default function OpStatus({ kind }: { kind: "deposit" | "withdraw" | "ragequit" }) {
-  const { op, resetOp } = usePrivacy();
+  const { op, resetOp, sync } = usePrivacy();
   const active = useActivePool();
   if (op.kind !== kind || op.stage === "idle") return null;
 
   const done = op.stage === "confirmed";
   const failed = op.stage === "failed";
-  const activeIdx = STAGES.findIndex((s) => s.key.includes(op.stage));
+  const unknown = op.stage === "unknown";
+  const stages: typeof STAGES = kind === "deposit" ? [
+    ...(POOL_ASSET.kind === "erc20" ? [{ key: ["awaiting_approval", "approval_pending"] as OpStage[], label: "Approve token" }] : []),
+    { key: ["awaiting_wallet", "submitting"], label: "Deposit" }, { key: ["pending"], label: "Confirm" },
+  ] : STAGES;
+  const activeIdx = stages.findIndex((s) => s.key.includes(op.stage));
   // the operation's chain (set on every step); an operation that does not name one runs on the active pool
   const chainId = op.chainId ?? active?.chainId;
   const network = chainId !== undefined ? networkById(chainId) : null;
@@ -41,7 +48,7 @@ export default function OpStatus({ kind }: { kind: "deposit" | "withdraw" | "rag
         </p>
       )}
       <ol className="mb-2.5 flex flex-wrap items-center gap-1.5 text-xs font-medium">
-        {STAGES.map((s, i) => {
+        {stages.map((s, i) => {
           const state = done || (activeIdx > i && !failed) ? "done" : activeIdx === i && !failed ? "active" : "todo";
           return (
             <li
@@ -67,13 +74,13 @@ export default function OpStatus({ kind }: { kind: "deposit" | "withdraw" | "rag
           <p className={`break-words ${failed ? TONE_TEXT.destructive : "text-foreground"}`}>{failed ? op.error : op.message}</p>
           {/* the crowd the association-set proof was made in, once it is built (the small-set question says it itself) */}
           {op.crowd !== undefined && !failed && op.stage !== "preparing" && (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className={`mt-1 text-xs ${op.crowd === 1 ? TONE_TEXT.destructive : "text-muted-foreground"}`}>
               Association set: {op.crowd.toLocaleString("en-US")} {op.crowd === 1 ? "deposit" : "deposits"}
               {network ? ` in the ${network.name} pool` : ""}
               {op.announcedOut
                 ? ` (not counting ${op.announcedOut.toLocaleString("en-US")} more that the root on-chain holds but the operator says it will exclude: this app would not withdraw them)`
                 : ""}
-              . The proof shows your deposit is one of them, not which one; amounts and timing can still narrow it.
+              . {withdrawalPrivacySummary(op.crowd)}
             </p>
           )}
           {op.stage === "downloading" && op.progress && (
@@ -84,6 +91,10 @@ export default function OpStatus({ kind }: { kind: "deposit" | "withdraw" | "rag
               </p>
             </div>
           )}
+          {!done && !failed && !unknown && kind === "withdraw" && (
+            <p className="mt-1 text-xs text-muted-foreground">Keep this tab open until the transaction is submitted. If the page reloads, unlock this vault and sync to check its outcome before retrying.</p>
+          )}
+          {unknown && <Button size="sm" variant="outline" className="mt-2 rounded-full" onClick={() => void sync()}>Sync withdrawal status</Button>}
           {op.stage === "proving" && (
             <p className="mt-1 text-xs text-muted-foreground">Your secrets never leave this device. Proving can take a few seconds depending on your hardware.</p>
           )}
@@ -93,7 +104,7 @@ export default function OpStatus({ kind }: { kind: "deposit" | "withdraw" | "rag
             </a>
           )}
         </div>
-        {(done || failed) && (
+        {(done || failed || unknown) && (
           <Button size="sm" variant="ghost" className={`rounded-full ${QUIET_HOVER}`} onClick={resetOp}>
             Dismiss
           </Button>

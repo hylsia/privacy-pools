@@ -1,0 +1,21 @@
+{
+  "mode": "built-in image generation",
+  "status": "Development update; planned funding, not a live launch",
+  "finalImages": [
+    {
+      "file": "announcement-cover-v1.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1649791,
+      "sha256": "4fee6fca28899555fa0acc3dfe5e18d940891db3fd73bb4587108f5d7d516375"
+    },
+    {
+      "file": "planned-funding-flow-v2.png",
+      "width": 1672,
+      "height": 941,
+      "bytes": 1736964,
+      "sha256": "45ee01d697360c35819c1dc1164b46d91850873a1eb0716b326ad6a7cdbd552d"
+    }
+  ],
+  "prompts": "prompts.txt"
+}

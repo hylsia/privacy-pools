@@ -1,0 +1,11 @@
+{
+  "chainId": 1,
+  "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+  "assetId": "usdc",
+  "maxDeposit": "100",
+  "maxPoolBalance": "1000",
+  "depositAmounts": ["50", "100"],
+  "allowCustomAmounts": true,
+  "refreshIntervalMs": 15000,
+  "comparisonMaxAgeMs": 30000
+}

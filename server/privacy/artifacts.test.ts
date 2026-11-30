@@ -291,3 +291,203 @@ describe("protocol-bound proving-artifact downloads", () => {
     );
   });
 });
+
+class MemoryArtifactCache {
+  readonly entries = new Map<string, Response>();
+  get = vi.fn(async (key: string) => this.entries.get(key)?.clone());
+  put = vi.fn(async (key: string, response: Response) => {
+    this.entries.set(key, response.clone());
+  });
+  delete = vi.fn(async (key: string) => {
+    this.entries.delete(key);
+  });
+}
+
+describe("verified artifact cache across loader sessions", () => {
+  it("reuses public files after a reload while fetching and validating the manifest again", async () => {
+    const pub = published();
+    const cache = new MemoryArtifactCache();
+    const binding = { protocol: PROTOCOL_VERSION, vkeySha256: pub.pins };
+    const original = await createArtifactLoader(
+      binding,
+      pub.fetcher,
+      cache
+    ).loadArtifacts("withdraw");
+    expect(cache.entries.size).toBe(3);
+    pub.fetcher.mockClear();
+    const progress = vi.fn();
+    const reused = await createArtifactLoader(
+      binding,
+      pub.fetcher,
+      cache
+    ).loadArtifacts("withdraw", progress);
+    expect(reused).toEqual(original);
+    expect(pub.fetcher.mock.calls.map(([path]) => path)).toEqual([
+      "/zk/manifest.json",
+    ]);
+    expect(progress).toHaveBeenCalledWith({
+      file: "withdraw.zkey",
+      loaded: original.zkey.length,
+      total: original.zkey.length,
+    });
+    expect(
+      [...cache.entries.keys()].every(
+        key =>
+          key.includes(PROTOCOL_VERSION) &&
+          key.includes(sha(text(pub.manifest)))
+      )
+    ).toBe(true);
+  });
+
+  it.each(["corrupt", "truncated", "oversized"])(
+    "evicts a %s cache entry and downloads a verified replacement",
+    async damage => {
+      const pub = published();
+      const cache = new MemoryArtifactCache();
+      const binding = { protocol: PROTOCOL_VERSION, vkeySha256: pub.pins };
+      await createArtifactLoader(binding, pub.fetcher, cache).loadArtifacts(
+        "withdraw"
+      );
+      const key = [...cache.entries.keys()].find(key =>
+        key.endsWith("/withdraw.zkey")
+      )!;
+      const original = pub.files.get("/zk/withdraw.zkey")!;
+      const damaged =
+        damage === "corrupt"
+          ? original.map(byte => byte ^ 1)
+          : damage === "truncated"
+            ? original.slice(1)
+            : new Uint8Array(original.length + 1);
+      cache.entries.set(key, new Response(damaged));
+      pub.fetcher.mockClear();
+      const restored = await createArtifactLoader(
+        binding,
+        pub.fetcher,
+        cache
+      ).loadArtifacts("withdraw");
+      expect(restored.zkey).toEqual(original);
+      expect(cache.delete).toHaveBeenCalledWith(key);
+      expect(pub.fetcher.mock.calls.map(([path]) => path)).toEqual([
+        "/zk/manifest.json",
+        "/zk/withdraw.zkey",
+      ]);
+    }
+  );
+
+  it("fails closed when both the cache and download are corrupt, keeping the failed bytes out of storage", async () => {
+    const pub = published();
+    const cache = new MemoryArtifactCache();
+    const binding = { protocol: PROTOCOL_VERSION, vkeySha256: pub.pins };
+    await createArtifactLoader(binding, pub.fetcher, cache).loadArtifacts(
+      "withdraw"
+    );
+    const key = [...cache.entries.keys()].find(key =>
+      key.endsWith("/withdraw.vkey.json")
+    )!;
+    const bad = pub.files.get("/zk/withdraw.vkey.json")!.map(byte => byte ^ 1);
+    cache.entries.set(key, new Response(bad));
+    pub.files.set("/zk/withdraw.vkey.json", bad);
+    pub.fetcher.mockClear();
+    await expect(
+      createArtifactLoader(binding, pub.fetcher, cache).loadArtifacts(
+        "withdraw"
+      )
+    ).rejects.toThrow("Integrity check");
+    expect(cache.entries.has(key)).toBe(false);
+    expect(pub.fetcher.mock.calls.map(([path]) => path)).toEqual([
+      "/zk/manifest.json",
+      "/zk/withdraw.vkey.json",
+    ]);
+  });
+
+  it("keeps verified network loading available if cache reads or writes fail", async () => {
+    const pub = published();
+    const cache = new MemoryArtifactCache();
+    cache.get.mockRejectedValue(new Error("storage disabled"));
+    cache.put.mockRejectedValue(new Error("quota"));
+    await expect(
+      createArtifactLoader(
+        { protocol: PROTOCOL_VERSION },
+        pub.fetcher,
+        cache
+      ).loadArtifacts("withdraw")
+    ).resolves.toHaveProperty("zkey");
+    expect(pub.fetcher).toHaveBeenCalledTimes(4);
+  });
+
+  it("cannot bypass a changed manifest or deployment pin with files from a previous session", async () => {
+    const pub = published();
+    const cache = new MemoryArtifactCache();
+    await createArtifactLoader(
+      { protocol: PROTOCOL_VERSION, vkeySha256: pub.pins },
+      pub.fetcher,
+      cache
+    ).loadArtifacts("withdraw");
+    cache.get.mockClear();
+    await expect(
+      createArtifactLoader(
+        {
+          protocol: PROTOCOL_VERSION,
+          vkeySha256: { ...pub.pins, withdraw: "f".repeat(64) },
+        },
+        pub.fetcher,
+        cache
+      ).loadArtifacts("withdraw")
+    ).rejects.toThrow("pool deployment");
+    expect(cache.get).not.toHaveBeenCalled();
+    pub.manifest.builtAt = "2026-11-23T00:00:00Z";
+    pub.fetcher.mockClear();
+    await createArtifactLoader(
+      { protocol: PROTOCOL_VERSION, vkeySha256: pub.pins },
+      pub.fetcher,
+      cache
+    ).loadArtifacts("withdraw");
+    expect(pub.fetcher).toHaveBeenCalledTimes(4);
+    expect(cache.entries.size).toBe(6);
+  });
+
+  it("isolates final ETH and ERC-20 protocols and distinct release identities", async () => {
+    const { V2_ETH_PROTOCOL, V2_ERC20_PROTOCOL, protocolDefinition } =
+      await import("../../shared/privacy/protocols");
+    const cache = new MemoryArtifactCache();
+    for (const [protocol, releaseId] of [
+      [V2_ETH_PROTOCOL, "a".repeat(64)],
+      [V2_ERC20_PROTOCOL, "b".repeat(64)],
+      [V2_ETH_PROTOCOL, "c".repeat(64)],
+    ] as const) {
+      const pub = published();
+      const base = protocolDefinition(protocol).artifactBase + "/" + releaseId;
+      const manifest = {
+        ...pub.manifest,
+        protocol,
+        releaseId,
+        status: "ceremony-verified",
+        productionReady: false,
+      };
+      const fetcher = vi.fn(async (path: string) => {
+        if (path === base + "/manifest.json") return Response.json(manifest);
+        const file = pub.files.get(path.replace(base, "/zk"));
+        return file
+          ? new Response(file.slice())
+          : new Response(null, { status: 404 });
+      });
+      await createArtifactLoader(
+        {
+          protocol,
+          releaseId,
+          manifestSha256: sha(text(manifest)),
+          vkeySha256: pub.pins,
+        },
+        fetcher,
+        cache
+      ).loadArtifacts("commitment");
+      expect(fetcher).toHaveBeenCalledTimes(4);
+      expect(
+        [...cache.entries.keys()].some(key =>
+          key.includes(`${protocol}/${releaseId}/`)
+        )
+      ).toBe(true);
+    }
+    expect(cache.entries.size).toBe(9);
+  });
+});

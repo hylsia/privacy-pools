@@ -1,0 +1,26 @@
+[Unit]
+Description=Hylsia Ethereum USDC dedicated ASP publisher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hylsia-asp
+Group=hylsia-asp
+WorkingDirectory=/opt/hylsia
+EnvironmentFile=/etc/hylsia/asp-worker.env
+RuntimeDirectory=hylsia-asp
+RuntimeDirectoryMode=0700
+Environment=ASP_WORKER_LOCK_FILE=/run/hylsia-asp/worker.lock
+ExecStart=/usr/bin/node /opt/hylsia/dist/asp-worker.mjs --run
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/run/hylsia-asp
+
+[Install]
+WantedBy=multi-user.target

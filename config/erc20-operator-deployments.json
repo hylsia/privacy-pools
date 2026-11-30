@@ -1,0 +1,29 @@
+[
+  {
+    "chainId": 4663,
+    "assetId": "usdg",
+    "releaseId": "27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77",
+    "artifactManifestSha256": "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+    "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "evidencePath": "docs/security/robinhood-mainnet-usdg-v2-2026-11-23-authorization.json",
+    "evidenceSha256": "6c981ba5d482ff683baad3db13f8d3c11af8ecc1b94e8a54c709ad16a2b3b527"
+  },
+  {
+    "chainId": 1,
+    "assetId": "usdc",
+    "releaseId": "8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487",
+    "artifactManifestSha256": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+    "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "evidencePath": "docs/security/ethereum-mainnet-usdc-v2-2026-11-23-authorization.json",
+    "evidenceSha256": "ba29fb624afa9ad591f31466420a5024dcbc4443d9072a7640e9e145b87bd8e0"
+  },
+  {
+    "chainId": 1,
+    "assetId": "usdg",
+    "releaseId": "00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857",
+    "artifactManifestSha256": "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+    "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "evidencePath": "docs/security/ethereum-mainnet-usdg-v2-2026-11-23-authorization.json",
+    "evidenceSha256": "10c77b90a5e559d80714384a7f59d15a311641cda1ec034d1b595a84d2d0f13b"
+  }
+]

@@ -16,7 +16,7 @@ import { anvil, anvilB, ethereumMainnet, robinhoodMainnet, robinhoodTestnet, SUP
 import { computeScope } from "./context";
 import { mainnetReleaseRefusal } from "./mainnetRelease";
 import { PROTOCOL_VERSION } from "./constants";
-import { readPrivacyProtocol, V2_PROTOCOL, V2_ETH_PROTOCOL, type PrivacyProtocol } from "./protocols";
+import { readPrivacyProtocol, V2_PROTOCOL, isFinalV2Protocol, type PrivacyProtocol } from "./protocols";
 import type { PoolDeployment } from "./deploymentTypes";
 
 // ─── registry ─────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ export interface NetworkInfo {
   walletDocsUrl: string | null;
   walletHint: string | null;
   /** "robinhood": the official feather (compact spaces) or plate; "monogram": a neutral initial, never another logo */
-  mark: "robinhood" | "monogram";
+  mark: "robinhood" | "ethereum" | "monogram";
   /** confirmations before the association-set screening policy considers a deposit */
   aspConfirmations: number;
   /**
@@ -94,13 +94,15 @@ export const NETWORKS: readonly NetworkInfo[] = Object.freeze([
     explorer: { url: "https://robinhoodchain.blockscout.com", name: "Robinhood Chain Explorer" },
     faucet: null,
     walletDocsUrl: "https://docs.robinhood.com/chain/add-network-to-wallet/",
-    walletHint: "Mainnet migration in preparation; no pool is deployed by this build.",
+    walletHint: "Use ETH on Robinhood Chain for deposits and gas. Testnet ETH cannot be used here.",
     mark: "robinhood",
     aspConfirmations: 1,
     aspInclusionDelaySeconds: 3_600,
     reorgWindow: 20,
-    // Conservative initial scan span; provider limits are not assumed equal to testnet's.
-    logChunk: 10_000n,
+    // A week here is millions of blocks: 10,000-block chunks exceeded the API's 8 s cold-start deadline.
+    // fetchPoolEvents uses address-only queries on this chain (measured 2026-11-29), strictly decodes the pool ABI
+    // locally and halves this span on range/response-size limits for stricter configured providers.
+    logChunk: 10_000_000n,
     minLogChunk: 500n,
   }),
   network({
@@ -114,8 +116,8 @@ export const NETWORKS: readonly NetworkInfo[] = Object.freeze([
     explorer: { url: "https://etherscan.io", name: "Etherscan" },
     faucet: null,
     walletDocsUrl: "https://ethereum.org/wallets/",
-    walletHint: "Mainnet preparation; no native ETH pool is recorded by this build.",
-    mark: "monogram",
+    walletHint: "Use ETH on Ethereum for deposits and gas. Testnet ETH cannot be used here.",
+    mark: "ethereum",
     aspConfirmations: 12,
     aspInclusionDelaySeconds: 3_600,
     reorgWindow: 64,
@@ -355,7 +357,7 @@ function asBlockNumber(v: unknown): bigint | null {
 
 function scopeMatches(record: PoolDeployment, pool: Address, chainId: number): boolean {
   try {
-    return BigInt(record.scope) === computeScope(pool, chainId);
+    return BigInt(record.scope) === computeScope(pool, chainId, record.asset);
   } catch {
     return false;
   }
@@ -466,7 +468,7 @@ function resolveOne(
     problems.push("candidate_protocol_public");
     warnings.push("The v2 development protocol is available on local loopback chains only");
   }
-  if (pool && protocol === V2_ETH_PROTOCOL && (!recordInUse || !/^[0-9a-f]{64}$/.test(record?.releaseId ?? "")
+  if (pool && isFinalV2Protocol(protocol) && (!recordInUse || !/^[0-9a-f]{64}$/.test(record?.releaseId ?? "")
     || !/^[0-9a-f]{64}$/.test(record?.artifactManifestSha256 ?? "")
     || !/^[0-9a-f]{64}$/.test(record?.vkeySha256?.withdraw ?? "") || !/^[0-9a-f]{64}$/.test(record?.vkeySha256?.commitment ?? ""))) {
     problems.push("missing_release_binding");

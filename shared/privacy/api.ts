@@ -8,6 +8,8 @@
  * call.
  */
 import type { Address, Hex } from "viem";
+import type { ASPAutomation } from "./aspAutomation";
+import type { ApplicationDepositPolicy } from "./applicationPolicy";
 import type { PoolActivity, PoolDetail, PoolInterval, PoolSummary } from "../../server/privacy/pools"; // type-only
 import type { ASPStatus, PublicAssociationSet } from "../../server/privacy/asp"; // type-only
 import type { ExclusionReason, RootStatus } from "./screening"; // type-only (import them from ./screening, not from here)
@@ -98,12 +100,13 @@ export interface PoolActivityAnswer {
 
 export type NetworkStatus =
   | { chainId: number; configured: false }
-  | { chainId: number; configured: true; available: false; pool: Address; reason: PoolUnavailableReason }
+  | { chainId: number; configured: true; available: false; pool: Address; reason: PoolUnavailableReason; appDeposits?: ApplicationDepositPolicy }
   | ({
       chainId: number;
       configured: true;
       available: true;
       pool: Address;
+      appDeposits?: ApplicationDepositPolicy;
       deployBlock: bigint;
       scope: bigint;
       lastRoot: bigint;
@@ -145,6 +148,10 @@ export interface ExcludedDeposit {
  * data: the rules, counts, roots and recipe cids, and the deposits the exclusion list names with a reason code.
  */
 export interface ASPScreening {
+  /** Live on-chain role, advisory UI only; publication re-reads it before signing. */
+  publisher?: Address;
+  /** Health of an explicitly configured external worker; never proves note eligibility. */
+  automation?: ASPAutomation;
   /** Manual wallet publication obeys the same policy checks as the server signer. Missing: unsupported server. */
   walletPublishable?: boolean;
   /** Whether the operator approves roots in a wallet or configures a server signer. */
@@ -155,7 +162,7 @@ export interface ASPScreening {
   delaySeconds: number;
   /** confirmations before a deposit is considered */
   confirmations: number;
-  /** the periodic publisher as it actually runs here: running false when it is off or on serverless hosting */
+  /** The in-process schedule or a fresh configured worker heartbeat. Not a guarantee of inclusion or uptime. */
   autoPublish: { running: boolean; seconds: number };
   /** the operator's exclusion list: none configured, read fine, or invalid (publishing paused, the last good list shown) */
   exclusions: "none" | "ok" | "invalid";

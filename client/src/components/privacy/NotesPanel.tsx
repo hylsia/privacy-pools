@@ -1,3 +1,4 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
@@ -7,7 +8,7 @@ import { NoteDiamond, NoteDiamondIcon } from "@/components/brand/NoteDiamond";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { explorerTxUrl, MULTI_NETWORK } from "@/privacy/config";
-import { fieldShort, formatEth, shortHex } from "@/privacy/format";
+import { fieldShort, formatPoolAmount, shortHex } from "@/privacy/format";
 import { usePrivacy } from "@/privacy/PrivacyProvider";
 import { DUPLICATE_NOTE_RISK } from "@/privacy/safetyCopy";
 import { offersPublicExit, poolDataUnavailable, poolReadState } from "@/privacy/publicData";
@@ -53,8 +54,8 @@ export default function NotesPanel() {
       {unlocked && read === "ready" && notes.list.length > 0 && (
         <p className="text-xs text-muted-foreground">
           {MULTI_NETWORK
-            ? `${spendable.length} spendable note(s) on ${name} · ${formatEth(balance)} ETH private balance on this network. Notes on every network are in `
-            : `${spendable.length} spendable note(s) · ${formatEth(balance)} ETH private balance. Your history and balance over time are in `}
+            ? `${spendable.length} spendable note(s) on ${name} · ${formatPoolAmount(balance)} ${ASSET_SYMBOL} private balance on this network. Notes on every network are in `
+            : `${spendable.length} spendable note(s) · ${formatPoolAmount(balance)} ${ASSET_SYMBOL} private balance. Your history and balance over time are in `}
           <Link href="/pools/portfolio" className="rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             My notes
           </Link>
@@ -115,7 +116,7 @@ export default function NotesPanel() {
                         <NoteDiamond />#{n.depositIndex}.{n.hop}
                       </span>
                     </td>
-                    <td className={`${TD} whitespace-nowrap font-mono text-xs`}>{formatEth(n.value)} ETH</td>
+                    <td className={`${TD} whitespace-nowrap font-mono text-xs`}>{formatPoolAmount(n.value)} ${ASSET_SYMBOL}</td>
                     <td className={TD}>
                       <NoteStatusPill note={briefs.get(n.commitment)!} s={states.get(n.commitment) ?? null} name={name} />
                     </td>
@@ -195,7 +196,7 @@ export default function NotesPanel() {
             <DialogDescription asChild>
               <div className="space-y-2 text-sm">
                 <p>
-                  Ragequit (the public exit) returns {target ? formatEth(target.value) : ""} ETH to the <strong>original depositor</strong> of this note
+                  Ragequit (the public exit) returns {target ? formatPoolAmount(target.value) : ""} {ASSET_SYMBOL} to the <strong>original depositor</strong> of this note
                   {target && depositorOf(target) ? ` (${shortHex(depositorOf(target)!.depositor)})` : ""}, on {name}. It does not need an association-set
                   root, so it also works if the association-set service stops.
                 </p>

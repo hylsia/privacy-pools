@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "action": "verify-response",
+  "status": "verified",
+  "createdAt": "2026-11-23T17:34:48.345Z",
+  "ceremonyManifestSha256": "a9d41a1c509d2753e7fbbef58e0b1585d964ff062da328068327f2d2722f5ce5",
+  "targetChainId": 4663,
+  "independenceEstablished": false,
+  "independentReview": false,
+  "productionReady": false,
+  "broadcastAllowed": false,
+  "mainnetTransactionsSent": 0,
+  "entropyErasure": "Not provable; a contribution uses a short-lived worker and best-effort cleanup",
+  "circuits": {
+    "withdraw": {
+      "inputSha256": "a9c95ec93fcda5a504d6922cbbb887b4a4f9cee90660be2262d194d12cabb626",
+      "r1csSha256": "3af7cf8c1c9eb6346ceb134519a3138a135aa561e2f5d632c181c220fcc698d3",
+      "input": {
+        "nPublic": 6,
+        "circuitHash": "db918b41514e67151b4c26c639e89b7d6115d5bb18f982246a4a2d3e39ba6cc55942335502adba420beada23ed63317fc3930b8be1afdc9b5822971f016ab1ba",
+        "contributions": []
+      },
+      "responseSha256": "710096079cd6122226d4d967138545456f0ff55bceec38158fb1923691a9047e",
+      "output": {
+        "nPublic": 6,
+        "circuitHash": "db918b41514e67151b4c26c639e89b7d6115d5bb18f982246a4a2d3e39ba6cc55942335502adba420beada23ed63317fc3930b8be1afdc9b5822971f016ab1ba",
+        "contributions": [
+          {
+            "type": 0,
+            "transcript": "58e7c93d2f7f9359fe5c5a45cbb8d2cea0101a59fe9a85418f4ac4181f8b835f73d2554dc10e9a32eee25e684484d814ed180188420f9bc9537d615ea4cb9a84",
+            "name": "LOCAL-OPERATOR-TOOLING-SMOKE"
+          }
+        ]
+      }
+    },
+    "commitment": {
+      "inputSha256": "63053cca5d933893bdc9ee2918c3fee15666b1d7fc21f2590705115d335057ad",
+      "r1csSha256": "083e2f086d9f7093500374dba83afedc976f1276cef776ae6eb079a323fd4493",
+      "input": {
+        "nPublic": 4,
+        "circuitHash": "3fab313c4f1be24a27a35ef194a49b8793efa4b7faaa4697856f00acc62c8d239c5019fbadc67f47ee611dda8ef99fe48614b591481cbb8733fbdfceb7be09a1",
+        "contributions": []
+      },
+      "responseSha256": "7cf1cec7eb3dc794e366c6ef1bd867cb8815637a01e2cf9be582d547d210a78a",
+      "output": {
+        "nPublic": 4,
+        "circuitHash": "3fab313c4f1be24a27a35ef194a49b8793efa4b7faaa4697856f00acc62c8d239c5019fbadc67f47ee611dda8ef99fe48614b591481cbb8733fbdfceb7be09a1",
+        "contributions": [
+          {
+            "type": 0,
+            "transcript": "47bd44f092b89e7ff98e886e80c889ebe1318e12910c33db5743437d4274363f8ae8a388738acea2040b4431fb8a55b591bcd1993e1120c1074c6583016b7ed0",
+            "name": "LOCAL-OPERATOR-TOOLING-SMOKE"
+          }
+        ]
+      }
+    }
+  },
+  "phase1Verification": {
+    "method": "pinned-prior-local-verification",
+    "hashes": {
+      "receiptSha256": "049f9185d56ec68a92fa59bd2cec45ecc37e2784b955c72c6292f58c5e8b6c7d",
+      "transcriptSha256": "1c401abb57c9ce531370f3015c3e75c0892e0f32b8b1e94ace0f6682d9695922",
+      "cliSha256": "6d787e37a4d1a2c6dd6032dadca09c0b3b007d4d4578bb6232a98136555d051a",
+      "logSha256": "e0a7deea27e2c6a7c872aec2895c0a27063fc6480062c8505bd3fd66554ce191"
+    }
+  },
+  "responseManifestSha256": "7bae680b573cc5b80eeadca58f309e9b96a280f00dfb073ce0fbee89374cbf9f",
+  "logs": {
+    "logs/commitment-input-verify.log": "1b59c0a628c7f77a06c9977f64ad4fbbbe0974638ba40824c25770bdf156d299",
+    "logs/commitment-recompile.log": "5f50b713a8ee562fa9beea43589d8aea5b38240a238b903eb9ff20e118af0274",
+    "logs/commitment-response-verify.log": "71bdf86be8329ac43167e0ba9af91e693d1e9b047aabec6fa093509bba3d9900",
+    "logs/withdraw-input-verify.log": "41c237ad99a98a9b625b458205c0e1a39d24e1583a3c077e9733ee4d1fc6b70d",
+    "logs/withdraw-recompile.log": "ec3f5a3a0707904af4d4e91ce88279ba8117274fcd070a6e378a6c53dfe9890b",
+    "logs/withdraw-response-verify.log": "d046817dfbf7882e5ecc49c14a388637fd123549d87bfec08dfe9520970d22a8"
+  },
+  "finishedAt": "2026-11-23T17:35:14.749Z"
+}

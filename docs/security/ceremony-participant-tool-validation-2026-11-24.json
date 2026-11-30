@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-11-23T17:35:48.516Z",
+  "archiveSha256": "e6a9a0dffcd9b065a89faae6def298f6387f8aaf321d1f6aeb109959c77fbfb2",
+  "archiveFilesVerified": 99,
+  "dependencyLockMatches": true,
+  "portableResponseVerification": "passed",
+  "actualCircuitRecompilations": 2,
+  "realZkeyContributionAndVerification": "passed",
+  "phase1Verification": "Reused the exact previously verified local public transcript, CLI, receipt and successful log; no new independent verification claimed",
+  "contributionResponseManifestSha256": "7bae680b573cc5b80eeadca58f309e9b96a280f00dfb073ce0fbee89374cbf9f",
+  "portableVerificationManifestSha256": "24dabed872981ec82fd9503e16940c18769f40a50413368536da527cade8dc71",
+  "localOperatorOnly": true,
+  "independentParticipationEstablished": false,
+  "independentAudit": false,
+  "productionReady": false,
+  "mainnetTransactionsSent": 0
+}

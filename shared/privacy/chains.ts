@@ -16,7 +16,9 @@ export const robinhoodTestnet = defineChain({ ...ROBINHOOD_TESTNET });
 export const robinhoodMainnet = defineChain({ ...ROBINHOOD_MAINNET });
 export const ethereumMainnet = defineChain({
   ...mainnet,
-  rpcUrls: { default: { http: ["https://ethereum-rpc.publicnode.com"] } },
+  // Pool recovery and ASP screening need historical eth_getLogs, which the previous
+  // unauthenticated PublicNode endpoint rejects. Keep this default public and keyless.
+  rpcUrls: { default: { http: ["https://rpc.mevblocker.io"] } },
 });
 export const anvil = defineChain({ ...ANVIL_CHAIN });
 export const anvilB = defineChain({ ...ANVIL_CHAIN_B });

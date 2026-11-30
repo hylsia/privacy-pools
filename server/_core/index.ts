@@ -11,6 +11,7 @@ import { logPrivacyConfigSummary } from "../privacy/config";
 import { privacyHealth } from "../privacy/health";
 import { securityHeaders } from "./securityHeaders";
 import { relayerCors } from "../privacy/relayerCors";
+import { poolAssetMiddleware, poolAssetResponseMeta } from "../privacy/assetContext";
 import { registerV2DevelopmentAssets } from "../privacy/devArtifacts";
 
 function isPortAvailable(port: number): Promise<boolean> {
@@ -58,10 +59,12 @@ export async function createApp() {
   // tRPC API
   // another Hylsia front-end may send withdrawals through this server's relayer: its two procedures answer any origin
   app.use("/api/trpc", relayerCors());
+  app.use("/api/trpc", poolAssetMiddleware);
   app.use(
     "/api/trpc",
     createExpressMiddleware({
       router: appRouter,
+      responseMeta: poolAssetResponseMeta,
       createContext,
     })
   );

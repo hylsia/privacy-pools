@@ -70,7 +70,7 @@ async function main() {
       );
     const releaseDir = fs.realpathSync(path.resolve(root, args[1]));
     release = await verifyReleaseDirectory(releaseDir);
-    protocol = V2_ETH_PROTOCOL;
+    protocol = release.protocol;
     build = path.join(releaseDir, "artifacts");
     output = path.join(releaseDir, "acceptance/fixtures/v2/pool.json");
     if (fs.existsSync(output))
@@ -233,7 +233,10 @@ async function main() {
     return result;
   }
   const pool = getContractAddress({ from: deployer, nonce: 0n });
-  const scope = computeScope(pool, 31337);
+  const asset = release && typeof release.identity.asset === "object" ? release.identity.asset.token : undefined;
+  const decimals = release && typeof release.identity.asset === "object" ? release.identity.asset.decimals : 18;
+  const unit = 10n ** BigInt(decimals);
+  const scope = computeScope(pool, 31337, asset);
   const seed = toBytes(keccak256(toBytes("hylsia-v2-test-seed")));
   const runtime = protocolRuntime(protocol);
   // A new device has only the exported encrypted backup and its password, never local allocation metadata.
@@ -253,7 +256,7 @@ async function main() {
       const secrets = deriveNoteSecretsV2(keys, scope, recoveryNonce, 0);
       const precommitment = computePrecommitment(secrets);
       const label = computeLabel(scope, BigInt(i + 1));
-      const value = i === 2 ? 5n * 10n ** 17n : 10n ** 18n;
+      const value = i === 2 ? unit / 2n : unit;
       const commitment = computeCommitment(value, label, precommitment);
       asp.insert(label);
       return {
@@ -274,7 +277,7 @@ async function main() {
   );
   const events: PoolEventV2[] = [...deposits];
   const stateRootAfterDeposits = state.root;
-  const withdrawal = { recipient, relayer, fee: 10n ** 16n, deadline: 0n };
+  const withdrawal = { recipient, relayer, fee: unit / 100n, deadline: 0n };
   const proofs: Record<string, unknown> = {};
   async function withdraw(
     name: string,
@@ -354,8 +357,8 @@ async function main() {
     "withdraw1FromDeposits",
     1,
     0,
-    10n ** 18n,
-    4n * 10n ** 17n,
+    unit,
+    unit * 4n / 10n,
     1,
     false
   );
@@ -363,32 +366,32 @@ async function main() {
     "withdraw0",
     0,
     0,
-    10n ** 18n,
-    4n * 10n ** 17n,
+    unit,
+    unit * 4n / 10n,
     0
   );
   const change1 = await withdraw(
     "withdraw1",
     1,
     0,
-    10n ** 18n,
-    4n * 10n ** 17n,
+    unit,
+    unit * 4n / 10n,
     1
   );
   await withdraw(
     "withdrawChange0",
     0,
     1,
-    6n * 10n ** 17n,
-    6n * 10n ** 17n,
+    unit * 6n / 10n,
+    unit * 6n / 10n,
     change0
   );
   await withdraw(
     "withdrawChange1",
     1,
     1,
-    6n * 10n ** 17n,
-    6n * 10n ** 17n,
+    unit * 6n / 10n,
+    unit * 6n / 10n,
     change1
   );
   for (let i = 0; i < deposits.length; i++) {
@@ -420,7 +423,7 @@ async function main() {
     await checked(
       await proveCommitment(
         {
-          value: 6n * 10n ** 17n,
+          value: unit * 6n / 10n,
           label: deposits[0].label,
           ...changeSecrets,
         },
@@ -457,6 +460,7 @@ async function main() {
         deployer,
         pool,
         scope,
+        ...(asset ? { asset, decimals } : {}),
         stateRootAfterDeposits,
         aspRoot: asp.root,
         deposits,

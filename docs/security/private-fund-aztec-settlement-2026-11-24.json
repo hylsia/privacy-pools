@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-24",
+  "protocol": "aztec",
+  "sdkVersion": "6.0.0",
+  "scope": "Ethereum settlement milestone; Aztec funding transfers remain disabled",
+  "implemented": [
+    "one-time L2 bridge pairing with authority cleared",
+    "immutable token/rollup/Inbox/Outbox/version",
+    "exact private-deposit message and direct-recipient withdrawal",
+    "fresh block-consistent deployment identity checks",
+    "exact partial-epoch root and stable leaf replay checks",
+    "unsigned zero-value Ethereum claim planning and simulation",
+    "parameterless account-free settlement readiness API and UI"
+  ],
+  "notImplemented": [
+    "paired deployed and validated L2 token/bridge",
+    "wallet balance and transaction capabilities",
+    "Aztec fee payment",
+    "operated Ethereum claim relayer",
+    "encrypted durable recovery",
+    "proof-backed Testnet rehearsal",
+    "Polymarket credit validation"
+  ],
+  "mainnetTransactions": 0,
+  "portalDeployed": false,
+  "independentAudit": false,
+  "transfersEnabled": false,
+  "validation": {
+    "applicationTypecheck": "passed",
+    "operatorScriptTypecheck": "passed",
+    "productionBuild": "passed",
+    "targetedApplicationTests": {
+      "files": 5,
+      "passed": 45,
+      "log": "/tmp/hylsia-aztec-settlement-final-tests.log"
+    },
+    "portalTests": {
+      "passed": 11,
+      "log": "/tmp/hylsia-aztec-portal-final-tests.log"
+    },
+    "broadRegressionRun": {
+      "passed": 802,
+      "failed": 1,
+      "failure": "loopback listener denied by sandbox in serverless.test.ts",
+      "resolution": "serverless.test.ts rerun with loopback access; passed including new Aztec readiness API"
+    },
+    "trackedFrozenArtifacts": {
+      "unchanged": 17
+    },
+    "browserVisualVerification": "not performed; browser host previously unavailable",
+    "localAcceptance": {
+      "scope": "LOCAL L1 SETTLEMENT ACCEPTANCE ONLY",
+      "aztecVersion": "6.0.0",
+      "chainId": 31337,
+      "realAztecOutboxBytecode": true,
+      "syntheticEpochRoot": true,
+      "realAztecProof": false,
+      "polymarketCredit": false,
+      "directRecipientTransfer": true,
+      "relayerTokenCustody": false,
+      "replayRejectedAcrossPartialRoots": true,
+      "reinitializationRejected": true,
+      "claimedBaseUnits": "10000000",
+      "gasUsed": "100227",
+      "mainnetTransactions": 0
+    }
+  },
+  "hylsiaAndWalletBoundaryFilesPreserved": {
+    "client/src/aztec/walletSession.ts": true,
+    "client/src/aztec/sdk.ts": true,
+    "client/src/aztec/AztecWalletProvider.tsx": true,
+    "client/src/App.tsx": true,
+    "client/src/privacy/PrivacyProvider.tsx": true,
+    "client/src/components/privacy/DepositPanel.tsx": true,
+    "client/src/components/privacy/WithdrawPanel.tsx": true,
+    "client/src/components/pools/DashboardWallet.tsx": true
+  },
+  "release": {
+    "directory": "output/private-fund-release-v6",
+    "manifestSha256": "1ca9d88fcc153db81b792e279e636cfe66c420cda6a6b054ef32d7bbb93c270d",
+    "files": 230,
+    "hashVerification": "passed",
+    "deployed": false
+  },
+  "sources": {
+    "contracts/src/aztec/HylsiaAztecTokenPortal.sol": "309b689f8ad0e0e4bc903c7a7634014f15fdb865ba855d976bce2b811e92a97d",
+    "contracts/test/HylsiaAztecTokenPortal.t.sol": "6af32bcc3c4ad34ae5dfad892c4a4b463d32071d1227b21872f50580536c0f83",
+    "shared/aztec/networks.ts": "fa2d71fdfde1ae002922c8d5312e11676854a24cf3dda1fc6ba4c636c103ecaa",
+    "shared/aztec/settlement.ts": "ddc74831fc06a6558b145716eb1ac6068f14a451d33b1690c94bb8a09aed2202",
+    "server/aztec/settlement.ts": "783e48308c71531b0c3d7d6497152d6587f357241316ebc9a172f60629fa6e34",
+    "server/aztec/router.ts": "9d95db6e8b82adaff13de1e42fc6a071c23f8a00a5557aa6947838ed19eff152",
+    "server/routers.ts": "27360da1749b8aa96696ab7578bd36fd3e8e8fb9f50f7cfc561ba9baeb1633e0",
+    "client/src/aztec/config.ts": "3ffff126f9f85c97fb4a1cb52cf5002e153d40cc467f70065626870d05a90737",
+    "client/src/aztec/settlementReadiness.ts": "0a8d743fff45b8ed33044e40f44aa4b859d09f7b049cee309c0750486821bea7",
+    "client/src/pages/PrivateFund.tsx": "e2e8d43b37ea3302001d627a43ea57f5fe0743afe6f1cba96ad39d9a85728793",
+    "client/src/pages/private-fund-layout.css": "3615aa4319a8beae3bdefe9471b870e59196b8f16c59c49ab20ea8bcb1aae32b",
+    "scripts/privacy/v2/aztec-settlement-preflight.ts": "1a8682ffddbaa99728f8e35c7d1ea45c58b7d5096a7df1d2091ac6c820a82319",
+    "scripts/privacy/v2/aztec-settlement-e2e.ts": "22aad511b57e62b37879a3aa62214096cc9881e12eac1127564234f82ff7587d",
+    "config/aztec-settlement.json": "1ffecba15da29e7bb47735cb8bfbc6ec85c23318472a0c30d98f734bd697c3ec",
+    "config/aztec-settlement.env.example": "43f670548a6b3eb2feefd9b26494b82b8a3279806879551c86d8447706fffe2c",
+    "docs/privacy-pools/aztec-settlement.md": "c5aa259c9c4236176fcd643fcd7a073cfb5eb771c05059973ff7cf05ec83241e"
+  },
+  "primaryReferences": [
+    "https://docs.aztec.network/networks",
+    "https://docs.aztec.network/developers/docs/aztec-nr/framework-description/ethereum_aztec_messaging",
+    "https://github.com/AztecProtocol/aztec-packages/blob/v6.0.0/l1-contracts/test/portals/TokenPortal.sol",
+    "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+    "https://docs.polymarket.com/trading/bridge/deposit"
+  ]
+}

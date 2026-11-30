@@ -3,7 +3,7 @@
  *
  * Built once, from the build's VITE_ environment and shared/privacy/deployments.ts, through the same parser as the
  * server (resolveNetworks in shared/privacy/networks.ts). With no VITE_PRIVACY_* variable the build offers the
- * registry's default network, Robinhood Chain Testnet, with the pool recorded for it. Every VITE_ value is public in
+ * public production app defaults to Ethereum USDC; test-only/local builds retain their configured scope. Every VITE_ value is public in
  * the bundle, so a VITE_PRIVACY_RPC_URL_<id> must never carry a secret key.
  *
  * The public application menu reloads between testnet v1 and the exact authorized Ethereum native ETH v2 profile.
@@ -21,10 +21,11 @@ import { createPublicClient, http, type Address, type PublicClient, type Transpo
 import { rpcOverride } from "./rpcOverride";
 import { computeScope } from "@shared/privacy/context";
 import { DEPLOYMENTS } from "@shared/privacy/deployments";
-import { APPLICATION_DEPLOYMENTS, applicationProfileReader, resolveApplicationNetworks } from "@shared/privacy/applicationProfiles";
-import { APPLICATION_PROFILE, MAINNET_APPLICATION_ENABLED } from "./applicationProfile";
+import { applicationDeploymentsForAsset, applicationProfileReader, resolveApplicationNetworks } from "@shared/privacy/applicationProfiles";
+import { APPLICATION_ASSET, APPLICATION_PROFILE, MAINNET_APPLICATION_ENABLED } from "./applicationProfile";
+import { POOL_ASSETS, assetAddress } from "@shared/privacy/assets";
 import { PROTOCOL_VERSION } from "@shared/privacy/constants";
-import { V2_PROTOCOL, V2_ETH_PROTOCOL, type PrivacyProtocol } from "@shared/privacy/protocols";
+import { V2_PROTOCOL, V2_ETH_PROTOCOL, V2_ERC20_PROTOCOL, isFinalV2Protocol, type PrivacyProtocol } from "@shared/privacy/protocols";
 import { V2_DEV_KEY_PINS } from "@shared/privacy/v2/devKeyPins";
 import type { ArtifactBinding } from "./artifacts";
 import {
@@ -44,20 +45,24 @@ const env = import.meta.env as Record<string, string | undefined>;
 
 // Messages name the VITE_ variables (VITE_PRIVACY_CHAIN_IDS). vite.config.ts runs the same check when Vite starts, so a
 // stale value stops the dev server or the build there, instead of shipping a page that throws here at import.
-const DEPLOYMENT_RECORDS = MAINNET_APPLICATION_ENABLED ? APPLICATION_DEPLOYMENTS : DEPLOYMENTS;
-const readEnvironment = (name: string) => name === "NODE_ENV" ? (import.meta.env.PROD ? "production" : "development") : env[`VITE_${name}`];
+const DEPLOYMENT_RECORDS = MAINNET_APPLICATION_ENABLED ? applicationDeploymentsForAsset(APPLICATION_ASSET) : DEPLOYMENTS;
+const readEnvironment = (name: string) => name === "PRIVACY_ASSET" ? APPLICATION_ASSET : name === "NODE_ENV" ? (import.meta.env.PROD ? "production" : "development") : env[`VITE_${name}`];
 const RESOLVED = APPLICATION_PROFILE
-  ? resolveApplicationNetworks(applicationProfileReader(readEnvironment, APPLICATION_PROFILE))
+  ? resolveApplicationNetworks(applicationProfileReader(readEnvironment, APPLICATION_PROFILE, APPLICATION_ASSET))
   : MAINNET_APPLICATION_ENABLED
     ? resolveApplicationNetworks(readEnvironment)
     : resolveViteNetworks(env, DEPLOYMENTS);
 export const PRIVACY_PROTOCOL = RESOLVED.protocol;
-export const DEVICE_STORAGE_PREFIX = PRIVACY_PROTOCOL === PROTOCOL_VERSION ? "hylsia.pp." : PRIVACY_PROTOCOL === V2_ETH_PROTOCOL ? "hylsia.pp.protocol-v2-eth." : "hylsia.pp.protocol-v2.";
+export const POOL_ASSET_ID = APPLICATION_ASSET;
+export const POOL_ASSET = POOL_ASSETS[POOL_ASSET_ID];
+export const DEVICE_STORAGE_PREFIX = PRIVACY_PROTOCOL === PROTOCOL_VERSION ? "hylsia.pp." : PRIVACY_PROTOCOL === V2_ETH_PROTOCOL ? "hylsia.pp.protocol-v2-eth." : PRIVACY_PROTOCOL === V2_ERC20_PROTOCOL ? "hylsia.pp.protocol-v2-erc20." : "hylsia.pp.protocol-v2.";
 export const activeProtocolStorageKey = (key: string) => key.startsWith(DEVICE_STORAGE_PREFIX)
   && (PRIVACY_PROTOCOL !== PROTOCOL_VERSION || !key.startsWith("hylsia.pp.protocol-"));
 
 /** One usable pool of this build. */
 export interface PoolRef extends PoolId {
+  assetId?: typeof POOL_ASSET_ID;
+  asset?: Address;
   protocol: PrivacyProtocol;
   key: PoolKey;
   network: NetworkInfo;
@@ -80,16 +85,18 @@ function toPoolRef(r: ResolvedNetwork): PoolRef | null {
   const recorded = DEPLOYMENT_RECORDS[r.network.chainId];
   const pin = recorded?.pool.toLowerCase() === r.pool.toLowerCase() ? recorded.vkeySha256 : undefined;
   return Object.freeze({
+    assetId: POOL_ASSET_ID,
+    asset: assetAddress(POOL_ASSET_ID, r.network.chainId) ?? undefined,
     chainId: r.network.chainId,
     protocol: r.protocol,
     pool: r.pool,
     key: poolKey(r.network.chainId, r.pool),
     network: r.network,
     deployBlock: r.deployBlock,
-    scope: computeScope(r.pool, r.network.chainId),
+    scope: computeScope(r.pool, r.network.chainId, assetAddress(POOL_ASSET_ID, r.network.chainId) ?? undefined),
     rpcUrl: r.rpcUrl,
     explorer: r.explorer,
-    artifacts: Object.freeze({ protocol: r.protocol, ...(r.protocol === V2_ETH_PROTOCOL ? { releaseId: recorded?.releaseId, manifestSha256: recorded?.artifactManifestSha256 } : {}), ...(r.protocol === V2_PROTOCOL ? { vkeySha256: V2_DEV_KEY_PINS } : pin ? { vkeySha256: Object.freeze({ ...pin }) } : {}) }),
+    artifacts: Object.freeze({ protocol: r.protocol, ...(isFinalV2Protocol(r.protocol) ? { releaseId: recorded?.releaseId, manifestSha256: recorded?.artifactManifestSha256 } : {}), ...(r.protocol === V2_PROTOCOL ? { vkeySha256: V2_DEV_KEY_PINS } : pin ? { vkeySha256: Object.freeze({ ...pin }) } : {}) }),
   });
 }
 

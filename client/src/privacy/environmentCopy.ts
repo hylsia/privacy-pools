@@ -1,11 +1,16 @@
-import { PRIVACY_POOLS } from "./config";
+import { PRIVACY_NETWORKS, POOL_ASSET } from "./config";
+import { isMainnetChainId } from "@shared/privacy/mainnetTargets";
+import { APPLICATION_PROFILES, applicationProfileForChain } from "@shared/privacy/applicationProfiles";
 
-export const IS_ETHEREUM_MAINNET = PRIVACY_POOLS.some(
-  pool => pool.chainId === 1
+const mainnet = PRIVACY_NETWORKS.find(
+  entry => isMainnetChainId(entry.network.chainId)
 );
-export const ETH_ASSET_LABEL = IS_ETHEREUM_MAINNET
+export const IS_MAINNET = !!mainnet;
+const profile = mainnet ? applicationProfileForChain(mainnet.network.chainId) : null;
+export const MAINNET_LABEL = profile ? APPLICATION_PROFILES[profile].label : "Mainnet";
+export const ETH_ASSET_LABEL = POOL_ASSET.kind === "erc20" ? POOL_ASSET.symbol : IS_MAINNET
   ? "native ETH"
   : "testnet ETH";
-export const ENVIRONMENT_NOTICE = IS_ETHEREUM_MAINNET
-  ? "Ethereum Mainnet · single-operator trusted setup · not independently audited."
+export const ENVIRONMENT_NOTICE = IS_MAINNET
+  ? `${MAINNET_LABEL} · single-operator trusted setup · not independently audited.`
   : "Testnet only. Not audited. Development trusted setup. Do not use real funds.";

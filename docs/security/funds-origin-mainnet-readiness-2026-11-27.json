@@ -1,0 +1,105 @@
+{
+  "format": "hylsia-funds-origin-mainnet-preflight",
+  "checkedAt": "2026-11-26T17:09:19.606Z",
+  "chainId": 1,
+  "pool": "0x02845158aef237047b741af64178494fe2757ffa",
+  "finalizedBlock": "26500701",
+  "finalizedBlockHash": "0x7ffa296ef474fd52935c0afa6c45520b72cb0fe7f2863f3d7733889740c4df76",
+  "runtimeAndVerifierPins": "passed",
+  "historicalCodeAndPublisher": "passed",
+  "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "eventCounts": {
+    "OwnershipTransferred": 1,
+    "ASPPostmanUpdated": 1,
+    "MinDepositUpdated": 1,
+    "LeafInserted": 2,
+    "Deposited": 1,
+    "ASPRootUpdated": 1,
+    "Withdrawn": 1
+  },
+  "withdrawalEvidence": "passed",
+  "evidenceFailure": null,
+  "evidenceSteps": [
+    {
+      "label": "Withdrawal and finality",
+      "detail": "Successful direct private withdrawal; calldata, event, context and finalized block match.",
+      "status": "passed"
+    },
+    {
+      "label": "Deployment identity",
+      "detail": "Pool runtime, token, scope, protocol and withdrawal verifier match fixed release pins.",
+      "status": "passed"
+    },
+    {
+      "label": "Historical ASP acceptance",
+      "detail": "Root was accepted at withdrawal entry; duplicate posts and same-block transaction order are preserved.",
+      "status": "passed"
+    },
+    {
+      "label": "Authorized historical publisher",
+      "detail": "Publisher role reconstructed at publication, independent of today's owner/publisher or transaction origin.",
+      "status": "passed"
+    },
+    {
+      "label": "Root membership recipe matches",
+      "detail": "Policy-v1 member list rebuilds to the root. Operator exclusion reasons and completeness are not independently audited.",
+      "status": "passed"
+    }
+  ],
+  "recipientSignatureValidated": false,
+  "browserWalletValidated": false,
+  "deploymentPerformed": false,
+  "transactionsSigned": 0,
+  "transactionsBroadcast": 0,
+  "clientDate": "2026-11-27",
+  "clientTimezone": "Asia/Makassar",
+  "scope": "Local application using existing Ethereum mainnet contracts; hosting deployment retained by owner.",
+  "validation": {
+    "typecheck": "passed",
+    "privacyScriptsTypecheck": "passed",
+    "unitTestFilesPassed": 72,
+    "unitTestsPassed": 973,
+    "unitOptInE2ESkipped": 1,
+    "localRealProofCertificateE2E": "passed: 1 test, 23.34 seconds; public Anvil fixtures only",
+    "ethereumUsdcProductionBuild": "passed",
+    "builtProvingWorkerProtocols": [
+      "hylsia-pp-v1",
+      "hylsia-pp-v2-eth",
+      "hylsia-pp-v2-erc20"
+    ],
+    "frozenArtifacts": "17 tracked files unchanged, 20 local-only excluded",
+    "localHttpProfile": {
+      "chainId": 1,
+      "asset": "usdc",
+      "protocol": "hylsia-pp-v2-erc20",
+      "networkAvailable": true,
+      "capacityAvailable": true,
+      "autoPublisher": false
+    },
+    "publicRpcCors": "passed: POST + Content-Type allowed from the public website origin",
+    "certificateEntryDocuments": "4 built routes with noindex and no eager font/debug runtime",
+    "browserVisualReview": "unavailable: browser access host offline",
+    "realRecipientWalletSignature": "not performed"
+  },
+  "release": {
+    "directory": "output/funds-origin-release-2026-11-27",
+    "archive": "output/funds-origin-release-2026-11-27.tar.gz",
+    "fileCount": 239,
+    "manifestSha256": "b4e13b694c48958576e2c94abe6725f415fc8bfd0ec61b4247add4c0c8aa991a",
+    "archiveSha256": "ff87f5c0acb9bf7bab1876b3cdb958e5206f4ca22576ce1b3507581e0334b9a9",
+    "archiveBytes": 62982397,
+    "integrity": "passed",
+    "containsEnvironmentFiles": false,
+    "containsSourceCheckout": false,
+    "containsWalletOrVaultKeys": false,
+    "deployed": false
+  },
+  "hostingObservation": {
+    "origin": "https://www.hylsiapools.tech",
+    "healthHttpStatus": 200,
+    "fundsOriginMarkerInCurrentProductionClient": false,
+    "capacityEndpointHttpStatus": 404,
+    "note": "Current production hosting remains unchanged; deploy matching API/client before using the beta deposit capacity feature there."
+  }
+}

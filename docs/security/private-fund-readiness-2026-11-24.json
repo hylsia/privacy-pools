@@ -1,0 +1,85 @@
+{
+  "checkedOnClientDate": "2026-11-24",
+  "endpoint": "https://www.hylsiapools.tech/api/trpc/privacy.networks",
+  "request": "Public, inputless GET; x-hylsia-asset selects asset profile. No wallet, note, amount, destination or transaction submitted.",
+  "source": "Hosted server status; not an independent onchain audit.",
+  "mainnetFundingReady": false,
+  "blockers": [
+    "No mainnet pool in these responses has a published ASP root.",
+    "No mainnet pool in these responses has an available relayer."
+  ],
+  "pools": [
+    {
+      "asset": "eth",
+      "chainId": 4663,
+      "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+      "available": true,
+      "reason": null,
+      "aspRoot": "0",
+      "leafCount": "1",
+      "relayerAvailable": false,
+      "relayerBlock": "no_relayer_key",
+      "aspCanPublish": false,
+      "aspPublishBlock": "no_key"
+    },
+    {
+      "asset": "eth",
+      "chainId": 1,
+      "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+      "available": true,
+      "reason": null,
+      "aspRoot": "0",
+      "leafCount": "1",
+      "relayerAvailable": false,
+      "relayerBlock": "no_relayer_key",
+      "aspCanPublish": false,
+      "aspPublishBlock": "no_key"
+    },
+    {
+      "asset": "usdc",
+      "chainId": 1,
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "available": true,
+      "reason": null,
+      "aspRoot": "0",
+      "leafCount": "0",
+      "relayerAvailable": false,
+      "relayerBlock": "no_relayer_key",
+      "aspCanPublish": false,
+      "aspPublishBlock": "no_key"
+    },
+    {
+      "asset": "usdg",
+      "chainId": 4663,
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "available": true,
+      "reason": null,
+      "aspRoot": "0",
+      "leafCount": "0",
+      "relayerAvailable": false,
+      "relayerBlock": "no_relayer_key",
+      "aspCanPublish": false,
+      "aspPublishBlock": "no_key"
+    },
+    {
+      "asset": "usdg",
+      "chainId": 1,
+      "pool": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+      "available": true,
+      "reason": null,
+      "aspRoot": "0",
+      "leafCount": "0",
+      "relayerAvailable": false,
+      "relayerBlock": "no_relayer_key",
+      "aspCanPublish": false,
+      "aspPublishBlock": "no_key"
+    }
+  ],
+  "validationLimits": [
+    "No mainnet funding transaction was sent.",
+    "No external bridge deposit address was created during validation.",
+    "The source-to-recipient proof and relayer flow is validated separately on a local Anvil receiver fixture."
+  ],
+  "recheckedOnClientDate": "2026-11-24",
+  "scopeNote": "Hylsia Privacy Pools status only. These ASP/relayer checks do not establish readiness of the current Aztec Private Fund route."
+}

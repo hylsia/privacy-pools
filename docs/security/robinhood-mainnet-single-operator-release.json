@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "chainId": 4663,
+  "protocol": "hylsia-pp-v2-eth",
+  "trustModel": "single-operator",
+  "operatorAuthorized": true,
+  "independentReview": false,
+  "authorizationSource": "Explicit project-owner instruction after reviewing the exact release, shared owner/publisher, single-operator trust model and 0.001 ETH simulation gas budget. English translation: \"Yes, deploy the ETH Robinhood Chain pools now.\"",
+  "releaseId": "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  "artifactManifestSha256": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+  "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "parameters": {
+    "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "minDepositWei": "0"
+  },
+  "gasBudgetETH": "0.001",
+  "acceptance": {
+    "path": "docs/security/robinhood-mainnet-final-key-acceptance.json",
+    "sha256": "8cd65853d1c5906dfbf20ef1e1ea5f09020ee3385b6838f8c6f6e0abeee84384"
+  },
+  "finalization": {
+    "path": "ceremonies/ethereum-mainnet-v2-2026-11-22-single-operator/single-operator-finalization.json",
+    "sha256": "0382345776b3ac8dac33f270085ebee87bae57d501b4ae3cbd56c9fcedbf45f5"
+  },
+  "phase1Verification": {
+    "path": "docs/security/mainnet-phase1-verification.json",
+    "sha256": "049f9185d56ec68a92fa59bd2cec45ecc37e2784b955c72c6292f58c5e8b6c7d"
+  },
+  "scope": "Native ETH v2 contract deployment to Robinhood Chain mainnet and exact application-profile integration after verified receipts. No independent audit is claimed. No pool deposit or withdrawal is included in this deployment.",
+  "createdAt": "2026-11-22T13:44:05.932Z",
+  "translation": {
+    "language": "en",
+    "date": "2026-11-29",
+    "originalSha256": "35d4a174bd92c35a50c69134d988b8a344a9730a10a110a71d168cee52185cb6",
+    "originalGitCommit": "ec5b040dafdd5b77e84ce579c909eea7e142f4b5",
+    "originalGitBlob": "4988a266d4aa2bbc7473c9260fa0307a7658128f",
+    "notice": "English translation authorized by the project owner on 29 November 2026. This is not the byte-identical evidence used at deployment and does not authorize another deployment. Historical deployment and signing-allowlist hashes remain unchanged and refer to the original Git version."
+  }
+}

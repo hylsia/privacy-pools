@@ -1,0 +1,55 @@
+{
+  "format": "hylsia-funds-origin-mainnet-preflight",
+  "checkedAt": "2026-11-26T17:09:19.606Z",
+  "chainId": 1,
+  "pool": "0x02845158aef237047b741af64178494fe2757ffa",
+  "finalizedBlock": "26500701",
+  "finalizedBlockHash": "0x7ffa296ef474fd52935c0afa6c45520b72cb0fe7f2863f3d7733889740c4df76",
+  "runtimeAndVerifierPins": "passed",
+  "historicalCodeAndPublisher": "passed",
+  "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "eventCounts": {
+    "OwnershipTransferred": 1,
+    "ASPPostmanUpdated": 1,
+    "MinDepositUpdated": 1,
+    "LeafInserted": 2,
+    "Deposited": 1,
+    "ASPRootUpdated": 1,
+    "Withdrawn": 1
+  },
+  "withdrawalEvidence": "passed",
+  "evidenceFailure": null,
+  "evidenceSteps": [
+    {
+      "label": "Withdrawal and finality",
+      "detail": "Successful direct private withdrawal; calldata, event, context and finalized block match.",
+      "status": "passed"
+    },
+    {
+      "label": "Deployment identity",
+      "detail": "Pool runtime, token, scope, protocol and withdrawal verifier match fixed release pins.",
+      "status": "passed"
+    },
+    {
+      "label": "Historical ASP acceptance",
+      "detail": "Root was accepted at withdrawal entry; duplicate posts and same-block transaction order are preserved.",
+      "status": "passed"
+    },
+    {
+      "label": "Authorized historical publisher",
+      "detail": "Publisher role reconstructed at publication, independent of today's owner/publisher or transaction origin.",
+      "status": "passed"
+    },
+    {
+      "label": "Root membership recipe matches",
+      "detail": "Policy-v1 member list rebuilds to the root. Operator exclusion reasons and completeness are not independently audited.",
+      "status": "passed"
+    }
+  ],
+  "recipientSignatureValidated": false,
+  "browserWalletValidated": false,
+  "deploymentPerformed": false,
+  "transactionsSigned": 0,
+  "transactionsBroadcast": 0
+}

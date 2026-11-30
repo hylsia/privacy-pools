@@ -1,3 +1,8 @@
+import { ETH_ASSET_LABEL } from "@/privacy/environmentCopy";
+import PrivateFundPrivacy from "./PrivateFundPrivacy";
+import PrivateFundPlans from "./PrivateFundPlans";
+import { ASSET_SYMBOL } from "@/privacy/format";
+import { isMainnetChainId } from "@shared/privacy/mainnetTargets";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { isAddress, type Address } from "viem";
@@ -7,15 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatEth, parseEthInput, shortHex } from "@/privacy/format";
-import { MULTI_NETWORK, PRIVACY_POOLS } from "@/privacy/config";
+import { formatPoolAmount, parsePoolAmount, shortHex } from "@/privacy/format";
+import { MULTI_NETWORK, PRIVACY_POOLS, POOL_ASSET } from "@/privacy/config";
+import { withdrawalRetryBlocker } from "@/privacy/withdrawalRecovery";
 import { usePrivacy, type QuestionContext, type SmallSetContext } from "@/privacy/PrivacyProvider";
 import { useRelayerQuotes, useSelectedRelayer } from "@/privacy/useRelayer";
 import { validRelayerQuote } from "@/privacy/relayers";
 import { inclusionDelay, poolReadState, publishBlocked, statusRecord } from "@/privacy/publicData";
 import type { PublisherBlock } from "@shared/privacy/api";
 import { previewAssociationSet, SMALL_ASSOCIATION_SET } from "@shared/privacy/associationSet";
-import { eth, type ReasonTopic } from "@shared/privacy/guidance";
+import { eth, type ReasonTopic } from "@/privacy/guidance";
 import type { Note } from "@shared/privacy/notes";
 import type { ShrinkAlarm } from "@shared/privacy/screening";
 import { namesList } from "@/components/pools/NetworkMenu";
@@ -23,6 +29,14 @@ import OpStatus from "./OpStatus";
 import { Caution, PrivacyCheckBlock, useActivePool, useOwnDeposits, usePoolServices, useWithdrawCheck, type FormCaution } from "./PrivacyCheck";
 import { holdBlocker, PolicyLink, screeningLine, screeningPill, useASPStatuses, useScreeningReader } from "./Screening";
 import { CTA, Checklist, DANGER_FILL, FIELD_BOX, FIELD_INPUT, FieldLabel, HINT, QUIET_HOVER, TOOL_BTN } from "./ui";
+import { usePrivateFund } from "@/privacy/usePrivateFund";
+import { privateFundingPrivacyBlocker, privateFundingRelayerBlocker } from "@/privacy/privateFundWorkflow";
+import PrivateFundDestination from "./PrivateFundDestination";
+import WithdrawalAmountPrivacy from "./WithdrawalAmountPrivacy";
+import { usesBetaDepositLimits, betaDepositPolicyFor } from "@shared/privacy/depositLimits";
+import { STEALTH_PATH, stealthPaymentPacket, type StealthPaymentPacket } from "@shared/privacy/stealth";
+import StealthRecipient, { downloadStealthJSON, type StealthRecipientChoice } from "./StealthRecipient";
+import { stealthScopeForPayment, stealthScopeQuery } from "@shared/privacy/stealthScopes";
 
 /** The self-submission route, named as on the website ("Paying your own gas → payer is visible"). */
 const OWN_GAS = "Pay your own gas (from my wallet)";
@@ -38,8 +52,9 @@ const ROUTE = "flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-
 type RelayerDown = "unfunded" | "none" | "other";
 
 /** The Withdraw form, always for the vault's active pool: its notes, its relayer quote, its network on the button. */
-export default function WithdrawPanel() {
-  const { vault, pool, pools, spendable, withdraw, op, notes } = usePrivacy();
+export default function WithdrawPanel({ privateFund = false }: { privateFund?: boolean }) {
+  const ctx = usePrivacy();
+  const { vault, pool, pools, spendable, withdraw, op, notes, activity } = ctx;
   const ref = useActivePool();
   const network = ref?.network ?? null;
   const name = network?.name ?? "this network";
@@ -86,15 +101,36 @@ export default function WithdrawPanel() {
   // the vault's spendable notes on the other networks: withdrawn only there, after switching the network above
   const elsewhere = useMemo(() => pools.filter((v) => v.ref.key !== ref?.key && v.spendable.length > 0), [pools, ref]);
   const routeLabel = useId();
+  const fundingRequirementsId = useId();
 
   const [noteKey, setNoteKey] = useState<string>("");
   const [amount, setAmount] = useState("");
-  const [recipient, setRecipient] = useState("");
-  const [via, setVia] = useState<"relayer" | "self">(ref?.chainId === 1 ? "self" : "relayer");
+  const [minCover, setMinCover] = useState(1);
+  const [notBefore, setNotBefore] = useState(0);
+  const [manualRecipient, setRecipient] = useState("");
+  const [stealthChoice, setStealthChoice] = useState<StealthRecipientChoice | null>(null);
+  const [stealthGeneration, setStealthGeneration] = useState(0);
+  const [stealthSubmitted, setStealthSubmitted] = useState<StealthPaymentPacket | null>(null);
+  const stealthCurrent = useRef(stealthChoice);
+  stealthCurrent.current = stealthChoice;
+  const stealthScope = (() => { try { if (!ref || privateFund || !ref.asset) return null; const scope = stealthScopeForPayment(ref.chainId, ref.asset); return ref.assetId === scope.asset ? scope : null; } catch { return null; } })();
+  const supportsStealth = !!stealthScope;
+  const stealthPool = useRef(ref?.key);
+  useEffect(() => {
+    if (stealthPool.current !== undefined && stealthPool.current !== ref?.key) {
+      setStealthChoice(null); setStealthSubmitted(null); setStealthGeneration(value => value + 1);
+    }
+    stealthPool.current = ref?.key;
+  }, [ref?.key]);
+  const [selectedVia, setVia] = useState<"relayer" | "self">(isMainnetChainId(ref?.chainId) ? "self" : "relayer");
+  const via = privateFund ? "relayer" : selectedVia;
 
   const note = useMemo(() => spendable.find((n) => n.commitment.toString() === noteKey) ?? null, [spendable, noteKey]);
-  const wei = parseEthInput(amount);
-  const busy = op.kind === "withdraw" && !["idle", "confirmed", "failed"].includes(op.stage);
+  const wei = parsePoolAmount(amount);
+  const busy = op.kind === "withdraw" && !["idle", "confirmed", "failed", "unknown"].includes(op.stage);
+  useEffect(() => {
+    if (privateFund && !busy && !noteKey && spendable.length === 1) setNoteKey(spendable[0].commitment.toString());
+  }, [privateFund, busy, noteKey, spendable]);
 
   // Where each note's deposit stands under the screening policy, on this device from public data every visitor gets
   // (the pool's events, the shell's privacy.asp.status copy, the page's public activity list): nothing is sent for it.
@@ -209,6 +245,9 @@ export default function WithdrawPanel() {
     return pct > min ? pct : min;
   }, [via, wei, terms]);
 
+  const fund = usePrivateFund({ enabled: privateFund, pool: ref, noteKey, amountWei: wei, feeWei: fee, via, minCover, notBefore });
+  const recipient = privateFund ? fund.recipient : supportsStealth && stealthChoice ? stealthChoice.packet?.address ?? "" : manualRecipient;
+
   // Every network's depositors, from each pool's public events on this device: an address is the same on every chain,
   // so a deposit on any network ties a recipient to it. Each set names its network for the warnings.
   const depositors = useMemo(
@@ -305,6 +344,10 @@ export default function WithdrawPanel() {
   const valid = note && wei && wei > 0n && wei <= note.value ? wei : null;
   // more than the note holds: said in the check, and the form cannot be sent
   const over = note && wei && wei > note.value ? note.value : null;
+  const amountGuidance = usesBetaDepositLimits(ref) ? (
+    <WithdrawalAmountPrivacy policy={betaDepositPolicyFor(ref)!} noteValue={note?.value ?? null} amount={valid}
+      disabled={busy || !!fund.submitted} onPick={value => setAmount(eth(value))} />
+  ) : null;
   const checkState = useWithdrawCheck({
     note,
     amount: valid,
@@ -322,6 +365,9 @@ export default function WithdrawPanel() {
   }, [expected]);
 
   const blockers: string[] = [];
+  const retryBlocker = ref && note ? withdrawalRetryBlocker(activity, ref, note.commitment, note.nullifierHash) : null;
+  if (retryBlocker) blockers.push(retryBlocker);
+  if (supportsStealth && stealthChoice && (!stealthChoice.packet || !stealthChoice.saved)) blockers.push("Prepare a stealth recipient and save its payment recovery file");
   if (vault.status !== "unlocked") blockers.push("Unlock your vault");
   // a failed read says so (never "still loading"), and "no spendable notes" waits until the pool was read. A pool with
   // no association-set root yet holds every note back (below): no withdrawal asks for the first root, which comes from
@@ -336,7 +382,32 @@ export default function WithdrawPanel() {
   // (this app then fails closed and suggests no public exit). Only a member starts an attempt, so no answer of the
   // operator's can make one note start an attempt that then fails.
   if (hold) blockers.push(hold);
-  if (via === "relayer" && relayerDown) {
+  const fundingCover = checkState.check ? Math.max(0, checkState.check.couldFund - 1) : null;
+  const fundingLinked = !!fund.wallet && (own.addresses.has(fund.wallet.toLowerCase()) || fund.wallet.toLowerCase() === wallet);
+  const fundingSources = new Set(own.addresses);
+  if (address) fundingSources.add(address.toLowerCase());
+  const fundingRelayerProblem = privateFund && terms
+    ? privateFundingRelayerBlocker(terms.relayer, fundingSources)
+    : null;
+  const fundingAttempt = privateFund ? ctx.fundingJournal.attempts.find(a => a.chainId === ref?.chainId && a.pool.toLowerCase() === ref?.pool.toLowerCase() && a.noteKey === noteKey && a.outcome !== "reverted") : null;
+  if (privateFund && fundingAttempt) blockers.push("This note already has a funding attempt. Resume tracking in funding history before sending again.");
+  if (privateFund && ctx.fundingJournalError) blockers.push(ctx.fundingJournalError);
+  if (privateFund && fundingCover !== null && fundingCover < minCover) blockers.push(`Waiting for your chosen minimum of ${minCover} other cover deposits.`);
+  if (privateFund && Date.now() < notBefore) blockers.push(`Your chosen earliest funding time is ${new Date(notBefore).toLocaleString()}. You can review a quote now; sending waits for this time and pool eligibility.`);
+  if (privateFund && note && valid) {
+    const privacyProblem = privateFundingPrivacyBlocker({
+      cover: checkState.check ? Math.max(0, checkState.check.couldFund - 1) : null,
+      destination: fund.wallet,
+      sourceAddresses: fundingSources,
+      eligibilityPending: !!hold,
+      relayer: terms?.relayer,
+      bridgeRecipient: fund.recipient || undefined,
+    });
+    if (privacyProblem) blockers.push(privacyProblem);
+  }
+  if (privateFund && (!quote.data?.available || !terms || relayerDown)) {
+    blockers.push(`A compatible, funded relayer is required for Private Fund on ${name}. Choose a relayer in Connection settings or wait for availability.`);
+  } else if (via === "relayer" && relayerDown) {
     blockers.push(
       relayerDown === "unfunded"
         ? `The relayer for ${name} is temporarily unavailable. "${OWN_GAS}" still works but makes the gas payer visible; waiting for the relayer avoids that.`
@@ -346,103 +417,141 @@ export default function WithdrawPanel() {
     );
   }
 
+  // A consented bridge quote can be reviewed before screening, cover or a chosen
+  // waiting period is complete. These conditions still block the submit button
+  // and are checked again immediately before a withdrawal is broadcast.
+  const canReviewFunding = vault.status === "unlocked"
+    && pool.status === "ready" && pool.inSync && pool.historyVerified !== false
+    && !!note && !!valid && valid > fee
+    && !fundingLinked && !fundingRelayerProblem && !fundingAttempt && !ctx.fundingJournalError
+    && !!terms && quote.data?.available === true && relayerDown === null;
+
+  const fundingButtonText = fund.submitted
+    ? "Withdrawal submitted — check bridge activity"
+    : hold
+      ? info?.state.kind === "waiting"
+        ? info.state.why === "delay" ? "Waiting for screening" : "Waiting for ASP root"
+        : "Eligibility requirement not met"
+      : blockers.length > 0
+        ? "Complete funding requirements"
+        : !fund.ready
+          ? "Review funding first"
+          : "Fund Polymarket";
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!note) return toast.error("Choose a note");
     if (!wei || wei <= 0n || wei > note.value) return toast.error("Enter an amount up to the note value");
+    if (privateFund && !fund.ready) return toast.error("Review and confirm the Polymarket funding destination first");
     if (!isAddress(recipient)) return toast.error("Enter a valid recipient address");
+    const stealth = supportsStealth ? stealthChoice : null;
+    if (stealth && (!stealth.packet || !stealth.saved)) return toast.error("Save the stealth payment recovery file before withdrawing");
     try {
       // the note's own pool, named explicitly: the form never spends a note on another network
-      await withdraw({ note, amountWei: wei, recipient: recipient as Address, via, confirmSmallSet, confirmShrink, expectedCrowd: expected, maxRelayerFeeWei: fee, poolKey: ref?.key });
-      toast.success(`Withdrawal confirmed on ${name}`);
-      setAmount("");
+      await withdraw({ note, amountWei: wei, recipient: recipient as Address, via, confirmSmallSet, confirmShrink, expectedCrowd: expected, maxRelayerFeeWei: fee, poolKey: ref?.key,
+        ...(privateFund ? fund.submission() : stealth?.packet ? {
+          assertReview: (context) => {
+            const current = stealthCurrent.current;
+            if (!current?.saved || current.packet !== stealth.packet || context.chainId !== stealth.packet!.chainId || !stealthScope || stealth.packet!.token.toLowerCase() !== stealthScope.token.toLowerCase() || context.recipient.toLowerCase() !== stealth.packet!.address.toLowerCase())
+              throw new Error("Stealth destination changed. Review the withdrawal again");
+          },
+          onSubmitted: (txHash) => {
+            setStealthSubmitted(stealthPaymentPacket(stealth.packet!, txHash, stealthScope!.id));
+            setStealthChoice(null); setStealthGeneration(value => value + 1);
+          },
+        } : {}) });
+      toast.success(privateFund ? `Withdrawal confirmed on ${name}. Check bridge activity for Polymarket credit.` : `Withdrawal confirmed on ${name}`);
+      if (!privateFund) setAmount("");
     } catch (err) {
       toast.error((err as Error).message);
     }
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <form onSubmit={submit} className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-4 ${privateFund ? "fund-withdraw" : ""}`}>
+      <form onSubmit={submit} className={`flex flex-col gap-4 ${privateFund ? "fund-form" : ""}`}>
         <p className="text-xs leading-relaxed text-muted-foreground">
           A zero-knowledge proof for the {name} pool is generated on this device, together with the association-set proof, built from public data. The
           pool learns the amount, the recipient and the fee — not which deposit is being spent. Any remainder stays in the pool as a change note.
         </p>
 
-        <div>
-          <FieldLabel htmlFor="wd-note" label="Note to spend" />
-          <Select value={noteKey} onValueChange={setNoteKey} disabled={busy || spendable.length === 0}>
-            <SelectTrigger
-              id="wd-note"
-              className="w-full rounded-lg border-border/60 bg-background/50 px-3 font-mono text-[13px] data-[size=default]:h-11 dark:bg-background/50 dark:hover:bg-background/70"
-            >
-              <SelectValue placeholder={spendable.length ? "Select a note" : "No spendable notes"} />
-            </SelectTrigger>
-            <SelectContent>
-              {spendable.map((n) => {
-                // the note's screening state, when it is not simply in the set (worked out on this device)
-                const pill = screeningPill(states.get(n.commitment) ?? null, name);
-                return (
-                  <SelectItem key={n.commitment.toString()} value={n.commitment.toString()}>
-                    <NoteDiamond />
-                    Note #{n.depositIndex}.{n.hop} · {formatEth(n.value)} ETH · leaf {n.leafIndex}
-                    {pill && (
-                      <>
-                        {" "}
-                        <span className="font-sans text-xs text-muted-foreground">· {pill.short}</span>
-                      </>
-                    )}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
-          {note && info && !hold && screeningLine(info, name) && (
-            <p className={HINT}>
-              {screeningLine(info, name)} <PolicyLink />
-            </p>
-          )}
-          {elsewhere.map((v) => (
-            <p key={v.ref.key} className={HINT}>
-              {v.spendable.length} spendable note(s) on {v.ref.network.name}. Switch network above to withdraw them.
-            </p>
-          ))}
-        </div>
-
-        <div>
-          <FieldLabel
-            htmlFor="wd-amount"
-            label={
-              <>
-                Amount<span className="sr-only"> (ETH)</span>
-              </>
-            }
-            right={
-              <button type="button" className={TOOL_BTN} disabled={!note} onClick={() => note && setAmount(formatEth(note.value, 18))}>
-                Full
-              </button>
-            }
-          />
-          <div className={`${FIELD_BOX} h-12`}>
-            <input
-              id="wd-amount"
-              inputMode="decimal"
-              placeholder="0.01"
-              autoComplete="off"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              disabled={busy || !note}
-              className={`${FIELD_INPUT} font-mono text-[15px]`}
-            />
-            <span className="flex shrink-0 items-center gap-1.5 border-l border-border/60 pl-3 font-mono text-sm text-muted-foreground">
-              <img src="/crypto-icons/eth.svg" alt="" className="h-4 w-4" />
-              ETH
-            </span>
+        <div className={privateFund ? "fund-source-fields" : "contents"}>
+          <div className="min-w-0">
+            <FieldLabel htmlFor="wd-note" label="Note to spend" />
+            <Select value={noteKey} onValueChange={setNoteKey} disabled={busy || !!fund.submitted || spendable.length === 0}>
+              <SelectTrigger
+                id="wd-note"
+                className="w-full rounded-lg border-border/60 bg-background/50 px-3 font-mono text-[13px] data-[size=default]:h-11 dark:bg-background/50 dark:hover:bg-background/70"
+              >
+                <SelectValue placeholder={spendable.length ? "Select a note" : "No spendable notes"} />
+              </SelectTrigger>
+              <SelectContent>
+                {spendable.map((n) => {
+                  // the note's screening state, when it is not simply in the set (worked out on this device)
+                  const pill = screeningPill(states.get(n.commitment) ?? null, name);
+                  return (
+                    <SelectItem key={n.commitment.toString()} value={n.commitment.toString()}>
+                      <NoteDiamond />
+                    {privateFund ? `Note ${n.depositIndex + 1} · ${formatPoolAmount(n.value)} ${ASSET_SYMBOL}` : `Note #${n.depositIndex}.${n.hop} · ${formatPoolAmount(n.value)} ${ASSET_SYMBOL} · leaf ${n.leafIndex}`}
+                      {pill && (
+                        <>
+                          {" "}
+                          <span className="font-sans text-xs text-muted-foreground">· {pill.short}</span>
+                        </>
+                      )}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+            {note && info && !hold && screeningLine(info, name) && (
+              <p className={HINT}>
+                {screeningLine(info, name)} <PolicyLink />
+              </p>
+            )}
+            {elsewhere.map((v) => (
+              <p key={v.ref.key} className={HINT}>
+                {v.spendable.length} spendable note(s) on {v.ref.network.name}. Switch network above to withdraw them.
+              </p>
+            ))}
           </div>
-          {note && <p className={HINT}>Note value {formatEth(note.value)} ETH. Partial withdrawals create a change note.</p>}
+
+          <div>
+            <FieldLabel
+              htmlFor="wd-amount"
+              label={
+                <>
+                  Amount<span className="sr-only"> ({ASSET_SYMBOL})</span>
+                </>
+              }
+              right={
+                !usesBetaDepositLimits(ref) && <button type="button" className={TOOL_BTN} disabled={busy || !!fund.submitted || !note} onClick={() => note && setAmount(formatPoolAmount(note.value, 18))}>
+                  Full
+                </button>
+              }
+            />
+            <div className={`${FIELD_BOX} h-12`}>
+              <input
+                id="wd-amount"
+                inputMode="decimal"
+                placeholder="0.01"
+                autoComplete="off"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                disabled={busy || !!fund.submitted || !note}
+                className={`${FIELD_INPUT} font-mono text-[15px]`}
+              />
+              <span className="flex shrink-0 items-center gap-1.5 border-l border-border/60 pl-3 font-mono text-sm text-muted-foreground">
+                <img src={POOL_ASSET.logo} alt="" className="h-4 w-4" />
+                {ASSET_SYMBOL}
+              </span>
+            </div>
+            {note && <p className={HINT}>Note value {formatPoolAmount(note.value)} {ASSET_SYMBOL}. Partial withdrawals create a change note.</p>}
+          </div>
         </div>
 
-        <div>
+        {supportsStealth && <StealthRecipient key={stealthGeneration} scopeId={stealthScope!.id} disabled={busy} onChange={setStealthChoice} />}
+        {!privateFund && !(supportsStealth && stealthChoice) && <div>
           <FieldLabel htmlFor="wd-recipient" label="Recipient address" />
           <div className={FIELD_BOX}>
             <input
@@ -458,19 +567,19 @@ export default function WithdrawPanel() {
             />
           </div>
           <p id="wd-recipient-hint" className={HINT}>
-            Use a fresh address that has never interacted with your deposits. The recipient receives {ref?.chainId === 1 ? "native ETH" : "testnet ETH"} on {name}.
+            Use a fresh address that has never interacted with your deposits. The recipient receives {ETH_ASSET_LABEL} on {name}.
           </p>
-        </div>
+        </div>}
 
-        <div>
+        <div className={privateFund ? "fund-submission" : ""}>
           <p id={routeLabel} className="mb-1.5 text-[13px] font-medium text-muted-foreground">
             Submission
           </p>
-          <RadioGroup aria-labelledby={routeLabel} value={via} onValueChange={(v) => setVia(v as "relayer" | "self")} className="grid gap-2">
+          <RadioGroup aria-labelledby={routeLabel} value={via} onValueChange={(v) => setVia(v as "relayer" | "self")} disabled={busy || !!fund.submitted} className="grid gap-2">
             <label className={`${ROUTE} ${via === "relayer" ? "border-primary/50 bg-primary/5" : "border-border/60 hover:bg-muted/30"}`}>
               <RadioGroupItem value="relayer" className="mt-0.5" />
               <span className="min-w-0">
-                <span className="font-medium">Via relayer ({ref?.chainId === 1 ? "optional" : "recommended"})</span>
+                <span className="font-medium">Via relayer ({privateFund ? "required for Private Fund" : !isMainnetChainId(ref?.chainId) ? "recommended" : "optional"})</span>
                 <span className="block text-xs text-muted-foreground">
                   {/* which relayer: this site's unless the person picked another (Connection settings, in the header) */}
                   {chosenRelayer.origin ? `Relayer: ${chosenRelayer.label} (change it in Connection settings). ` : ""}
@@ -480,41 +589,49 @@ export default function WithdrawPanel() {
                     : relayerDown
                       ? " Not available."
                       : terms
-                        ? ` Fee ${terms.feeBps / 100}%${BigInt(terms.minFeeWei) > 0n ? `, min ${formatEth(BigInt(terms.minFeeWei))} ETH` : ""} · ${shortHex(terms.relayer ?? "")}`
+                        ? ` Fee ${terms.feeBps / 100}%${BigInt(terms.minFeeWei) > 0n ? `, min ${formatPoolAmount(BigInt(terms.minFeeWei))} ${ASSET_SYMBOL}` : ""} · ${shortHex(terms.relayer ?? "")}`
                         : quote.isLoading
                           ? " Loading quote…"
                           : " Not available."}
                 </span>
               </span>
             </label>
-            <label className={`${ROUTE} ${via === "self" ? "border-primary/50 bg-primary/5" : "border-border/60 hover:bg-muted/30"}`}>
+            {!privateFund && <label className={`${ROUTE} ${via === "self" ? "border-primary/50 bg-primary/5" : "border-border/60 hover:bg-muted/30"}`}>
               <RadioGroupItem value="self" className="mt-0.5" />
               <span className="min-w-0">
                 <span className="font-medium">{OWN_GAS}</span>
                 <span className="block text-xs text-muted-foreground">No relayer fee, but the gas payer is visible on-chain.</span>
               </span>
-            </label>
+            </label>}
           </RadioGroup>
         </div>
 
+        {privateFund && <PrivateFundDestination fund={fund} busy={busy} canReview={canReviewFunding} fundingBlocked={blockers.length > 0} />}
+        {privateFund && <>
+          <PrivateFundPrivacy state={checkState} linked={fundingLinked} destination={fund.wallet} held={!!hold} />
+          <PrivateFundPlans noteKey={noteKey} amountWei={valid} wallet={fund.wallet} minCover={minCover} notBefore={notBefore} cover={fundingCover} disabled={busy || !!fund.submitted} onConditions={(cover, after) => { setMinCover(cover); setNotBefore(after); }} onResume={draft => {
+            setNoteKey(draft.noteKey); setAmount(formatPoolAmount(BigInt(draft.amountWei), 18)); fund.setWallet(draft.wallet); fund.setConsent(false); fund.setAcknowledged(false); setMinCover(draft.minCover); setNotBefore(draft.notBefore);
+          }} />
+        </>}
+
         {wei && wei > 0n && (
-          <div className="space-y-1 rounded-lg border border-border/50 bg-background/40 p-3 text-sm">
+          <div className={`space-y-1 rounded-lg border border-border/50 bg-background/40 p-3 text-sm ${privateFund ? "fund-amount-summary" : ""}`}>
             <div className="flex justify-between gap-3">
               <span className="text-muted-foreground">Withdrawn from note</span>
-              <span className="font-mono">{formatEth(wei)} ETH</span>
+              <span className="font-mono">{formatPoolAmount(wei)} {ASSET_SYMBOL}</span>
             </div>
             <div className="flex justify-between gap-3">
               <span className="text-muted-foreground">Relayer fee</span>
-              <span className="font-mono">{formatEth(fee)} ETH</span>
+              <span className="font-mono">{formatPoolAmount(fee)} {ASSET_SYMBOL}</span>
             </div>
             <div className="flex justify-between gap-3 font-medium">
-              <span>Recipient receives</span>
-              <span className="font-mono">{formatEth(wei - fee)} ETH</span>
+              <span>{privateFund ? "Bridge receives" : "Recipient receives"}</span>
+              <span className="font-mono">{formatPoolAmount(wei - fee)} {ASSET_SYMBOL}</span>
             </div>
             {note && over === null && (
               <div className="flex justify-between gap-3 text-xs text-muted-foreground">
                 <span>Change note</span>
-                <span className="font-mono">{formatEth(note.value - wei)} ETH</span>
+                <span className="font-mono">{formatPoolAmount(note.value - wei)} {ASSET_SYMBOL}</span>
               </div>
             )}
             {quote.data?.available && !relayerDown && via === "relayer" && (
@@ -539,18 +656,33 @@ export default function WithdrawPanel() {
             cautions={warnings}
             hide={said}
             onUseAmount={(v) => setAmount(eth(v))}
+            amountGuidance={amountGuidance}
           />
         ) : (
-          warnings.map((w) => <Caution key={w.text}>{w.text}</Caution>)
+          <>{amountGuidance}{warnings.map((w) => <Caution key={w.text}>{w.text}</Caution>)}</>
         )}
-        <Checklist title="Before you can withdraw" items={blockers} />
+        <div id={privateFund ? fundingRequirementsId : undefined}>
+          <Checklist title={privateFund ? "Why funding is not ready" : "Before you can withdraw"} items={blockers} />
+          {privateFund && blockers.length === 0 && !fund.ready && !fund.submitted && (
+            <p className={HINT}>Use Review funding above, then confirm the destination, amount and fees before funding.</p>
+          )}
+        </div>
 
-        <Button type="submit" className={CTA} disabled={busy || blockers.length > 0 || !note || !wei || over !== null}>
-          {busy ? "Working…" : network ? `Withdraw on ${network.shortName}` : "Withdraw"}
+        <Button type="submit" className={CTA} aria-describedby={privateFund ? fundingRequirementsId : undefined} disabled={busy || blockers.length > 0 || !note || !wei || wei <= fee || over !== null || (privateFund && !fund.ready)}>
+          {busy ? "Working…" : privateFund ? fundingButtonText : network ? `Withdraw on ${network.shortName}` : "Withdraw"}
         </Button>
+        {privateFund && fund.submitted && !busy && <Button type="button" variant="outline" className="fund-secondary-action" onClick={() => { fund.startNew(); setNoteKey(""); setAmount(""); setMinCover(1); setNotBefore(0); }}>Fund again from your remaining balance</Button>}
       </form>
 
       <OpStatus kind="withdraw" />
+      {stealthSubmitted && <section className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm" aria-label="Stealth payment recovery">
+        <h3 className="font-semibold">Keep the receiver's recovery details</h3>
+        <p className="leading-relaxed text-muted-foreground">The withdrawal has been submitted. After it is finalized, publish its announcement or share the recovery file directly with the receiver. An announcement is a separate public transaction and needs gas.</p>
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" variant="outline" onClick={() => downloadStealthJSON(stealthSubmitted, "hylsia-stealth-payment-recovery.json")}>Save recovery file with transaction hash</Button>
+          <a href={`${STEALTH_PATH}${stealthScopeQuery(stealthScopeForPayment(stealthSubmitted.chainId, stealthSubmitted.token).id)}#payment=${encodeURIComponent(JSON.stringify(stealthSubmitted))}`} className="inline-flex items-center rounded-lg border border-border px-4 py-2 font-medium text-primary">Review announcement</a>
+        </div>
+      </section>}
 
       <Dialog open={smallSet !== null} onOpenChange={(open) => !open && decide(false)}>
         {/* app-root: the dialog is portaled outside the shell, so it carries the heading roll-back itself */}

@@ -96,7 +96,7 @@ function RpcRow({ chainId, name }: { chainId: number; name: string }) {
  * Connection settings (Phase 5): which RPC this browser reads the chain through, and which relayer sends private
  * withdrawals. Both are kept in this browser only and never sent to the Hylsia server.
  */
-export default function ConnectionSettings({ className = "" }: { className?: string }) {
+export default function ConnectionSettings({ className = "", triggerLabel }: { className?: string; triggerLabel?: string }) {
   const own = useSyncExternalStore(
     subscribeRpcOverrides,
     () => PRIVACY_NETWORKS.some(({ network }) => rpcOverride(network.chainId) !== null),
@@ -109,9 +109,10 @@ export default function ConnectionSettings({ className = "" }: { className?: str
           type="button"
           aria-label="Connection settings"
           title="Connection settings: RPC and relayer"
-          className={`relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-card/50 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
+          className={`relative inline-flex h-10 ${triggerLabel ? "gap-2 px-3 text-sm" : "w-10"} shrink-0 items-center justify-center rounded-xl border border-border/60 bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${className}`}
         >
           <Server className="h-3.5 w-3.5" aria-hidden />
+          {triggerLabel}
           {own && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />}
         </button>
       </DialogTrigger>

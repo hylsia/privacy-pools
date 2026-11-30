@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "status": "superseded-by-confirmed-deployment",
+  "createdAt": "2026-11-22T11:22:26.894292+00:00",
+  "chainId": 4663,
+  "protocol": "hylsia-pp-v2-eth",
+  "releaseDirectory": "releases/robinhood-mainnet-eth-v2-2026-11-22-single-operator",
+  "releaseId": "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  "artifactManifestSha256": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+  "trustModel": "single-operator",
+  "finalKeysReusedFrom": "ceremonies/ethereum-mainnet-v2-2026-11-22-single-operator",
+  "independentReview": false,
+  "operatorAuthorizedForRobinhoodDeployment": true,
+  "mainnetTransactionsSent": 5,
+  "contractDeploymentRecorded": true,
+  "applicationActivation": "exact-release-enabled-in-source-not-published-to-hosting",
+  "officialNetworkSource": "https://docs.robinhood.com/chain/connecting/",
+  "publicRpcObservation": {
+    "rpcHost": "rpc.mainnet.chain.robinhood.com",
+    "observedChainId": 4663,
+    "latestBlock": "120588322",
+    "deployer": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "balanceETH": "0",
+    "pendingBalanceETH": "0"
+  },
+  "acceptance": {
+    "path": "releases/robinhood-mainnet-eth-v2-2026-11-22-single-operator/acceptance/report.json",
+    "sha256": "8cd65853d1c5906dfbf20ef1e1ea5f09020ee3385b6838f8c6f6e0abeee84384",
+    "result": "passed",
+    "targetChainId": 4663,
+    "executedLocallyOnChainId": 31337,
+    "contractTestsPassed": 17,
+    "realProofs": {
+      "withdraw": 5,
+      "commitment": 4
+    },
+    "publicInputMutationsRejected": 46
+  },
+  "simulation": {
+    "path": "docs/security/robinhood-mainnet-initial-simulation.json",
+    "sha256": "0a0dd1c25071685a38535914807df5aab97696985995f41e635425b4555b52f1",
+    "nonce": 0,
+    "simulatedGas": "14533112",
+    "feeCapWei": "24132000",
+    "estimatedMaximumWei": "350713058784000",
+    "readyForBroadcast": false,
+    "parameters": {
+      "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+      "publisher": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+      "minDepositWei": "0"
+    }
+  },
+  "archive": {
+    "path": "releases/robinhood-mainnet-eth-v2-2026-11-22-single-operator.tar.gz",
+    "sha256": "ffd79555c9deea5f3e57f7e14b92b136f911d95211cd0965e76f5b30d49cd2cd",
+    "bytes": 88754231
+  },
+  "validation": {
+    "applicationTypecheck": "passed",
+    "privacyScriptsTypecheck": "passed",
+    "vitest": {
+      "files": 43,
+      "tests": 656,
+      "result": "passed"
+    },
+    "productionBuild": "passed",
+    "localRobinhoodDeploymentSmoke": "passed-owned-anvil-chain-4663-development-verifiers-env-test-signer",
+    "frozenV1Files": 37,
+    "frozenV1Sha256": "unchanged"
+  },
+  "remaining": [
+    "Publish the updated client and server together to hosting and verify live endpoints"
+  ],
+  "fundingRecheck": {
+    "chainId": 4663,
+    "latestBlock": "120654890",
+    "balanceETH": "0.006",
+    "pendingBalanceETH": "0.006",
+    "transactionsSigned": 0
+  },
+  "fundedSimulation": {
+    "path": "docs/security/robinhood-mainnet-funded-simulation.json",
+    "sha256": "8edca9b39a3371819e797bbb6a50437f99ab326511860873821e03d2b93a60b5",
+    "nonce": 0,
+    "simulatedGas": "14533112",
+    "feeCapWei": "24004800",
+    "estimatedMaximumWei": "348864446937600",
+    "fundingSufficient": true,
+    "pendingNonceCheck": "passed",
+    "operatorAuthorizationPending": true,
+    "mainnetTransactionsSent": 0
+  },
+  "supersededBy": "docs/security/robinhood-mainnet-deployment-verification.json"
+}

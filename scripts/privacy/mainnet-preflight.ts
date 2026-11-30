@@ -28,7 +28,7 @@ async function main() {
           process.env[`PRIVACY_DEPLOY_RPC_URL_${chainId}`]?.trim() ||
           process.env[`PRIVACY_RPC_URL_${chainId}`]?.trim() ||
           chain.rpcUrls.default.http[0];
-        const appProfile = chainId === 1 ? resolveApplicationNetworks(applicationProfileReader(name => process.env[name], "ethereum-mainnet")).networks[0] : null;
+        const appProfile = resolveApplicationNetworks(applicationProfileReader(name => process.env[name], selected.slug)).networks[0];
         const appEnabled = !!appProfile?.pool && appProfile.problems.length === 0;
         const applicationDeployment = appEnabled ? APPLICATION_DEPLOYMENTS[chainId] : DEPLOYMENTS[chainId];
         const recordFile = path.join(

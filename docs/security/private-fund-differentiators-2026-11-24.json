@@ -1,0 +1,165 @@
+{
+  "clientDate": "2026-11-24",
+  "scope": "Private Fund privacy facts, user-controlled waiting plans, durable submission reservations, recovery and receipt verification; Hylsia Circom/Groth16 route",
+  "supersedes": "Validation and feature coverage in private-fund-hylsia-2026-11-24.json; earlier records remain historical snapshots",
+  "implemented": [
+    "Local factual privacy checks: eligible other deposits, exact full-amount comparison, timing and known source-address reuse",
+    "Encrypted device-only waiting plans, earliest review time and minimum cover conditions; no automatic sending or background monitoring",
+    "Fresh bridge consent, quote, expiry, fee and review binding on resume; actual association-set conditions rechecked before broadcast",
+    "Origin-wide Web Lock and encrypted note reservation before relayer request; ambiguous responses preserve reservation",
+    "Source transaction recovery bound to exact pool, amount, fee, bridge recipient and new-attempt nullifier",
+    "Proof/source/bridge/destination progress with local timing, actual source gas and separate bridge estimates",
+    "Explicit paginated bridge checks; completed candidates distinguished from Polygon pUSD receipt verification",
+    "Exact pUSD contract and recipient, positive net credit, canonical block/time and two-confirmation receipt checks",
+    "One destination receipt cannot be recorded against two source entries; encrypted observations survive reload/unlock",
+    "Existing private notes and recovered change notes can fund another transfer without another deposit"
+  ],
+  "validation": {
+    "fullApplicationSuite": {
+      "passed": 838,
+      "files": 61,
+      "log": "/tmp/hylsia-funding-complete-tests.log"
+    },
+    "applicationTypecheck": "passed",
+    "operatorScriptsTypecheck": "passed",
+    "productionBuild": "passed",
+    "diffWhitespaceCheck": "passed",
+    "realLocalProofAndRelayer": {
+      "passed": true,
+      "command": "npm run private-fund:e2e",
+      "waitingConditionsAndDuplicateGuard": true,
+      "exactSourceReceiptBinding": true,
+      "otherParticipant": "local fixture only",
+      "bridgeReceiver": "local fixture only",
+      "externalBridgeCalled": false,
+      "log": "/tmp/hylsia-funding-e2e.log"
+    },
+    "builtWorkerProofChecks": {
+      "passed": true,
+      "protocols": [
+        "hylsia-pp-v1",
+        "hylsia-pp-v2-eth",
+        "hylsia-pp-v2-erc20"
+      ],
+      "validProofsPerProtocol": 2,
+      "publicSignalMutationsRejected": true,
+      "workerUnchangedInFinalRelease": true,
+      "log": "/tmp/hylsia-funding-built-worker.log"
+    },
+    "frozenArtifacts": {
+      "trackedFiles": 17,
+      "sha256Unchanged": true,
+      "log": "/tmp/hylsia-funding-artifacts.log"
+    },
+    "browserVisualQA": "not performed this turn; browser host was previously unavailable"
+  },
+  "trustAndLimits": {
+    "independentAudit": false,
+    "newCircuitOrKeysGenerated": false,
+    "newMainnetContractsDeployed": false,
+    "mainnetTransactionsSigned": 0,
+    "mainnetPolymarketCreditValidated": false,
+    "sourceToDestinationAttributionVerified": false,
+    "bridgeStatusLimitation": "The public status schema exposes destination hashes, not origin hashes. Matching amount/time and even a real destination receipt do not establish source attribution.",
+    "accountPrivacy": "Polymarket wallet balances and trading, public transaction amounts, timing and bridge activity remain public",
+    "reservationScope": "This device/profile and origin; other devices are constrained by the onchain nullifier rather than this journal",
+    "backupScope": "The seed backup does not include local plans, observations or activity; receipt exports are unencrypted",
+    "trustedSetup": "The existing single-operator mainnet setup trust assumption remains unchanged"
+  },
+  "publicServiceRecheck": {
+    "clientDate": "2026-11-24",
+    "method": "Public inputless GET privacy.relayer.quote with x-hylsia-asset; no wallet, note, amount or recipient submitted",
+    "endpoint": "https://www.hylsiapools.tech/api/trpc/privacy.relayer.quote",
+    "mainnet": [
+      {
+        "asset": "eth",
+        "chainId": 1,
+        "available": false,
+        "reason": "no_relayer_key"
+      },
+      {
+        "asset": "eth",
+        "chainId": 4663,
+        "available": false,
+        "reason": "no_relayer_key"
+      },
+      {
+        "asset": "usdc",
+        "chainId": 1,
+        "available": false,
+        "reason": "no_relayer_key"
+      },
+      {
+        "asset": "usdg",
+        "chainId": 1,
+        "available": false,
+        "reason": "no_relayer_key"
+      },
+      {
+        "asset": "usdg",
+        "chainId": 4663,
+        "available": false,
+        "reason": "no_relayer_key"
+      }
+    ],
+    "eligibilityNotIndependentlyRevalidated": true
+  },
+  "remainingActivationDependencies": [
+    "Existing hosting deployment access",
+    "Dedicated runtime relayer signer and funded source-chain gas",
+    "Authorized actual eligibility-root publication",
+    "Other real eligible participants",
+    "Explicitly authorized bounded live Polymarket validation"
+  ],
+  "unchangedCoreFilesRelativeToPreviousBaseline": [
+    "client/src/components/privacy/DepositPanel.tsx",
+    "client/src/components/pools/DashboardWallet.tsx",
+    "client/src/privacy/config.ts",
+    "shared/privacy/deployments.ts",
+    "server/privacy/config.ts",
+    "server/privacy/relayer.ts",
+    "server/privacy/asp.ts"
+  ],
+  "sharedChangeScope": {
+    "activityStore.ts": "Envelope-format type extension only; existing activity encryption behavior unchanged",
+    "PrivacyProvider.tsx": "Funding journal lifecycle and conditional Private Fund submission/recovery guards",
+    "WithdrawPanel.tsx": "Private Fund conditions and controls; default withdrawal route retained"
+  },
+  "release": {
+    "directory": "output/private-fund-release-v9",
+    "manifestSha256": "6bf0ee763cb75b7e5d7a4272036d845a9674c3febde1db121c9dcdff277fb466",
+    "files": 223,
+    "bytes": 110415507,
+    "hashVerification": "passed",
+    "deployed": false,
+    "previousV8Superseded": true
+  },
+  "sources": {
+    "client/src/privacy/fundingPolicy.ts": "d6841f8f86ad7362716062e115f70bdd7dd441640bd2c43716d685a0d19931ee",
+    "client/src/privacy/fundingJournal.ts": "376d10ec97a9828e25feda04d2b43761ab8ea92a508edc605c2b2b2e2be514a7",
+    "client/src/privacy/fundingReceipts.ts": "96dd148b3753435aa7035002a66466d38d9a285c5179cb922196450efa4e56f0",
+    "client/src/privacy/fundingTracking.ts": "01af7d72374e980db37677bc76decab4e3221ea6549d79e1f92945c531356ba7",
+    "client/src/privacy/privateFund.ts": "1d6d524e67aa62f105312f74512331a68a634c0876b46336db2bb29edfee07fe",
+    "client/src/privacy/privateFundHistory.ts": "e90bb1bae6f3a9d0d0b5cdc72c4b51eb5ce78fec3a6483cf74ab17103aad0fe8",
+    "client/src/privacy/usePrivateFund.ts": "de925e2e95677ed36d6b520850a3ae381b0ba588e04df49ae0af57ff1576b7c7",
+    "client/src/privacy/PrivacyProvider.tsx": "0d329fde3aa5a1be7f2c176d870c91d61a6bceba5adba7cfaf2c4ec452821ef4",
+    "client/src/privacy/activityStore.ts": "53dd6b9193e6c76048eb198f051bb89600f10984a6b9fa8b7bac9edb3b1eb2e7",
+    "client/src/components/privacy/PrivateFundPlans.tsx": "2e1d7a7bbbcbebbb2ebc03e65045604734b4d5a4f63f808af9aa93ad566a3f2a",
+    "client/src/components/privacy/PrivateFundPrivacy.tsx": "6288718c1e0107967744ab45ffdccbb17ef7c2d1f72f737e7755d2bd5a570b04",
+    "client/src/components/privacy/PrivateFundProgress.tsx": "8b562b14f44046b525fcdb5553f4ba52b599c25776f770c524534cbd78eccd9c",
+    "client/src/components/privacy/PrivateFundHistory.tsx": "8f44efebb7fdd5718ac058239c2dbbc94a57ae82cce387ec17f4c45b708e36fc",
+    "client/src/components/privacy/PrivateFundDestination.tsx": "dd119a2d29548c7f91c4e14793ab70b4a5e7c1be1d671c44eafcde64decd225d",
+    "client/src/components/privacy/WithdrawPanel.tsx": "1b802f729ef0df110c7aa849108ba7dd93a215dd513659b559318a1da0c5f1a6",
+    "client/src/pages/PrivateFund.tsx": "aea6e669ec13e3b307b481068cf7af0ef7a1a96d3fd3d0c010427894913c8ce4",
+    "server/privacy/fundingJournal.test.ts": "ba6022744c16941dcca57418b43dbc41eee23e7129f39a4df54041cac51cb394",
+    "server/privacy/fundingTracking.test.ts": "d863ef58be1cbdc119055da731a425cb425f4a262727132ad85a0c2e5bdab58a",
+    "server/privacy/privateFund.test.ts": "f791b748ead48288ddce065eda2cee7b73a67916cd60151b9c969ae1e2d2e8ce",
+    "scripts/privacy/v2/e2e.ts": "c41d38eac66af671a71f920d341f2b512c0e375e85ec463be4b8afbdd7db598a",
+    "docs/privacy-pools/private-fund.md": "923e394386d7aa6652912307ba67051c22052f278f034883e205fe0053c17b7e"
+  },
+  "references": [
+    "https://docs.polymarket.com/trading/bridge/deposit",
+    "https://docs.polymarket.com/trading/bridge/quote",
+    "https://docs.polymarket.com/trading/bridge/status"
+  ]
+}

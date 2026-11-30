@@ -11,7 +11,7 @@ import { publisherDownClause, publisherStateWords, useASPStatuses } from "@/comp
 import { CARD, INSET, QUIET_HOVER } from "@/components/privacy/ui";
 import { trpc } from "@/lib/trpc";
 import { explorerAddressUrl, PRIVACY_NETWORKS } from "@/privacy/config";
-import { ETH_ASSET_LABEL, IS_ETHEREUM_MAINNET } from "@/privacy/environmentCopy";
+import { ETH_ASSET_LABEL, IS_MAINNET } from "@/privacy/environmentCopy";
 import { fieldShort } from "@/privacy/format";
 import { usePrivacy, type PoolState } from "@/privacy/PrivacyProvider";
 import { inclusionDelay, type ASPStatusState } from "@/privacy/publicData";
@@ -228,7 +228,7 @@ export default function ScreeningPolicy() {
   const first = facts[0] ?? null;
   return (
     <PoolsShell>
-      <div className="mx-auto w-full max-w-3xl space-y-6 pb-4">
+      <div className="w-full min-w-0 space-y-6 pb-4">
         <header>
           <h1 className="flex items-center gap-2.5 font-display text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
             <FileCheck2 className="h-6 w-6 text-primary" aria-hidden />{" "}
@@ -383,7 +383,7 @@ function PolicyText({ facts }: { facts: readonly PoolFacts[] }) {
           The contract also accepts proofs against older roots, up to 15 roots back. After a removal, someone using a modified app could still withdraw
           that deposit privately against an older root until 15 newer roots are posted; when few deposits arrive, that can take days, or stay open
           indefinitely if no new deposits arrive. This app always uses the newest root. Screening is only as good as the exclusion list: a deposit nobody
-          reported is admitted. This is {IS_ETHEREUM_MAINNET ? "a technical screening policy" : "a testnet policy"}, not a legal clearance: it does not certify any deposit, and nobody outside Hylsia reviews it. A
+          reported is admitted. This is {IS_MAINNET ? "a technical screening policy" : "a testnet policy"}, not a legal clearance: it does not certify any deposit, and nobody outside Hylsia reviews it. A
           change to these rules gets a new version number on this page.
         </p>
       </Section>

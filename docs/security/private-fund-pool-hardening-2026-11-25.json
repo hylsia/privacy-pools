@@ -1,0 +1,77 @@
+{
+  "reviewedAt": "2026-11-25",
+  "scope": "Strengthen existing Hylsia pool-based Private Funding, as selected by the user",
+  "implementation": {
+    "predepositCover": "Reconstruct and verify the published ASP root from public pool history; exclude known own deposits, public exits and announced exclusions. Display cover candidates before depositing and explain that a new deposit alone does not enable funding.",
+    "sourceWalletProtection": "Validate the actual quoted relayer signer and reject known source reuse by the relayer, bridge recipient or destination; recheck before proving and broadcast.",
+    "sourceReceiptBinding": "Before confirming Private Fund, require receipt sender to match the nonzero withdrawal-event relayer and the quoted relayer, plus exact pool, transaction hash, recipient, net amount, fee and nullifier.",
+    "recovery": "Keep a submitted reservation if a successful receipt fails validation; never automatically resend.",
+    "ordinaryWithdrawals": "New source-route and confirmation requirements apply to Private Funding metadata; ordinary withdrawal behavior is preserved."
+  },
+  "validation": {
+    "unitAndIntegration": {
+      "result": "passed",
+      "testFiles": 67,
+      "tests": 876
+    },
+    "typecheck": "npm run check passed",
+    "operatorTypecheck": "npm run check:privacy-scripts passed",
+    "localAcceptance": {
+      "result": "passed",
+      "command": "npm run private-fund:e2e",
+      "fixture": "Local Anvil native ETH pool; actual Circom/Groth16 proof, ASP publication, relayer withdrawal, exact receiver amount, encrypted backup and change recovery",
+      "negativeChecks": [
+        "no eligible cover",
+        "source reused as destination",
+        "source reused as actual relayer",
+        "source reused as bridge recipient",
+        "mismatched receipt sender",
+        "duplicate submission",
+        "cancelled review"
+      ],
+      "publicChainContacted": false,
+      "livePolymarketCreditTested": false
+    },
+    "productionBuild": "npm run build passed",
+    "releaseHashes": {
+      "result": "passed",
+      "files": 224,
+      "bytes": 110429506
+    },
+    "whitespace": "git diff --check passed",
+    "developmentUi": "localhost:3000 serves the updated predeposit-cover component; interactive browser rendering was not inspected"
+  },
+  "localRelease": {
+    "directory": "output/private-fund-release-v15",
+    "manifestSha256": "6a4382503c6b7060e71bd102fab3de3bcd3ede7d306752d37713067e109c2c52",
+    "health": {
+      "ok": true,
+      "mode": "mainnet-loopback",
+      "release": "private-fund-release-v15",
+      "relayer": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+      "asset": "USDC",
+      "chainId": 1,
+      "automaticPublisher": false
+    },
+    "previousReleasesPreserved": true
+  },
+  "readOnlyMainnetChecks": {
+    "quoteAvailableAtCheck": true,
+    "relayer": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+    "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+    "aspUnavailable": [],
+    "currentRootStatus": "verified",
+    "rootDue": false,
+    "automaticPublisher": false,
+    "note": "Published ASP member counts are historical eligible labels, not proof of currently unspent balances or independent people."
+  },
+  "transactionsSignedOrSentThisTask": 0,
+  "publicHostingUpdated": false,
+  "limitations": [
+    "Real other eligible cover is still required; this change does not create pool activity.",
+    "Candidate deposits do not prove independent ownership or current unspent private balances.",
+    "Nominal amounts, timing, IP or off-chain metadata, bridge activity and public trading can correlate participants.",
+    "No guarantee that source and destination are untraceable.",
+    "No independent security audit or real mainnet Polymarket credit validation was completed."
+  ]
+}

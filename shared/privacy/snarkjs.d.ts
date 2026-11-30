@@ -15,7 +15,9 @@ declare module "snarkjs" {
       input: Record<string, unknown>,
       wasmFile: FileLike,
       zkeyFile: FileLike,
-      logger?: unknown
+      logger?: unknown,
+      witnessOptions?: { memorySize?: number },
+      proverOptions?: { singleThread?: boolean }
     ): Promise<Groth16FullProveResult>;
     verify(
       vkey: unknown,

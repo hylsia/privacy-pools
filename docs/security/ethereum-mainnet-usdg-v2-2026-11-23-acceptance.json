@@ -1,0 +1,34 @@
+{
+  "result": "passed",
+  "protocol": "hylsia-pp-v2-erc20",
+  "chainId": 1,
+  "assetId": "usdg",
+  "token": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+  "decimals": 6,
+  "releaseId": "00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857",
+  "artifactManifestSha256": "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+  "contractSourceSha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37",
+  "finalKeyProofs": 9,
+  "publicInputMutationsRejected": 46,
+  "accountingTestsPassed": 19,
+  "finalKeyContractTestsPassed": 6,
+  "canonicalTokenForkPassed": true,
+  "forkUsesRealIssuerToken": true,
+  "forkUsesMockVerifiers": true,
+  "finalKeyTestsUseRealGroth16Verifiers": true,
+  "mainnetTransactionsInAcceptance": 0,
+  "independentReview": false,
+  "rawContractResults": {
+    "path": "docs/security/erc20-contract-acceptance-output.json",
+    "sha256": "6d51e27ce261aef3a43e17f5b0b139039690f391a800cff383b5e185f418341c"
+  },
+  "proofFixtures": {
+    "path": "releases/ethereum-mainnet-usdg-v2-2026-11-23/acceptance/fixtures/v2/pool.json",
+    "sha256": "d428477dc23b039c1306b4255e4b0d540330510cc7f29c73bb16988df6f85cab"
+  },
+  "testSources": {
+    "contracts/test/PrivacyPoolV2ERC20.t.sol": "61ac7c7f84b6aacf9413d9c2785b8121c4eae4b4251df01a9af97906d19a0688",
+    "contracts/test/PrivacyPoolV2ERC20FinalKeys.t.sol": "995b914bbc911c576463a4e0789dc31e2bad335980ce0b96c211eb09a1eb5109",
+    "contracts/test/PrivacyPoolV2ERC20Fork.t.sol": "6c56080f6d3d5ae12bd065f8c5ce3cb60cf03e66edb827b8919e000ded6a7aab"
+  }
+}

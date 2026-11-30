@@ -1,0 +1,25 @@
+{
+  "result": "passed",
+  "releaseId": "dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a",
+  "artifactManifestSha256": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+  "protocol": "hylsia-pp-v2-eth",
+  "targetChainId": 4663,
+  "executedLocallyOnChainId": 31337,
+  "contractTestsPassed": 17,
+  "realProofs": {
+    "withdraw": 5,
+    "commitment": 4
+  },
+  "publicInputMutationsRejected": 46,
+  "encryptedBackupRecovery": "passed",
+  "repeatedSecretWithdrawalAndRagequit": "passed",
+  "independentReview": false,
+  "fixtureSha256": "51d49abcc28ae81b125fd705e9fc54afcef2456ca9181d3ef9311e9664e3d3bc",
+  "contractLogSha256": "589677693016d60248ecbdbb1fd81e7706fd7e03123756680141c267fb24cb5b",
+  "testSourcePins": {
+    "PrivacyPoolV2.t.sol": "492ea7641df9b203b928f2ade2296cd685fca727d677b701d7710dd21fbc461e",
+    "PrivacyPoolV2ETH.t.sol": "4e6a45292a02b21cf9650e364d5cadbc9636f37f02169b94db8afb4139160f3b"
+  },
+  "completedAt": "2026-11-22T11:20:04.257Z",
+  "mainnetTransactionsSent": 0
+}

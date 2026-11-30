@@ -1,0 +1,113 @@
+{
+  "clientDate": "2026-11-24",
+  "status": "Prepared; hosting access pending; no deployment or financial transaction performed",
+  "deployment": {
+    "target": "Existing Hylsia Vercel project serving www.hylsiapools.tech",
+    "release": "output/private-fund-release-v2",
+    "manifestSha256": "85694d38d991b9ffc1cd586321a6e5d880fa8df4a49e2d67ff4c7abd5dd6fed5",
+    "integrityCheck": "passed: 223 prebuilt files",
+    "requiresNewPoolContracts": false,
+    "newContractDeploymentGasEth": "0",
+    "hostingAccessAvailable": false,
+    "hostingPrice": {
+      "source": "https://vercel.com/docs/plans/pro-plan",
+      "proPlatformFeeUsdPerMonth": 20,
+      "includesOneDeployingSeat": true,
+      "includesUsageCreditUsd": 20,
+      "additionalUsageMayBeBilled": true,
+      "existingAccountPlanAndRemainingQuota": "unknown",
+      "incrementalCost": "An existing adequate plan may require no additional fixed subscription; account billing must be checked after authentication."
+    }
+  },
+  "spotConversion": {
+    "source": "https://api.coinbase.com/v2/prices/ETH-USD/spot",
+    "ethUsd": 1723.99,
+    "warning": "Observed public spot price; not a purchase or transfer quote."
+  },
+  "serviceAvailabilityGasModel": {
+    "source": "server/privacy/funding.ts",
+    "withdrawGas": 1200000,
+    "publishGas": 100000,
+    "gasPriceMargin": 2,
+    "warning": "Conservative service availability model, not a live transaction gas estimate. Exact gas, calldata, rollup data fees and future gas prices can differ."
+  },
+  "publicGasObservations": [
+    {
+      "chainId": 1,
+      "rpc": "https://ethereum-rpc.publicnode.com",
+      "block": 26479975,
+      "gasPriceWei": "245365176",
+      "oneWithdrawalReserveEth": "0.0005888764224",
+      "oneAspPublicationReserveEth": "0.0000490730352"
+    },
+    {
+      "chainId": 4663,
+      "rpc": "https://rpc.mainnet.chain.robinhood.com",
+      "block": 121660704,
+      "gasPriceWei": "21256000",
+      "oneWithdrawalReserveEth": "0.0000510144",
+      "oneAspPublicationReserveEth": "0.0000042512",
+      "rollupDataFeesIncluded": false
+    }
+  ],
+  "proposedInitialGasReserves": [
+    {
+      "chainId": 1,
+      "role": "Dedicated native ETH relayer",
+      "eth": "0.002"
+    },
+    {
+      "chainId": 1,
+      "role": "Dedicated USDC relayer",
+      "eth": "0.002"
+    },
+    {
+      "chainId": 1,
+      "role": "Dedicated USDG relayer",
+      "eth": "0.002"
+    },
+    {
+      "chainId": 1,
+      "role": "Existing authorized manual ASP publisher",
+      "eth": "0.001"
+    },
+    {
+      "chainId": 4663,
+      "role": "Dedicated native ETH relayer",
+      "eth": "0.001"
+    },
+    {
+      "chainId": 4663,
+      "role": "Dedicated USDG relayer",
+      "eth": "0.001"
+    },
+    {
+      "chainId": 4663,
+      "role": "Existing authorized manual ASP publisher",
+      "eth": "0.001"
+    }
+  ],
+  "proposedGasBudget": {
+    "initialEth": "0.01",
+    "initialApproxUsd": 17.24,
+    "withAdditionalBufferEth": "0.02",
+    "withAdditionalBufferApproxUsd": 34.48,
+    "meaning": "Wallet reserves; unused balances remain with the operator. These are proposed balances, not approved transfers or guaranteed operating capacity. Existing publisher balances may reduce top-ups.",
+    "exclusions": [
+      "Source-wallet approval and deposit gas",
+      "Funds credited to the user's own Polymarket account during a live test",
+      "Bridge fees and conversion costs",
+      "Any external RPC subscription",
+      "Independent ceremony participation and security audits"
+    ]
+  },
+  "remainingActivationSteps": [
+    "Authenticate hosting access and identify the existing project and production environment.",
+    "Deploy the verified client/API package together; verify the production health endpoint and route.",
+    "Provision dedicated mainnet service signers in the hosting secret store and review their public addresses before funding.",
+    "Fund only the reviewed service addresses on the correct chains with explicit transfer authorization.",
+    "The existing authorized publisher reviews eligible deposits and signs actual ASP roots.",
+    "Perform an authorized live funding test and verify Polymarket credit before declaring the feature operational."
+  ],
+  "scopeNote": "Historical budget for the superseded Privacy Pools funding route. It does not estimate the current Aztec token portal, fee payment or exit-relayer integration."
+}

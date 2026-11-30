@@ -1,0 +1,80 @@
+{
+  "clientDate": "2026-11-24",
+  "mode": "read-only",
+  "signedTransactions": 0,
+  "networks": [
+    {
+      "chainId": 1,
+      "rpc": "https://ethereum-rpc.publicnode.com",
+      "gasPriceWei": "221784388",
+      "publisherBalanceETH": "0.002642927173289046",
+      "modeledOneWithdrawalGasETH": "0.0005322825312",
+      "modeledRootPublishGasETH": "0.0000443568776",
+      "pools": [
+        {
+          "asset": "eth",
+          "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+          "aspRoot": "0",
+          "stateLeaves": "1",
+          "postman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "dead": false,
+          "codePresent": true
+        },
+        {
+          "asset": "usdc",
+          "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+          "aspRoot": "0",
+          "stateLeaves": "0",
+          "postman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "dead": false,
+          "codePresent": true,
+          "matchesRecordedRuntime": true
+        },
+        {
+          "asset": "usdg",
+          "pool": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+          "aspRoot": "0",
+          "stateLeaves": "0",
+          "postman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "dead": false,
+          "codePresent": true,
+          "matchesRecordedRuntime": true
+        }
+      ]
+    },
+    {
+      "chainId": 4663,
+      "rpc": "https://rpc.mainnet.chain.robinhood.com",
+      "gasPriceWei": "20004000",
+      "publisherBalanceETH": "0.00571962316016",
+      "modeledOneWithdrawalGasETH": "0.0000480096",
+      "modeledRootPublishGasETH": "0.0000040008",
+      "pools": [
+        {
+          "asset": "eth",
+          "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+          "aspRoot": "0",
+          "stateLeaves": "1",
+          "postman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "dead": false,
+          "codePresent": true
+        },
+        {
+          "asset": "usdg",
+          "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+          "aspRoot": "0",
+          "stateLeaves": "0",
+          "postman": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+          "dead": false,
+          "codePresent": true,
+          "matchesRecordedRuntime": true
+        }
+      ]
+    }
+  ]
+}

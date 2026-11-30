@@ -1,0 +1,112 @@
+{
+  "publicDependencySource": "https://sourcify.dev/server/v2/contract/1/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?fields=metadata,sources",
+  "containsPrivateKeys": false,
+  "containsEnvironmentFiles": false,
+  "submissions": [
+    {
+      "chainId": 4663,
+      "assetId": "usdg",
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "payloadPath": "/tmp/hylsia-robinhood-mainnet-usdg-v2-2026-11-23-sourcify.json",
+      "payloadSha256": "839366eb65fd70374903eb386870078b2fa29af7dd3ded28ea90eb94041c9635",
+      "sourceCount": 5,
+      "files": [
+        {
+          "source": "lib/poseidon-solidity/PoseidonT3.sol",
+          "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "lib/poseidon-solidity/PoseidonT4.sol",
+          "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/MerkleTreeWithHistory.sol",
+          "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/interfaces/IVerifiers.sol",
+          "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/v2/PrivacyPoolV2ERC20.sol",
+          "sha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37",
+          "provenance": "new-ERC20-contract-created-in-this-task"
+        }
+      ]
+    },
+    {
+      "chainId": 1,
+      "assetId": "usdc",
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "payloadPath": "/tmp/hylsia-ethereum-mainnet-usdc-v2-2026-11-23-sourcify.json",
+      "payloadSha256": "82740e8a06538a191b7295e0b3131a3df706dd5363fc5982339d7cdae486c9c8",
+      "sourceCount": 5,
+      "files": [
+        {
+          "source": "lib/poseidon-solidity/PoseidonT3.sol",
+          "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "lib/poseidon-solidity/PoseidonT4.sol",
+          "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/MerkleTreeWithHistory.sol",
+          "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/interfaces/IVerifiers.sol",
+          "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/v2/PrivacyPoolV2ERC20.sol",
+          "sha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37",
+          "provenance": "new-ERC20-contract-created-in-this-task"
+        }
+      ]
+    },
+    {
+      "chainId": 1,
+      "assetId": "usdg",
+      "pool": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+      "payloadPath": "/tmp/hylsia-ethereum-mainnet-usdg-v2-2026-11-23-sourcify.json",
+      "payloadSha256": "998ee5d7baa626079fbd6464ffe5d5d436a4fdb77cd4af6ad83b56c6baa069a1",
+      "sourceCount": 5,
+      "files": [
+        {
+          "source": "lib/poseidon-solidity/PoseidonT3.sol",
+          "sha256": "08a7493be37838166954af6c77d583d797cc17d37673196498fc70cbf557831c",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "lib/poseidon-solidity/PoseidonT4.sol",
+          "sha256": "289e22a19a20bcec7519e29d172b8c1624b65ac6140d1982fe029254e1600a8f",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/MerkleTreeWithHistory.sol",
+          "sha256": "f83e2ae488a2df5bd1a382ee8e2936a920fb9d06e1bd1315365c3fa31e66edeb",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/interfaces/IVerifiers.sol",
+          "sha256": "faace68e07ffe7cdff4193fa01d03f16c4526cddb28a164993425e8f6bd3097f",
+          "provenance": "already-public-verified-native-dependency"
+        },
+        {
+          "source": "src/v2/PrivacyPoolV2ERC20.sol",
+          "sha256": "5a252cfd5a42dfcd4c45bc1262b0e9e2bc4e91d954f16c03ed97c5bcf89d4b37",
+          "provenance": "new-ERC20-contract-created-in-this-task"
+        }
+      ]
+    }
+  ]
+}

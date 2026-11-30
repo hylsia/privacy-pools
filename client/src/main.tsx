@@ -6,6 +6,7 @@ import superjson from "superjson";
 import App from "./App";
 import "./index.css";
 import { isWalletReadRefusal } from "./privacy/walletGuard";
+import { ASSET_REQUEST_HEADERS } from "./privacy/applicationProfile";
 
 const queryClient = new QueryClient();
 
@@ -54,6 +55,7 @@ const trpcClient = trpc.createClient({
   links: [
     httpBatchLink({
       url: "/api/trpc",
+      headers: ASSET_REQUEST_HEADERS,
       transformer: superjson,
       fetch(input, init) {
         return globalThis.fetch(input, {

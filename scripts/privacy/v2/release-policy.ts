@@ -2,7 +2,8 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { V2_ETH_PROTOCOL } from "../../../shared/privacy/protocols";
+import { V2_ETH_PROTOCOL, V2_ERC20_PROTOCOL, isFinalV2Protocol } from "../../../shared/privacy/protocols";
+import { assetAddress, POOL_ASSETS } from "../../../shared/privacy/assets";
 import {
   isMainnetChainId,
   type MainnetChainId,
@@ -110,15 +111,15 @@ export function reserveReleaseDirectory(root: string, requested: string) {
 
 export interface ReleasePackage {
   schemaVersion: 1;
-  protocol: typeof V2_ETH_PROTOCOL;
+  protocol: typeof V2_ETH_PROTOCOL | typeof V2_ERC20_PROTOCOL;
   releaseId: string;
   status: "ceremony-verified";
   productionReady: false;
   reviewedRelease: false;
   identity: {
-    protocol: typeof V2_ETH_PROTOCOL;
+    protocol: typeof V2_ETH_PROTOCOL | typeof V2_ERC20_PROTOCOL;
     targetChainId: MainnetChainId;
-    asset: "native-ETH";
+    asset: "native-ETH" | { kind: "erc20"; id: "usdg" | "usdc"; token: `0x${string}`; decimals: number };
     files: Record<string, ReleaseFile>;
     ceremony: Record<string, unknown>;
   };
@@ -132,15 +133,20 @@ export function assertReleasePackage(
   if (
     !r ||
     r.schemaVersion !== 1 ||
-    r.protocol !== V2_ETH_PROTOCOL ||
+    !isFinalV2Protocol(r.protocol) ||
     r.status !== "ceremony-verified" ||
     r.productionReady !== false ||
     r.reviewedRelease !== false ||
     !SHA256.test(r.releaseId) ||
     !SHA256.test(r.artifactManifestSha256) ||
-    r.identity?.protocol !== V2_ETH_PROTOCOL ||
+    r.identity?.protocol !== r.protocol ||
     !isMainnetChainId(r.identity.targetChainId) ||
-    r.identity.asset !== "native-ETH" ||
+    (r.protocol === V2_ETH_PROTOCOL
+      ? r.identity.asset !== "native-ETH"
+      : typeof r.identity.asset !== "object" || r.identity.asset.kind !== "erc20"
+        || !["usdg", "usdc"].includes(r.identity.asset.id)
+        || r.identity.asset.decimals !== POOL_ASSETS[r.identity.asset.id]?.decimals
+        || assetAddress(r.identity.asset.id, r.identity.targetChainId)?.toLowerCase() !== r.identity.asset.token.toLowerCase()) ||
     !r.identity.files ||
     !r.identity.ceremony ||
     contentId(r.identity) !== r.releaseId

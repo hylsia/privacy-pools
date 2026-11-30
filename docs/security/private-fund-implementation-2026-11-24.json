@@ -1,0 +1,63 @@
+{
+  "clientDate": "2026-11-24",
+  "route": "/pools/private-fund",
+  "implementation": {
+    "connectSourceWallet": true,
+    "encryptedVaultAndBackup": true,
+    "depositOnboarding": true,
+    "liveBridgeAssetCheckBeforeDeposit": true,
+    "relayerRequired": true,
+    "reviewBoundToExactWithdrawal": true,
+    "eligibilityAndProofChecks": true,
+    "encryptedFundingReceipts": true,
+    "protocol": "Existing Hylsia Privacy Pools; no Aztec integration"
+  },
+  "validation": {
+    "unitTestFilesPassed": 53,
+    "unitTestsPassed": 759,
+    "applicationTypecheck": "passed",
+    "privacyScriptsTypecheck": "passed",
+    "productionBuild": "passed",
+    "trackedFrozenArtifactsUnchanged": 17,
+    "localRealProofAspRelayerExactNetAmount": "passed",
+    "cancelledReviewSendsNothing": "passed",
+    "mainnetTransactionsSubmitted": 0,
+    "externalBridgeAddressesCreated": 0,
+    "livePolymarketCreditValidated": false,
+    "latestVisualInspection": "Not completed: user authorized local-preview-tab inspection, but tab-scoped browser access host was unavailable. Automatic review rejected broader inspection of unrelated browser tabs.",
+    "packagedServerlessApiHealth": "passed: native ESM import and localhost /api/health, no chain or bridge calls",
+    "releaseIntegrity": "passed: 223 hashed prebuilt files"
+  },
+  "release": {
+    "directory": "output/private-fund-release-v2",
+    "files": 223,
+    "manifestSha256": "85694d38d991b9ffc1cd586321a6e5d880fa8df4a49e2d67ff4c7abd5dd6fed5",
+    "sourceCheckoutIncluded": false,
+    "environmentFilesIncluded": false,
+    "hostingDeploymentPerformed": false,
+    "archive": "output/private-fund-release-v2.tar.gz",
+    "archiveBytes": 55929831,
+    "archiveSha256": "685e17404a6c79cb16f3f768c870a050f6f48416672908e275a77c25e5916c23"
+  },
+  "publicReadiness": {
+    "source": "Hosted API responses; not an independent onchain audit",
+    "mainnetPoolsChecked": 5,
+    "allAspRootsZero": true,
+    "availableMainnetRelayers": 0,
+    "bridgeListedAllFiveExactSourceAssets": true,
+    "polygonPusdDestinationListed": true
+  },
+  "remainingOperatorActions": [
+    "Install the offered Vercel integration and authorize the existing Hylsia project, or deploy the prepared package through its established workflow.",
+    "Provision and fund dedicated relayer service wallets through the hosting secret store.",
+    "Have the authorized publisher review actual eligible deposits and sign valid ASP roots.",
+    "Validate source confirmation and destination Polymarket credit with an authorized live transfer before claiming mainnet readiness."
+  ],
+  "privacyLimits": [
+    "The note proof and relayer can reduce the direct source-wallet link; amounts, timing, address reuse and a small association set can reveal links.",
+    "The bridge receives the destination wallet and route information.",
+    "Polymarket balances and trades remain public.",
+    "Existing pool trusted-setup assumptions remain unchanged."
+  ],
+  "scopeNote": "Historical evidence for the v2 Privacy Pools funding page. The current Private Fund page uses a separate Aztec wallet area; see private-fund-aztec-wallet-2026-11-24.json."
+}

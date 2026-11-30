@@ -1,0 +1,14 @@
+Use case: ads-marketing.
+Asset type: professional social-media development update cover, landscape 16:9.
+Create a polished, restrained, premium editorial technology graphic for Hylsia Private Fund's planned integration with Aztec. It must look like a carefully designed brand announcement, not a generic crypto advertisement.
+Reference 1 is the actual Hylsia mark: preserve its two purple gradient uprights and central gold diamond precisely. Reference 2 is the actual Aztec mark: preserve its lime double-diamond geometry and dark burgundy square. Use both provided logos faithfully, with balanced optical size. Do not invent a partnership seal or an endorsement.
+Design: deep graphite background, off-white typography, Hylsia lavender and a small Aztec lime accent. Crisp modern sans-serif, disciplined grid, substantial negative space, generous margins. A very subtle geometric privacy motif may sit behind the main composition, with fine connecting lines; no padlock clip art, coins, robots, fake app screens or fake balances. Make the logos important but give the headline the clearest hierarchy.
+Exact visible text, and no additional copy:
+"DEVELOPMENT UPDATE"
+"Private Fund"
+"Aztec Integration"
+"Building private funding for Polymarket."
+"IN DEVELOPMENT"
+"Wallet connectivity implemented. Funding transfers are not live."
+Small brand labels beside the supplied marks: "Hylsia" and "Aztec".
+Typography must be accurate and highly readable at social-feed size. Keep the in-development notice clearly visible, not microscopic. This is an integration under development, not a live launch, and not an announcement of an official organizational partnership.

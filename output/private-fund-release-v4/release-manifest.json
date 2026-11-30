@@ -1,0 +1,1174 @@
+{
+  "format": "hylsia-private-fund-release",
+  "version": 2,
+  "createdAt": "2026-11-23T20:48:24.322Z",
+  "features": [
+    "private-fund-only-aztec-wallet",
+    "explicit-encrypted-wallet-connection",
+    "account-only-permissions",
+    "existing-hylsia-flows-preserved"
+  ],
+  "privateFundProtocol": "aztec",
+  "privateFundTransfersEnabled": false,
+  "deploymentPerformed": false,
+  "transactionsSigned": 0,
+  "mainnetFundingValidated": false,
+  "requiredOperatorActions": [
+    "Deploy to the existing Hylsia hosting project",
+    "Verify and configure the Aztec USDC token portal and matching L2 token/bridge",
+    "Implement scoped transaction permissions, fee payment and the Ethereum exit relayer",
+    "Validate the entire Aztec route on Testnet and live Polymarket settlement with an authorized user"
+  ],
+  "files": [
+    {
+      "path": ".vercelignore",
+      "sha256": "9876578b75f881a8913a5bac5b920ae394b2e571e5d2554c58f18a46a2e50ef9",
+      "bytes": 28
+    },
+    {
+      "path": "api/index.js",
+      "sha256": "aa6ffdf4d6af45d7a1fa604757eb1f3742f9a4321d58a9b702551c1fada34760",
+      "bytes": 280
+    },
+    {
+      "path": "dist/public/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "dist/public/__manus__/debug-collector.js",
+      "sha256": "734837f442318be8e1a42f3d3c1ee10a43f1d88801e331aff5f4d948a321925c",
+      "bytes": 27481
+    },
+    {
+      "path": "dist/public/assets/Arc-VDBY7LNS-BChRXCXW.js",
+      "sha256": "c4b563d4f2dd80b33cd044b4019593e8d7f1ac27bba7504d6f80dee09200f6eb",
+      "bytes": 6622
+    },
+    {
+      "path": "dist/public/assets/Brave-BRAKJXDS-mq-Xo37j.js",
+      "sha256": "c9f5861f060967661e73bc84f3f570d37b09b86642805f9ae5f6c00c292ea02b",
+      "bytes": 4260
+    },
+    {
+      "path": "dist/public/assets/Browser-76IHF3Y2-BMhRaC5Z.js",
+      "sha256": "71cef9ffa79363d031c3acbeaf287aca4ef5294fa14f4549ec83ae781aa0be5a",
+      "bytes": 11824
+    },
+    {
+      "path": "dist/public/assets/Chrome-65Q5P54Y-DR9MQEVr.js",
+      "sha256": "ffb1e69033f3936959534d06f56fcee441beada1f7f2521ccd0c91289d7c12ed",
+      "bytes": 1723
+    },
+    {
+      "path": "dist/public/assets/Edge-XSPUTORV-DEoZslQE.js",
+      "sha256": "f1e08556e37bd173255eee3a16d1c8067f87d27e158082a32d21073a1aa57fc6",
+      "bytes": 5820
+    },
+    {
+      "path": "dist/public/assets/Firefox-AAHGJQIP-Bp_Hm04m.js",
+      "sha256": "d275349116825f8bbc85f061355c1a2a704825b8d8b43ac3d6b407ff8226af70",
+      "bytes": 15189
+    },
+    {
+      "path": "dist/public/assets/Linux-OO4TNCLJ-B0aw93n9.js",
+      "sha256": "0cab2d51af04c53903b1b2a7064e9ebbdb5e1211adef3b9e380520d8e597c984",
+      "bytes": 91134
+    },
+    {
+      "path": "dist/public/assets/Macos-MW4AE7LN-Vvm8Drw3.js",
+      "sha256": "eac275e78a7cb7bef238310452250370319fa1f30a2ff16767362a2b25b3b52c",
+      "bytes": 49680
+    },
+    {
+      "path": "dist/public/assets/Opera-KQZLSACL-Cwv5MDFy.js",
+      "sha256": "a7eaca8f33a4836aeb100f3c8a70935a92b7e77021405b5161bc4d6b42b11cbe",
+      "bytes": 2096
+    },
+    {
+      "path": "dist/public/assets/Safari-ZPL37GXR-C4Ggg6rz.js",
+      "sha256": "d9b8872b05d13af629fc7800988314677575ea4340bb40682164315f9b68865c",
+      "bytes": 13751
+    },
+    {
+      "path": "dist/public/assets/Windows-PPTHQER6-BlyV2p7Y.js",
+      "sha256": "15b28021f7ddf224c71caab27df00230e4ab826182a3fd36107d90474a244a18",
+      "bytes": 524
+    },
+    {
+      "path": "dist/public/assets/add-_ldeAOGF.js",
+      "sha256": "7deef1dbc8060950593987284a6f874239bb45f13623ede7162d99009d0bfcb9",
+      "bytes": 797
+    },
+    {
+      "path": "dist/public/assets/all-wallets-CT8xAbrv.js",
+      "sha256": "a99ac0d52b6536e01bf1e0f07d6c0b849558947f25b13ae991729fb88afa1476",
+      "bytes": 477
+    },
+    {
+      "path": "dist/public/assets/apechain-SX5YFU6N-q5qBv-mp.js",
+      "sha256": "fee3c06b74e9c344e71434880330f4659786408a66178bddca35c6a215d8b87a",
+      "bytes": 1459
+    },
+    {
+      "path": "dist/public/assets/app-store-DtsGXcjC.js",
+      "sha256": "ac6b9c36539570e3653f90197de25bc50e8d96e8b64844db0a3c54561f837a50",
+      "bytes": 1226
+    },
+    {
+      "path": "dist/public/assets/apple-BKFAAtI2.js",
+      "sha256": "9105f7c2e9d61dadfee4a44914a73bbda5aa2949aeaf6fabf1df4d3d00fd489c",
+      "bytes": 987
+    },
+    {
+      "path": "dist/public/assets/arbitrum-WURIBY6W-CqVkHBr5.js",
+      "sha256": "5c2c49adc7fd6a25a16a7aa7276ae6f0e1503312e2b8e30dd20ec3ca75d7857a",
+      "bytes": 2591
+    },
+    {
+      "path": "dist/public/assets/arrow-bottom-BaB4fHiZ.js",
+      "sha256": "a04444007a61e00ee44c23d9ac229c512f72e394caf0c06d1caa48abfb3deedf",
+      "bytes": 442
+    },
+    {
+      "path": "dist/public/assets/arrow-bottom-circle-DYuq05pa.js",
+      "sha256": "5839567fa41bf131f0d15ba222f45f0bc4b8eec86b4419e5729eb0fe77546f70",
+      "bytes": 1157
+    },
+    {
+      "path": "dist/public/assets/arrow-left-BaOkqr5F.js",
+      "sha256": "d0d30961976def8e747c9b837c4ef4be088f90f4d1f0a20d65dcbb1c01ee7271",
+      "bytes": 442
+    },
+    {
+      "path": "dist/public/assets/arrow-right-DKjUc04y.js",
+      "sha256": "ee9af1f17a9f9861b1645f962f56f4ada852c225b27ffd25ca0403a776449f91",
+      "bytes": 444
+    },
+    {
+      "path": "dist/public/assets/arrow-top-C35kUZJQ.js",
+      "sha256": "bc93cd4c868ad3a06f6195032d6f969f7a6f901f185e1a2eb8699e813c40128e",
+      "bytes": 440
+    },
+    {
+      "path": "dist/public/assets/assets-Q6ZU7ZJ5-P8HioiAD.js",
+      "sha256": "312c407a303fa7679b7eeccd85173ad7c0967df4f417c4b9e3ce05519ff3e591",
+      "bytes": 23619
+    },
+    {
+      "path": "dist/public/assets/avalanche-KOMJD3XY-Dsn_JPR4.js",
+      "sha256": "1773a0f46adbdcee018fa13e8f9e1f48e4645815b5fffaa699e7ae78d94b41ff",
+      "bytes": 1268
+    },
+    {
+      "path": "dist/public/assets/bank-Dp_PIRL6.js",
+      "sha256": "47fd1a8a9560f219d14ee5eb5e09cef6d667635e0b12c60c0b943b68343a7e1f",
+      "bytes": 970
+    },
+    {
+      "path": "dist/public/assets/barretenberg-Dmq-f3O-.js",
+      "sha256": "3956d515eb7ebbd094b873ff0d755ec14ea5ee5ad0ef01df517c9803cd0ae053",
+      "bytes": 5423246
+    },
+    {
+      "path": "dist/public/assets/barretenberg-threads-DgiYJ7eP.js",
+      "sha256": "745b0cf2df2c8aa60676bdcc2b702d7b61d7707bbf7f0fa9b2b5020f8c8c5d71",
+      "bytes": 5428858
+    },
+    {
+      "path": "dist/public/assets/base-OAXLRA4F-CoYTVIiL.js",
+      "sha256": "c6415c03c5f5b0edcac3b3a878207cec6249c85b16f8757e425f4ef9e68d2b93",
+      "bytes": 604
+    },
+    {
+      "path": "dist/public/assets/basic-_qlkZ1im.js",
+      "sha256": "2263c86f8641c90638dfa3465d9969a30185d760d2e02615f2464928130dda96",
+      "bytes": 142751
+    },
+    {
+      "path": "dist/public/assets/berachain-NJECWIVC-DumxnFvf.js",
+      "sha256": "88dce1990b7831e2e122648413f2df1c858cad2986d621790f28ead5df3362cb",
+      "bytes": 3776
+    },
+    {
+      "path": "dist/public/assets/blast-V555OVXZ-BbhJh1tj.js",
+      "sha256": "a8041a43d8171c34119203cf7ec5fd0b428e244dfa9f79941accf80d40689f78",
+      "bytes": 1670
+    },
+    {
+      "path": "dist/public/assets/browser-ChilvZ3_.js",
+      "sha256": "9bd0e63e30d92ffa2f2774d8f33ab9b0a7de48f919224b6782ac0f54888101c9",
+      "bytes": 1607
+    },
+    {
+      "path": "dist/public/assets/browser.esm-Bzu5ajIC.js",
+      "sha256": "92ecc002045dd691ec9b1fb03190835dbbe84e9fffe2808f8a16b0a5878bc40b",
+      "bytes": 455060
+    },
+    {
+      "path": "dist/public/assets/bsc-N647EYR2-B2nLKXWV.js",
+      "sha256": "2f3b4d3ed68fb26bfe60c61f6222c03c026de7a20eaf031c0d4cc7b14c6d275e",
+      "bytes": 1587
+    },
+    {
+      "path": "dist/public/assets/card-BQNQCJbf.js",
+      "sha256": "9dad4c9e2437b3eb69fca81ae0be63a4eb5ab1c338e86294f95c96565173c439",
+      "bytes": 2619
+    },
+    {
+      "path": "dist/public/assets/ccip-5fuLIkKb.js",
+      "sha256": "b13033053bbd95c063510d9e57a57a798c8d2262aa03f9bb809360496aabf2bb",
+      "bytes": 2888
+    },
+    {
+      "path": "dist/public/assets/celo-GEP4TUHG-CenIBYLU.js",
+      "sha256": "2f1ac57fe2ebae198e1385e3941c0f5483c789c799e8938d5a60abffcabe228d",
+      "bytes": 510
+    },
+    {
+      "path": "dist/public/assets/checkmark-CEjR5vfB.js",
+      "sha256": "98951fb3acadd66c6c227b7dcd250d6249b68d3d1e5e9d3ad4b28228468ea92b",
+      "bytes": 733
+    },
+    {
+      "path": "dist/public/assets/checkmark-bold-jOE_mah3.js",
+      "sha256": "e2b45dfb07274a5a78e248fa16e70eef4fd5128681b0097c9c280070f3e52249",
+      "bytes": 676
+    },
+    {
+      "path": "dist/public/assets/chevron-bottom-BKl-tfr5.js",
+      "sha256": "d34c8d2f0fe4564365f26859d0372ef9bc86847364c1f2abfa4c17b88074fc23",
+      "bytes": 428
+    },
+    {
+      "path": "dist/public/assets/chevron-left-B3Vu67zq.js",
+      "sha256": "4b12b2b8abbf54ddc7850bad28d169580186de97c5a2aeddec544a2df4964871",
+      "bytes": 425
+    },
+    {
+      "path": "dist/public/assets/chevron-right-DJoEdKUS.js",
+      "sha256": "e5efc99f3b7df63d1e125ad4272bc5e2bad2a79d850f0e8ba866ee503be0e915",
+      "bytes": 428
+    },
+    {
+      "path": "dist/public/assets/chevron-top-7vzdNypS.js",
+      "sha256": "cb726d3209fb958b5d4519409a3ca0168881be12a472967da21f95e14ac92926",
+      "bytes": 426
+    },
+    {
+      "path": "dist/public/assets/chrome-store-mVmjD3aG.js",
+      "sha256": "3621c5752b0d408ce69cff936626108f6fa50df88aaee99b8593ec6a155a6459",
+      "bytes": 2619
+    },
+    {
+      "path": "dist/public/assets/clock-i0tCkgOY.js",
+      "sha256": "123a803a9fde99b3008df7175f537bb59fb5ddde73cce8c45ae748f8bef20303",
+      "bytes": 868
+    },
+    {
+      "path": "dist/public/assets/close-BkJz4Waw.js",
+      "sha256": "a2a4da4cc2491b79c0136430380c43a9f89b16018e6d1fc77ffc396c304a6a62",
+      "bytes": 469
+    },
+    {
+      "path": "dist/public/assets/coinPlaceholder-SB_Brdi4.js",
+      "sha256": "0c7fa36d01e63811d6beda052098bbd519e443d615d67070d60429120b29b663",
+      "bytes": 531
+    },
+    {
+      "path": "dist/public/assets/compass-BHOj-PJR.js",
+      "sha256": "d49ba6dabce8af053738dcac8b158afbb65f770c3799ed8b6535f89cc404a2c1",
+      "bytes": 551
+    },
+    {
+      "path": "dist/public/assets/connect-UA7M4XW6-IY3X6Bmr.js",
+      "sha256": "909da1c6f13629e23b2ba78a61f490c09e51fd30ac9af5ee0617f85bd72e3da9",
+      "bytes": 3545
+    },
+    {
+      "path": "dist/public/assets/copy-CAQESf7Q.js",
+      "sha256": "a1ea97e89348d93e53dc139049484a6aa30c583da199e5550e083c6e29f9cfa7",
+      "bytes": 3845
+    },
+    {
+      "path": "dist/public/assets/core-iOsgI0uw.js",
+      "sha256": "18369475cd5db2bfc708ab6af0886e8caa9e93e62b7203025422121494eedc20",
+      "bytes": 486831
+    },
+    {
+      "path": "dist/public/assets/create-FASO7PVG-D_rvSpre.js",
+      "sha256": "ab15b16c0fab193437eae3d639b098d21041be348b2fa53ff776ecc023fcd912",
+      "bytes": 4328
+    },
+    {
+      "path": "dist/public/assets/cronos-HJPAQTAE-BEOvlOC4.js",
+      "sha256": "8bf3eae7d5b7e32fb8a96fadd904a28d0566a720429213ac6119f4d85a1804a6",
+      "bytes": 1520
+    },
+    {
+      "path": "dist/public/assets/cursor-BU5UmANY.js",
+      "sha256": "913781f939b62d5cf8410aa7a4453f6552c00e158280c9741abdd4c446676631",
+      "bytes": 287
+    },
+    {
+      "path": "dist/public/assets/cursor-transparent-GK_dVlpB.js",
+      "sha256": "18f9c0aa9e157417ebbe562f72885ad70751cb3256358323a5f8d4f4084c803a",
+      "bytes": 608
+    },
+    {
+      "path": "dist/public/assets/degen-FQQ4XGHB-CeHTs88l.js",
+      "sha256": "4818929828f343e12a360849cd3eb2aff2a3b4ba6f44becb12804c18c8ff4975",
+      "bytes": 1486
+    },
+    {
+      "path": "dist/public/assets/desktop-CQoXvoct.js",
+      "sha256": "204715a20a2ad9fdd0290623055dba385a1bf799d24e37bbf873f47a5f65022e",
+      "bytes": 1301
+    },
+    {
+      "path": "dist/public/assets/disconnect-DyYLndZg.js",
+      "sha256": "9ee0c87439d34397db7ad5248bffdbc3cb6eff45ecdac081035162e9c9caad1c",
+      "bytes": 916
+    },
+    {
+      "path": "dist/public/assets/discord-BZLa7gcE.js",
+      "sha256": "9ab21206affaffc3bbb8cf0c444ebbe2b1bf7a1ae0b624312430633ae56ae325",
+      "bytes": 1329
+    },
+    {
+      "path": "dist/public/assets/ethereum-RGGVA4PY-SWGOlkuk.js",
+      "sha256": "b13e92ecc359777d5dd60ae59b64acb2b3d9a7e1c558f600e0df5175d48804af",
+      "bytes": 1373
+    },
+    {
+      "path": "dist/public/assets/etherscan-DqMA7gdb.js",
+      "sha256": "dfbd284edc2a97cd4fd8144c3b0be01b65c8017ca38e29a7142af6269a4e3c34",
+      "bytes": 732
+    },
+    {
+      "path": "dist/public/assets/exclamation-triangle-CLW7jaN4.js",
+      "sha256": "044a3d2686d5182c6bc7445fad5f65bf8ce2ccb6238805db69297f740d593228",
+      "bytes": 2449
+    },
+    {
+      "path": "dist/public/assets/extension-9tmvbBK5.js",
+      "sha256": "efb7fcc418c6d6b318b91e0d10991184e03922af9821821a76ab4b7d6abd6d63",
+      "bytes": 1458
+    },
+    {
+      "path": "dist/public/assets/external-link-DV5ofAZn.js",
+      "sha256": "1e3ef7a403c11c95a97a9f109423ca172556f2b8be648f67d29184709f898f3d",
+      "bytes": 427
+    },
+    {
+      "path": "dist/public/assets/facebook-Bo4usBKp.js",
+      "sha256": "a6eb14faf6a0b16cfc715e165112040353062b84a3652ec4fb1b8c17a88fefc0",
+      "bytes": 1262
+    },
+    {
+      "path": "dist/public/assets/farcaster-Cx2VUGGr.js",
+      "sha256": "ddf6904d40ee75599c988e127b05892ec081bcdc8d441f62064500373016b039",
+      "bytes": 1044
+    },
+    {
+      "path": "dist/public/assets/filters-DrlVjelo.js",
+      "sha256": "505d992f2bdfdc7a47313d91781aa58a9ba09bee72e7e098b608275b9545ee1f",
+      "bytes": 478
+    },
+    {
+      "path": "dist/public/assets/flow-5FQJFCTK-CUie2reO.js",
+      "sha256": "625fc1e9951f24d7aba7a69ab2163d71468e1e4b6e113e475ab83a5668c89422",
+      "bytes": 864
+    },
+    {
+      "path": "dist/public/assets/github-Dv1AquJt.js",
+      "sha256": "14900a6f2ad6beee8980faa865a65347115c97e670e3b244bc7e8f8c506dbbf0",
+      "bytes": 1158
+    },
+    {
+      "path": "dist/public/assets/gnosis-37ZC4RBL-B137OtHZ.js",
+      "sha256": "436860432406b3226f92dd7bdb2ac4f9b24a025ae4ade20fec87788f8b044338",
+      "bytes": 1796
+    },
+    {
+      "path": "dist/public/assets/google-BJ59L80M.js",
+      "sha256": "fe7967c49e4a63fed073c7475bc5052a3413fffb3f1e5567258a175549081353",
+      "bytes": 840
+    },
+    {
+      "path": "dist/public/assets/gravity-J5YQHTYH-Bj6B0uod.js",
+      "sha256": "3bf8bc93fbf7123f5a3d003b17e1eb395bdca636141f87b2a6c20e965f9264b9",
+      "bytes": 1538
+    },
+    {
+      "path": "dist/public/assets/hardhat-TX56IT5N-CV1FY-wE.js",
+      "sha256": "258a85de2c68c3dc0e849321ded556ed34b276eb7ea62620ebfbbed81d3d0c0a",
+      "bytes": 4200
+    },
+    {
+      "path": "dist/public/assets/help-circle-hqVsxUqr.js",
+      "sha256": "eb9e23974fb0cd809a3aca36b15333266456c98b3f53fb2f3f77d7ffd2255028",
+      "bytes": 741
+    },
+    {
+      "path": "dist/public/assets/hyperevm-VKPAA4SA-CHwraEsx.js",
+      "sha256": "21f1de7126d5048320e1a9d1f71ff42add60c4e028b3e15c7d0e2ddcc5ae6d16",
+      "bytes": 725
+    },
+    {
+      "path": "dist/public/assets/id-BAPyS3fX.js",
+      "sha256": "3c5f083c773b20a5742470a386735903364a1a7548dd0ad192f1a87fadbd790f",
+      "bytes": 1776
+    },
+    {
+      "path": "dist/public/assets/image-DsQNNq1v.js",
+      "sha256": "f26c5d1527f8fe874c16885aaddf134e1b5905e4edc076b1dd4775a461b12704",
+      "bytes": 3521
+    },
+    {
+      "path": "dist/public/assets/index-Bm6Y1B1N.js",
+      "sha256": "94f8bbe10b2aeec6b3794155a6cbcc05c041afaba20868b2ef2c8a410c701dcc",
+      "bytes": 37669
+    },
+    {
+      "path": "dist/public/assets/index-C34mtmOL.css",
+      "sha256": "cfd2d99bc1d8da7e1e51af32f6e2ab07ccc8bdb99fdba2f9d5a443ce9330333b",
+      "bytes": 261243
+    },
+    {
+      "path": "dist/public/assets/index-DUNuCZrY.js",
+      "sha256": "d42108fe4c8bbdadf62db1a6091e84d703a391b0523b8567493e57dbc888d679",
+      "bytes": 2073
+    },
+    {
+      "path": "dist/public/assets/index-IXI_mDsL.js",
+      "sha256": "f72b54cbe6f5154de7b6b082288543a36256c16988e5408319fb7ac150b966d3",
+      "bytes": 2508503
+    },
+    {
+      "path": "dist/public/assets/index.es-BjEfFaD_.js",
+      "sha256": "d729930809fabbc8d492bec0e8e5f797e0bd4df03902931efb3decee680c956f",
+      "bytes": 417754
+    },
+    {
+      "path": "dist/public/assets/info-circle-YRZr7jS9.js",
+      "sha256": "160afa6f4809f332b7d24ee5352d96552a7e06036b15daaad05eff9532d97475",
+      "bytes": 502
+    },
+    {
+      "path": "dist/public/assets/info-sF6C1Aef.js",
+      "sha256": "a4f2816e053a718d771e3b91d4073db8e3c3411b4c294b2e5bde2c8ad3200c56",
+      "bytes": 2291
+    },
+    {
+      "path": "dist/public/assets/ink-FZMYZWHG-62p-5IK5.js",
+      "sha256": "eaad5ea4788bfdd4724d6c35aab8609c6a5d9306d13d4a606aff54d3df90b5cd",
+      "bytes": 1382
+    },
+    {
+      "path": "dist/public/assets/kaia-65D2U3PU-JmuLQ4gC.js",
+      "sha256": "67658ed0357bdf41d8431036f98af81ea75de287c073ae60296430295c678255",
+      "bytes": 1481
+    },
+    {
+      "path": "dist/public/assets/lightbulb-BgDOQ_O-.js",
+      "sha256": "4a4510ff733896876af355258db5ad0df597e2a84eef53654d06c20d4ad3ffd8",
+      "bytes": 2743
+    },
+    {
+      "path": "dist/public/assets/linea-QRMVQ5DY-DuI3vv0d.js",
+      "sha256": "cca49507a37cc04d91c5fea1b9c7e7f5cea63c7d2af6ce6455c50c614d932e75",
+      "bytes": 1050
+    },
+    {
+      "path": "dist/public/assets/login-UP3DZBGS-Db_wM5oQ.js",
+      "sha256": "0495b387d34305302644928b6531de715906a7792bebd23443255a5511c0b713",
+      "bytes": 11995
+    },
+    {
+      "path": "dist/public/assets/mail-Pqo_lEbf.js",
+      "sha256": "e24a3659e2efdf101fd27734b8098325f1ffad41d9cbf775fe5387e849f2617f",
+      "bytes": 1234
+    },
+    {
+      "path": "dist/public/assets/main.worker-D9cBMKDf.js",
+      "sha256": "8c4e537514254ea242b17b1e9c3661156ca9fa4f2d3b67d98e2da60d7cee52f0",
+      "bytes": 10114
+    },
+    {
+      "path": "dist/public/assets/manta-SI27YFEJ-CpVOKa06.js",
+      "sha256": "8e6a8ed8a0f40bdfe35b185dde569e4b0c7f6c21fa430a6cc443b82a18294d50",
+      "bytes": 3199
+    },
+    {
+      "path": "dist/public/assets/mantle-CKIUT334-DR2WgqzU.js",
+      "sha256": "aef1206f389a9226427fa6dd92398f14a4ebdd84304a1117fd39b705a1e89bc7",
+      "bytes": 5269
+    },
+    {
+      "path": "dist/public/assets/metaMaskWallet-SITXT2FV-BlemcphV.js",
+      "sha256": "92ff713c04a290fb50a5f2087d2fc25137db5896938ef0ab268ccfb6257b565a",
+      "bytes": 8512
+    },
+    {
+      "path": "dist/public/assets/metamask-sdk-S2zEMg9d.js",
+      "sha256": "8f95bfec157ef92ffe15bf9f562fa7aae0f5fea826d05e158bb43ce03c0ee047",
+      "bytes": 555558
+    },
+    {
+      "path": "dist/public/assets/mobile-DV87731m.js",
+      "sha256": "3e904fd3ec70d628bc85ecc0aae11d33b893fee614b25af25d9cbe963eef9361",
+      "bytes": 622
+    },
+    {
+      "path": "dist/public/assets/monad-4KWC6TSS-DVXSkpiz.js",
+      "sha256": "9f2ae396123cef51c22bfa7e9fd03e3eeb0c72e597ab1ca87c2adfda196adb17",
+      "bytes": 739
+    },
+    {
+      "path": "dist/public/assets/more-DTUHjdVY.js",
+      "sha256": "3953053796e03cd520791e7038608d2a9c675bcc960bbba1fa895f05758dc6d2",
+      "bytes": 518
+    },
+    {
+      "path": "dist/public/assets/network-placeholder-BPo5xh3g.js",
+      "sha256": "895953d6d644507dd196c3505d9360971f9491c338af12141f6111b140835344",
+      "bytes": 1682
+    },
+    {
+      "path": "dist/public/assets/nftPlaceholder-Bje-yIhe.js",
+      "sha256": "9c915cf93ad0674bc96f810a7732ab5152fda2c03abf6b8f524a95361aa26973",
+      "bytes": 1779
+    },
+    {
+      "path": "dist/public/assets/noirc_abi_wasm_bg-BvVlLbUt.wasm",
+      "sha256": "51dbfae8ef59b40e88f093fcc59df503a937649dd17ff4e5ecc1eeb4e95594d9",
+      "bytes": 968847
+    },
+    {
+      "path": "dist/public/assets/off-D4bwO_C-.js",
+      "sha256": "1a605a95a6864941a1fa48d6d9b5193347f67417be5e41c009f8b651fa4f3bed",
+      "bytes": 462
+    },
+    {
+      "path": "dist/public/assets/optimism-HAF2GUT7-ec6Nqxs9.js",
+      "sha256": "87fb04b7c1ebe21b97048047370ac530ebc2bccdd80fb88a9fb194d3e4d9f799",
+      "bytes": 728
+    },
+    {
+      "path": "dist/public/assets/play-store-BkOs2y0x.js",
+      "sha256": "0aef692239ec500acc52f7b5af082e4f439327562dc3220f43c258aeb7efcf7d",
+      "bytes": 1035
+    },
+    {
+      "path": "dist/public/assets/plus-BWJSOmRP.js",
+      "sha256": "368299b682d651dab87451d46146f049d8397f3872959aad6a58e1e9dc27ba27",
+      "bytes": 792
+    },
+    {
+      "path": "dist/public/assets/polygon-WW6ZI7PM-DXlmm4L1.js",
+      "sha256": "f92c69c0ee41019407dc9d122140f4471a0ada29c7f946121edd3d337b17ced5",
+      "bytes": 1530
+    },
+    {
+      "path": "dist/public/assets/prover.worker-BOP8b838.js",
+      "sha256": "b98874339b26423f2115066e13aa3011361c265fa528b9389bd33bcc40d991bd",
+      "bytes": 60095
+    },
+    {
+      "path": "dist/public/assets/qr-code-D7xNLMDi.js",
+      "sha256": "e35869479e0248a034a88917c15028085b587fe32d3267cb0ae0b53a3a69a806",
+      "bytes": 1544
+    },
+    {
+      "path": "dist/public/assets/rabbyWallet-GFVPHCTK-CCnTfCkL.js",
+      "sha256": "d6ddd32ad1ed24ab07fd77c99831f0c92da4d753d854229022b2435777ac780c",
+      "bytes": 3162
+    },
+    {
+      "path": "dist/public/assets/recycle-horizontal-DDzmK0Fl.js",
+      "sha256": "b549f43f2db2e940c8a8048d7dac9f0c9340ee301c4aa381a59bc8a4a683784b",
+      "bytes": 1373
+    },
+    {
+      "path": "dist/public/assets/refresh-BVsbqfVP.js",
+      "sha256": "9077a22bba505974523dab73fd550c52b1e753976aa3fb7b51eddecc6c905529",
+      "bytes": 518
+    },
+    {
+      "path": "dist/public/assets/refresh-S4T5V5GX-CwqIaaxK.js",
+      "sha256": "844f76ed0c4eaffaaf0e0c334b6dd8b6a6f809843d6ffeca0bad94b40fadd583",
+      "bytes": 3004
+    },
+    {
+      "path": "dist/public/assets/reown-logo-oEdRnNWD.js",
+      "sha256": "60b04596042da4c6f709c717656c686da403a303c7ae02ca6a04fe27cc58ca37",
+      "bytes": 2632
+    },
+    {
+      "path": "dist/public/assets/ronin-EMCPYXZT-N-QBHZdV.js",
+      "sha256": "477a3d7aab3cf8f2d53187f08d6bb932491dfc2ea5b6f0a58c7429fddc3de143",
+      "bytes": 2669
+    },
+    {
+      "path": "dist/public/assets/sanko-RHQYXGM5-OX010CbN.js",
+      "sha256": "90de6ca1ba7a8bec1a4ec98580b0ae9eeb2733241e595ebc09c08844c1d166c7",
+      "bytes": 21925
+    },
+    {
+      "path": "dist/public/assets/scan-4UYSQ56Q-CjMz6-XC.js",
+      "sha256": "77fb93927ff573abe045ec55acd72153c1f92414ca59d3972ff6e77ce03dd5ce",
+      "bytes": 4586
+    },
+    {
+      "path": "dist/public/assets/scroll-5OBGQVOV-DJFECiai.js",
+      "sha256": "7cb8a18ad5453327ea7602db54846367ff07affdd04c2784cf38c6dd421b499b",
+      "bytes": 2632
+    },
+    {
+      "path": "dist/public/assets/sdk-BGn-gtYI.js",
+      "sha256": "df6272469390e8958f0f4eec54a2f7a49e396ed932c3b9198be1c17d3623bd46",
+      "bytes": 512541
+    },
+    {
+      "path": "dist/public/assets/search-E31dZwe5.js",
+      "sha256": "0e525af50964fe98869e33af4fb76662010f14588c6821f62eba2b8e5955187b",
+      "bytes": 466
+    },
+    {
+      "path": "dist/public/assets/secp256k1-BjWY2cEI.js",
+      "sha256": "33b290034ce3b1544c3ea98ee8583c81a1a695e28f8f6d5b0ecbfc1f5ec6a368",
+      "bytes": 30987
+    },
+    {
+      "path": "dist/public/assets/secp256k1-K20bUinx.js",
+      "sha256": "26af83d0410e44be8ff580f166a36945fdc805c80d1629333f0d04cf50fdc54a",
+      "bytes": 31014
+    },
+    {
+      "path": "dist/public/assets/send-Diky2SlW.js",
+      "sha256": "0c532eac8fe1aaeba9d42cdbf24ca25da94bbae4f8e6ffc11e987d059e14af38",
+      "bytes": 2452
+    },
+    {
+      "path": "dist/public/assets/sign-A7IJEUT5-CGsRnPrd.js",
+      "sha256": "d1a9607ab62fdb043a082b6ae106ed92a69eb6bf81c2225aae186987caec5c0a",
+      "bytes": 5549
+    },
+    {
+      "path": "dist/public/assets/superposition-HG6MMR2Y-bRkgatRO.js",
+      "sha256": "b5c6d56d9bf9ce4e47f292b3cc4bf2e6548ec96b1098a66292d85889a82bdd57",
+      "bytes": 988
+    },
+    {
+      "path": "dist/public/assets/swapHorizontal-BlJdxyI_.js",
+      "sha256": "ee9fba858ad97bd9040f1c84bb7c229a231e8e08f12e2a103aba46efdfc83eae",
+      "bytes": 579
+    },
+    {
+      "path": "dist/public/assets/swapHorizontalBold-BNJhT1uS.js",
+      "sha256": "d77c9bb301bc233701682dfddb369dd19caf57b5ba7ab0e4176046972f61f18c",
+      "bytes": 1192
+    },
+    {
+      "path": "dist/public/assets/swapHorizontalMedium-D7gI1Q_5.js",
+      "sha256": "87f1f8015a7f127c3905383ec9b2ece88742c1058ad8d2237ae2677f04d8fcdb",
+      "bytes": 1332
+    },
+    {
+      "path": "dist/public/assets/swapHorizontalRoundedBold-CZF51spz.js",
+      "sha256": "c19803f2ecf495f4d0c16c6dc6b4454bbb8188977f929553bbec2ac43fc2cede",
+      "bytes": 1484
+    },
+    {
+      "path": "dist/public/assets/swapVertical-BF_SH0i7.js",
+      "sha256": "3254ea1156dcbe5917eb59438bb9f2877578899e08bb7e66a674d748925c1bb8",
+      "bytes": 575
+    },
+    {
+      "path": "dist/public/assets/telegram-QAlblAEn.js",
+      "sha256": "0356da409a759dccd09381e08671de0330dd8d9de373c9f145befc9917a4f1bf",
+      "bytes": 1480
+    },
+    {
+      "path": "dist/public/assets/thread.worker-EjD6Jy9U.js",
+      "sha256": "395f4516d14a9002208f4a7e0b36469684f48a66ba51caf1e7ded01b3f239316",
+      "bytes": 6121
+    },
+    {
+      "path": "dist/public/assets/three-dots-CvxnERFs.js",
+      "sha256": "2bb9ced9f760e49544e72476de3978421536512454a5d61c73e05ac06220cdda",
+      "bytes": 867
+    },
+    {
+      "path": "dist/public/assets/twitch-BCNzPCwr.js",
+      "sha256": "4e9753a5735e7d7a0ab1df95feefe2be45a9c27384eae1d4e67594f681f121f9",
+      "bytes": 927
+    },
+    {
+      "path": "dist/public/assets/twitterIcon-BR2HpPob.js",
+      "sha256": "87a64fe1f71baa385aeeb8b408ebc512d129ce1cfbdeeda424396c90e979b99f",
+      "bytes": 612
+    },
+    {
+      "path": "dist/public/assets/unichain-C5BWO2ZY-BfguYsnu.js",
+      "sha256": "e81d1a435c308b59bb29e1099dd3e8ab6e5452e12cde2d870a4ede23448e0f2c",
+      "bytes": 984
+    },
+    {
+      "path": "dist/public/assets/verify-CZditNXh.js",
+      "sha256": "45e8eaa7ac588e6ce778c69d55dd4dab6423e05c57ec91511909ba9312446a0d",
+      "bytes": 1500
+    },
+    {
+      "path": "dist/public/assets/verify-filled-BJsx_PjH.js",
+      "sha256": "7e1ab96e51a3a9fd48c065af1a18606d926fd74cfb919dde46355d79d4597e5e",
+      "bytes": 795
+    },
+    {
+      "path": "dist/public/assets/w3m-modal-DvojI7Zj.js",
+      "sha256": "2bb1ce04c952acf6539b6ae89ddbea4e09aca8bf4fd3cefe22626c2ae115a595",
+      "bytes": 39402
+    },
+    {
+      "path": "dist/public/assets/wallet-ByDs-D94.js",
+      "sha256": "cd8af2d4a925a25604178fcdf1c0fc0dc5575fe8afb880d97dc73ccf35fe9932",
+      "bytes": 748
+    },
+    {
+      "path": "dist/public/assets/wallet-placeholder-4epFFSIn.js",
+      "sha256": "5bb8652018635df6e3096c1c7fb5bc2b089f82acab53c3271bb8fba195fb09a4",
+      "bytes": 1292
+    },
+    {
+      "path": "dist/public/assets/walletconnect-uL4f-F1e.js",
+      "sha256": "b1e96ce86c325dbb2d5c6cacb796f30b860820ba39a16d2a94e2649e775b534f",
+      "bytes": 4088
+    },
+    {
+      "path": "dist/public/assets/warning-circle-DEsY1ZxW.js",
+      "sha256": "cc3c118933f73d8447dccc5cafbbc7210d3c2198e6abe34f12afd0f21219e965",
+      "bytes": 525
+    },
+    {
+      "path": "dist/public/assets/x-D9DemOQu.js",
+      "sha256": "b1e6e747f34336fad1aacdd893adc3b9fd1bb395a5f68665a3c7375b712919b9",
+      "bytes": 597
+    },
+    {
+      "path": "dist/public/assets/xdc-KJ3TDBYO-DNV6zchh.js",
+      "sha256": "5c2189a19d0272520769b72f20ec23d348faaaa5a6bd8ec37b802a9794486b26",
+      "bytes": 1311
+    },
+    {
+      "path": "dist/public/assets/zetachain-TLDS5IPW-Udhyw16T.js",
+      "sha256": "acc69ceb0cc06b525193cb0939231740390abc3dad890a697880e41bd94b7f21",
+      "bytes": 597
+    },
+    {
+      "path": "dist/public/assets/zksync-DH7HK5U4-Dt4usFw6.js",
+      "sha256": "a51e3a90937f355452bf7ba6174f6b91bf9d080a694b2b1ce5c6389e984be6db",
+      "bytes": 1113
+    },
+    {
+      "path": "dist/public/assets/zora-FYL5H3IO-iB4wygST.js",
+      "sha256": "576094c4032c1396ebb97872f06cfb9afa4fe3458bbd76f2d37c028f0dc06073",
+      "bytes": 2681
+    },
+    {
+      "path": "dist/public/brand/hylsia/apple-touch-icon.png",
+      "sha256": "963b45a388c2e0be365f04dd13eb49a68f01eab9f552e9ebacaf541bcc17355a",
+      "bytes": 4813
+    },
+    {
+      "path": "dist/public/brand/hylsia/favicon-192.png",
+      "sha256": "648f4bbb5a35db1b99d1b6bd4ed4c04e0de4e340afb6be51b6a973b7fb07ff60",
+      "bytes": 9045
+    },
+    {
+      "path": "dist/public/brand/hylsia/favicon-32.png",
+      "sha256": "dd543fb9643c8b3c60a0bc735a0a5b49b7c71f7b1c4377eb454773240f3b757b",
+      "bytes": 1486
+    },
+    {
+      "path": "dist/public/brand/hylsia/mark-256.png",
+      "sha256": "e1ad5575f7fcdd66c16ccfdb1cd6e37dc2a5b2f864b1358e97b9d5e2d6b62791",
+      "bytes": 13894
+    },
+    {
+      "path": "dist/public/brand/robinhood-chain/Robinhood_Chain_Logo_Black.svg",
+      "sha256": "6b6c878e3235b7f3e3c2f327e46f0d7ba58c29ef16078fdef9047961a16a3e8b",
+      "bytes": 4777
+    },
+    {
+      "path": "dist/public/brand/robinhood-chain/Robinhood_Chain_Logo_White.svg",
+      "sha256": "0ae4d1f6e2a933ba375c44527d17d7f81d419c2fce7e92a56cc8d3975612c584",
+      "bytes": 4938
+    },
+    {
+      "path": "dist/public/brand/robinhood-chain/Robinhood_Feather_Symbol.jpg",
+      "sha256": "d480c7cbcfa79f017a6bff8d6482cd1e85c98e5fe70dc5491588e3153274a4c5",
+      "bytes": 91842
+    },
+    {
+      "path": "dist/public/crypto-icons/assets-provenance.json",
+      "sha256": "22fd9bc61d7270d5af3649588f3924ea6fcf5f701e148fd230b333c4156227ce",
+      "bytes": 1000
+    },
+    {
+      "path": "dist/public/crypto-icons/eth.svg",
+      "sha256": "1f94df8533f61806f7b17eaf9cd28678cdba66e1d82a9ca8f9fb38d35a907e9c",
+      "bytes": 525
+    },
+    {
+      "path": "dist/public/crypto-icons/usdc.svg",
+      "sha256": "fe4f9d5f34ef4ebeb5d80e1f5ff63dcaf5a0d5495f4adf206e4c3011d1f5c57d",
+      "bytes": 1309
+    },
+    {
+      "path": "dist/public/crypto-icons/usdg.png",
+      "sha256": "1873e7469ee4b55247aa6c65a93b6127953a55697f9cce2e2f072b8a556ed2da",
+      "bytes": 643
+    },
+    {
+      "path": "dist/public/docs/deployment/index.html",
+      "sha256": "688a35a58ccb3b9536ec84df92047141bcebb6f9b84bdd0c3196fc69891f9a4b",
+      "bytes": 370515
+    },
+    {
+      "path": "dist/public/docs/deposit/index.html",
+      "sha256": "01cab8f42097f5a1d90963afedd9abd5548b8fc6e8714756315c6e781f889c3f",
+      "bytes": 370371
+    },
+    {
+      "path": "dist/public/docs/index.html",
+      "sha256": "261290a8dec908bd151c2faa108bb9bec5ec388581be1a89c5a0fa9a0d037200",
+      "bytes": 370326
+    },
+    {
+      "path": "dist/public/docs/manifesto/index.html",
+      "sha256": "e2e90ef8f182882c75a8c3794cfafd639122bb0e0100e276fdfb43e111cbe3d3",
+      "bytes": 370365
+    },
+    {
+      "path": "dist/public/docs/privacy/index.html",
+      "sha256": "f232a572b133e036e003e6bcbda2bac25927b5931f10de487cd29775d49d64a8",
+      "bytes": 370365
+    },
+    {
+      "path": "dist/public/docs/ragequit/index.html",
+      "sha256": "bed9f133daca5ca889e417e9e98ff5e01372998feb04950cdd1abf2496cb3464",
+      "bytes": 370383
+    },
+    {
+      "path": "dist/public/docs/recovery/index.html",
+      "sha256": "f2ac40a5ec6f61d120422c22d313e400f3bfa8218ddf9bcf7b8c55c3a9185ec2",
+      "bytes": 370422
+    },
+    {
+      "path": "dist/public/docs/screening/index.html",
+      "sha256": "d753b98a026ee214e6be73c9f3c0d111b7729046b464e542097861a174d3a6a0",
+      "bytes": 370464
+    },
+    {
+      "path": "dist/public/docs/security/index.html",
+      "sha256": "b7bd363c1abd5cbbd07fc2cace1749641f3df7c87c754418774e320e85ae654e",
+      "bytes": 370485
+    },
+    {
+      "path": "dist/public/docs/withdraw/index.html",
+      "sha256": "346bb6d31bb388302a431c39c0fcca6e281c90bedb7612b7733a78ef755fc761",
+      "bytes": 370359
+    },
+    {
+      "path": "dist/public/hypechan/fox-body.webp",
+      "sha256": "b15acd10c0dae930635cc5f3786a83f3011256304d36ce4ddd9b0411737431b5",
+      "bytes": 96822
+    },
+    {
+      "path": "dist/public/hypechan/fox-full.webp",
+      "sha256": "8ed55618fc5e97d77ffce0460e28bee7a166d831ccb1d02e64c41a038d803a09",
+      "bytes": 111778
+    },
+    {
+      "path": "dist/public/hypechan/fox-tail.webp",
+      "sha256": "87f7ae3ba54e820486156673159b0097691f3cbe1d72f83eef957578ac60531b",
+      "bytes": 28196
+    },
+    {
+      "path": "dist/public/index.html",
+      "sha256": "fa8b3d9009d8dd410c5cf41bd406b3e7f401d027b426d0619c73d5e2e6a7016d",
+      "bytes": 370296
+    },
+    {
+      "path": "dist/public/logo.png",
+      "sha256": "6c66337c51abee981bb3f00c5cb26dd3ca11b79b74ba1ed33378cebcc02f99ed",
+      "bytes": 78745
+    },
+    {
+      "path": "dist/public/pools/index.html",
+      "sha256": "34e34fb72faaa232cff728bacb31145ee6638249e8cf61c1d1c88e0e49ad12fe",
+      "bytes": 370224
+    },
+    {
+      "path": "dist/public/pools/screening/index.html",
+      "sha256": "7588d55dca75b38f078967e99f46d2b417c9d80600dff1e430f00e8ddc6ab092",
+      "bytes": 370284
+    },
+    {
+      "path": "dist/public/robots.txt",
+      "sha256": "088ae89452fe7638b59fbdb873162f2dc54e34751e648695f0a0bf7fc0a10bda",
+      "bytes": 124
+    },
+    {
+      "path": "dist/public/sitemap.xml",
+      "sha256": "ee6ada7a91efd787e916c03adea9eba01f87ab03ef031a98866e963076fa3276",
+      "bytes": 955
+    },
+    {
+      "path": "dist/public/snapshots/46630-0xbbc4362133e4d50157206cc907909d0c0211913f.json",
+      "sha256": "516105a9c48fa10db9a22ff68596d03f188cbe7c0f0ea467601eb9670a4bf36f",
+      "bytes": 422
+    },
+    {
+      "path": "dist/public/web-share.png",
+      "sha256": "199c9b48de54c61181dff138aa9c9ec8001c35582c621031c70ac9cccb1eb160",
+      "bytes": 1768610
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/commitment.vkey.json",
+      "sha256": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "bytes": 3468
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/commitment.wasm",
+      "sha256": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "bytes": 2169842
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/commitment.zkey",
+      "sha256": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "bytes": 783436
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/manifest.json",
+      "sha256": "d231a81346b91491d336eaff87716e38e5f528c6b6d20c61977f68a65367cc56",
+      "bytes": 1427
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/withdraw.vkey.json",
+      "sha256": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "bytes": 3838
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/withdraw.wasm",
+      "sha256": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "bytes": 2326418
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/00c81f82768229a1ed28daf675deb77e94eea487ed89554b6dc49f7d3e335857/withdraw.zkey",
+      "sha256": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "bytes": 10811620
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/commitment.vkey.json",
+      "sha256": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "bytes": 3468
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/commitment.wasm",
+      "sha256": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "bytes": 2169842
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/commitment.zkey",
+      "sha256": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "bytes": 783436
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/manifest.json",
+      "sha256": "f6d031d9f32860228dcc1f35459fdea06fb71bb0ecd9ab41a163d9523e20dcdb",
+      "bytes": 1427
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/withdraw.vkey.json",
+      "sha256": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "bytes": 3838
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/withdraw.wasm",
+      "sha256": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "bytes": 2326418
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/27677d77f35429546db53c49bae318d9e38724c213eb4330ef82bb57c72d9d77/withdraw.zkey",
+      "sha256": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "bytes": 10811620
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/commitment.vkey.json",
+      "sha256": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "bytes": 3468
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/commitment.wasm",
+      "sha256": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "bytes": 2169842
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/commitment.zkey",
+      "sha256": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "bytes": 783436
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/manifest.json",
+      "sha256": "8cbf222c80d745e50da7d63ce127ba333fc19551d40240b149274351997a78d1",
+      "bytes": 1427
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/withdraw.vkey.json",
+      "sha256": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "bytes": 3838
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/withdraw.wasm",
+      "sha256": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "bytes": 2326418
+    },
+    {
+      "path": "dist/public/zk-v2-erc20/8827961ebd149f3bab8e00aaf23d0d33382bf21ca6a07755151ccb69c322c487/withdraw.zkey",
+      "sha256": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "bytes": 10811620
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/commitment.vkey.json",
+      "sha256": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "bytes": 3468
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/commitment.wasm",
+      "sha256": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "bytes": 2169842
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/commitment.zkey",
+      "sha256": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "bytes": 783436
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/manifest.json",
+      "sha256": "546ae336183d51bf580d7118b5a945581d6d2bdbb988b12d305e338350e55c32",
+      "bytes": 1425
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/withdraw.vkey.json",
+      "sha256": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "bytes": 3838
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/withdraw.wasm",
+      "sha256": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "bytes": 2326418
+    },
+    {
+      "path": "dist/public/zk-v2-eth/23f30ccaa7c30be08724c67b226d37d51b6d4a0310866807f4c73637e54031ef/withdraw.zkey",
+      "sha256": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "bytes": 10811620
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/commitment.vkey.json",
+      "sha256": "215abe623499ff1c7a3cafaa6dd3799d383449bd55f1b88ddd665fce6c8b7e7c",
+      "bytes": 3468
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/commitment.wasm",
+      "sha256": "0ad4a877543b8102fff989bdc5f3bc24a0057c025e13da52872fc06a7ee9c422",
+      "bytes": 2169842
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/commitment.zkey",
+      "sha256": "c375d67eddaf29f7e2e3a94da8efdaad934e01e7b4951ba7308b6bccb49c7492",
+      "bytes": 783436
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/manifest.json",
+      "sha256": "835e3fef5f0c114830e2f39b6120806db02691588bab9a75f34a1a5a55568b71",
+      "bytes": 1425
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/withdraw.vkey.json",
+      "sha256": "62ae70c88b314b5080db766eb827fabdfa55851d9c705dbaea46073b643a7501",
+      "bytes": 3838
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/withdraw.wasm",
+      "sha256": "798fc607a79e5bd79326e2056d5cb756693892fb3365cdb787d1655f2af1c82d",
+      "bytes": 2326418
+    },
+    {
+      "path": "dist/public/zk-v2-eth/dfae896b8433c612d8da5dcde8dfcc2c402a3dd63dab8134d1304409b947be4a/withdraw.zkey",
+      "sha256": "05a9510daeb9e0deb0efafd441fb0859beb0439d7949c8a8ef38ffc7d95273d8",
+      "bytes": 10811620
+    },
+    {
+      "path": "dist/public/zk/commitment.vkey.json",
+      "sha256": "139d663703e1607edee64c2331550b890396e9f7afb809bde18ef9826dbb2db1",
+      "bytes": 3474
+    },
+    {
+      "path": "dist/public/zk/commitment.wasm",
+      "sha256": "00b219d406248c3276f91c635c9e4ec8d0d6d593d0bf55ea6123c537bb64a9b1",
+      "bytes": 2382009
+    },
+    {
+      "path": "dist/public/zk/commitment.zkey",
+      "sha256": "06464000c466aeaf3900d2b5b20dcebc768e678fcbfa0321a8afef81801fe931",
+      "bytes": 747499
+    },
+    {
+      "path": "dist/public/zk/manifest.json",
+      "sha256": "7528ea8eabdf4645ddf46f4d7bc6dd1ab16a87ffbe798af38dfcb9eab9921b48",
+      "bytes": 1352
+    },
+    {
+      "path": "dist/public/zk/withdraw.vkey.json",
+      "sha256": "1dc4aa6699fd8c403c9322bda1b63c01ed87c28c73dd993f3f188d497936d2a1",
+      "bytes": 3840
+    },
+    {
+      "path": "dist/public/zk/withdraw.wasm",
+      "sha256": "4f0cb6505161780cd759ffcbfb9fee18af2939a9c5e143a14eb5b71ad6b47fa1",
+      "bytes": 2549474
+    },
+    {
+      "path": "dist/public/zk/withdraw.zkey",
+      "sha256": "c6c0f48cf194a34422d0faa4f586c18f4547bbe2d8ba2dd1d94eafb36da02c73",
+      "bytes": 10775683
+    },
+    {
+      "path": "dist/serverless/index.mjs",
+      "sha256": "aba9696f9a8e7be0c7babda30de32d558144c1d5d4aa20a52df5a7af115eb9cf",
+      "bytes": 167395
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "95e02916e6521016934309e6696cd755af8ca620726817cb1e08b4d7f91d755c",
+      "bytes": 708978
+    },
+    {
+      "path": "package.json",
+      "sha256": "938ce181db2e2997a941412905c9763349ebf20d5caa7f1cc8001ba1861cb7c8",
+      "bytes": 2566
+    },
+    {
+      "path": "vercel.json",
+      "sha256": "f721502bbce779f1658f1ac5e42c52640bb6414eea6b5abe5d78a1e521520370",
+      "bytes": 1169
+    },
+    {
+      "path": "verify-build.mjs",
+      "sha256": "d1fe50782312f70371b45913596b1432685542d57085537657f0134ffad5bb0b",
+      "bytes": 690
+    }
+  ]
+}

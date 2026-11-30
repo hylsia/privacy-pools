@@ -1,5 +1,9 @@
 # V2 mainnet ceremony preparation
 
+The [independent review, participant and migration workflow](independent-ceremony.md) adds portable handoff packaging,
+input verification, short-lived contribution workers and exact-chain response verification. It does not establish an
+independent participant or approve a release automatically.
+
 This workflow prepares **initial phase-2 challenges**, not production proving keys or a deployment.
 These initial challenges use `hylsia-pp-v2-candidate`. The separate native ETH identity now has an
 [operator-authorized Ethereum deployment](single-operator-mainnet.md), finalized from the same verified

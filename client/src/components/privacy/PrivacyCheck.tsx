@@ -1,3 +1,4 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 /**
  * The vault's privacy guidance (shared/privacy/guidance.ts), as the whitepaper asks: "Hylsia's interface will
  * recommend standard amounts and waiting periods", and for small anonymity sets "standard amounts, interface
@@ -37,10 +38,11 @@ import {
   poolDeposits,
   waitLine,
   withdrawCheck,
+  withdrawalPrivacySummary,
   type ReasonTopic,
   type StandardAmount,
   type WithdrawCheck,
-} from "@shared/privacy/guidance";
+} from "@/privacy/guidance";
 import type { Note } from "@shared/privacy/notes";
 import { formatDelay } from "@shared/privacy/screening";
 import type { SimVerdict } from "@shared/privacy/simulate";
@@ -172,7 +174,7 @@ export function InlineAction({ onClick, children }: { onClick: () => void; child
 /** "Use 0.5 ETH", at full precision */
 export const UseAmount = ({ wei, onUse }: { wei: bigint; onUse: (wei: bigint) => void;
 }) => (
-  <InlineAction onClick={() => onUse(wei)}>Use {eth(wei)} ETH</InlineAction>
+  <InlineAction onClick={() => onUse(wei)}>Use {eth(wei)} {ASSET_SYMBOL}</InlineAction>
 );
 
 // ─── deposit ──────────────────────────────────────────────────────────────────
@@ -229,7 +231,7 @@ export function StandardAmountChips({
                   : "border-border/60 bg-background/50 hover:bg-muted/40"
               }`}
             >
-              <span className="font-mono text-[13px] font-semibold leading-5 text-foreground">{eth(a.value)} ETH</span>
+              <span className="font-mono text-[13px] font-semibold leading-5 text-foreground">{eth(a.value)} {ASSET_SYMBOL}</span>
               {ready ? (
                 <>
                   <span className="text-xs leading-4 text-muted-foreground">
@@ -255,7 +257,7 @@ export function StandardAmountChips({
 
 /** How a deposit joins the set under the screening policy, in a clause: "about 1 hour after it is made" / "once it is confirmed". */
 const joinWords = (delaySeconds: number | null) =>
-  delaySeconds !== null && delaySeconds > 0 ? `about ${formatDelay(delaySeconds)} after it is made` : "once it is confirmed";
+  delaySeconds !== null && delaySeconds > 0 ? `after at least ${formatDelay(delaySeconds)} and the required confirmations` : "once it is confirmed";
 
 /**
  * "Pool size shown before each action": the anonymity set (as the dashboard names it) and every deposit, of the
@@ -311,12 +313,12 @@ export function PoolSizeNote({
       ) : MULTI_NETWORK ? (
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           A private withdrawal hides among the deposits under the published association-set root of this network&apos;s pool. On {networkName} a
-          deposit joins it {joinWords(delaySeconds)}, with the next root, unless the screening policy excludes it.
+          deposit becomes eligible {joinWords(delaySeconds)}, unless the screening policy excludes it. It joins only after a published root includes it; publication adds waiting time.
         </p>
       ) : (
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          A private withdrawal hides among the deposits under the pool&apos;s published association-set root. A deposit joins it{" "}
-          {joinWords(delaySeconds)}, with the next root, unless the screening policy excludes it.
+          A private withdrawal hides among the deposits under the pool&apos;s published association-set root. A deposit becomes eligible{" "}
+          {joinWords(delaySeconds)}, unless the screening policy excludes it. It joins only after a published root includes it; publication adds waiting time.
         </p>
       )}
     </div>
@@ -484,6 +486,7 @@ export function PrivacyCheckBlock({
   cautions,
   hide,
   onUseAmount,
+  amountGuidance = null,
 }: {
   state: CheckState;
   /** a valid amount (above 0, at most the note's value), or null */
@@ -503,6 +506,8 @@ export function PrivacyCheckBlock({
   /** reason topics the cautions already cover */
   hide: ReadonlySet<ReasonTopic>;
   onUseAmount: (wei: bigint) => void;
+  /** Local, non-blocking amount/change advice and shortcuts. */
+  amountGuidance?: ReactNode;
 }) {
   const titleId = useId();
   const { check, since, elapsed, times } = state;
@@ -532,6 +537,8 @@ export function PrivacyCheckBlock({
         Privacy check
       </h3>
 
+      {amountGuidance}
+
       <dl className="space-y-1.5 text-xs">
         {inNext ? (
           <Row
@@ -553,10 +560,10 @@ export function PrivacyCheckBlock({
             <Row
               label="Association set"
               value={plural(preview.covered, "deposit")}
-              sub={`The current root, for now: the association-set publisher cannot post a newer one right now. The proof shows your deposit is one of them, not which one.${uncounted}`}
+              sub={`The current root, for now: the association-set publisher cannot post a newer one right now. ${withdrawalPrivacySummary(preview.covered)}${uncounted}`}
             />
           ) : (
-            <Row label="Association set" value={plural(preview.covered, "deposit")} sub={`The proof shows your deposit is one of them, not which one.${uncounted}`} />
+            <Row label="Association set" value={plural(preview.covered, "deposit")} sub={`${withdrawalPrivacySummary(preview.covered)}${uncounted}`} />
           )
         ) : (
           <Row
@@ -576,13 +583,13 @@ export function PrivacyCheckBlock({
         )}
         {check && amount !== null && (
           <Row
-            label={`Could fund ${eth(amount)} ETH`}
+            label={`Could fund ${eth(amount)} ${ASSET_SYMBOL}`}
             value={plural(check.couldFund, "deposit")}
           />
         )}
         {check && amount !== null && check.sameAmount !== null && (
           <Row
-            label={`Exactly ${eth(amount)} ETH`}
+            label={`Exactly ${eth(amount)} ${ASSET_SYMBOL}`}
             value={plural(check.sameAmount, "deposit")}
           />
         )}
@@ -643,7 +650,7 @@ export function PrivacyCheckBlock({
         <p
           className={`text-xs font-medium leading-relaxed ${TONE_TEXT.destructive}`}
         >
-          More than this note holds ({eth(over)} ETH).
+          More than this note holds ({eth(over)} {ASSET_SYMBOL}).
         </p>
       ) : (
         !check &&

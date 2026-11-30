@@ -29,7 +29,9 @@ import WithdrawPanel from "@/components/privacy/WithdrawPanel";
 import { CARD, DeploymentPending, INSET, TabCount, TabPanel, UnderlineTabs } from "@/components/privacy/ui";
 import { usePrivacy } from "@/privacy/PrivacyProvider";
 import WalletPublisher from "@/components/privacy/WalletPublisher";
+import OriginCertificateCard from "@/components/privacy/OriginCertificateCard";
 import { ETH_ASSET_LABEL, ENVIRONMENT_NOTICE } from "@/privacy/environmentCopy";
+import { applicationDepositPolicy } from "@shared/privacy/applicationPolicy";
 
 type SideTab = "deposit" | "withdraw";
 type DetailTab = "notes" | "activity" | "backup" | "trust";
@@ -52,6 +54,8 @@ function ActionPanel({ tab, setTab }: { tab: SideTab; setTab: (t: SideTab) => vo
   const { vault } = usePrivacy();
   const ref = useActivePool();
   const open = vault.status === "unlocked";
+  const policy = applicationDepositPolicy(ref);
+  const shownTab = policy.allowed ? tab : "withdraw";
 
   return (
     <section className={`${CARD} @container flex min-w-0 flex-col gap-5 p-4 sm:p-6`} aria-label="Vault actions">
@@ -60,17 +64,18 @@ function ActionPanel({ tab, setTab }: { tab: SideTab; setTab: (t: SideTab) => vo
         size="lg"
         className="-mt-1"
         label="Pool action"
-        value={tab}
+        value={shownTab}
         onChange={setTab}
         items={[
-          { key: "deposit", label: "Deposit", disabled: !open },
+          { key: "deposit", label: "Deposit", disabled: !open || !policy.allowed },
           { key: "withdraw", label: "Withdraw", disabled: !open },
         ]}
         trailing={open ? ETH_ASSET_LABEL : vault.status === "none" ? "create a vault first" : "unlock first"}
       />
+      {!policy.allowed && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-relaxed">{policy.reason}</p>}
       {open ? (
-        <TabPanel id="vault-action" value={tab}>
-          {tab === "withdraw" ? (
+        <TabPanel id="vault-action" value={shownTab}>
+          {shownTab === "withdraw" ? (
             <WithdrawPanel />
           ) : vault.backupVerified ? (
             <DepositPanel />
@@ -81,7 +86,7 @@ function ActionPanel({ tab, setTab }: { tab: SideTab; setTab: (t: SideTab) => vo
       ) : (
         <>
           {/* The first-time steps precede setup on every screen size. */}
-          {vault.status === "none" && ref && (
+          {vault.status === "none" && ref && policy.allowed && (
             <GetStarted network={ref.network} chainId={ref.chainId} />
           )}
           <VaultSetup />
@@ -231,20 +236,22 @@ function PendingCard() {
 // ─── page ─────────────────────────────────────────────────────────────────────
 
 export default function Vault() {
-  const { configured } = usePrivacy();
+  const { configured, activePool } = usePrivacy();
+  const maintenance = !applicationDepositPolicy(activePool).allowed;
   const search = useSearch();
   const intent: SideTab = new URLSearchParams(search).get("action") === "withdraw" ? "withdraw" : "deposit";
 
   return (
     <PoolsShell>
-      <div className="mx-auto max-w-4xl">
+      <div className="w-full min-w-0">
         <header className="mb-6">
           <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">My vault</h1>
-          <p className="mt-2 text-base leading-relaxed text-muted-foreground">Manage your vault, deposit {ETH_ASSET_LABEL}, and withdraw from your notes.</p>
+          <p className="mt-2 text-base leading-relaxed text-muted-foreground">{maintenance ? "Restore or unlock your original vault to access existing notes, withdrawals and public exit." : `Manage your vault, deposit ${ETH_ASSET_LABEL}, and withdraw from your notes.`}</p>
         </header>
         <div className="flex min-w-0 flex-col gap-5">
           <PoolHeader />
           <WalletPublisher />
+          <OriginCertificateCard />
           {configured ? (
             <Workspace intent={intent} />
           ) : (

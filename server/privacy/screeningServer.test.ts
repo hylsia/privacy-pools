@@ -837,6 +837,7 @@ describe("the screening block of privacy.asp.status", () => {
     const sc = status.screening!;
     expect(validScreening(sc)).toBe(sc);
     expect(sc).toEqual({
+      publisher: POSTMAN,
       walletPublishable: true,
       publicationMode: "server",
       policyVersion: 1,

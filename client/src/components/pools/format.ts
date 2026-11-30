@@ -1,14 +1,15 @@
-import { formatEther } from "viem";
+import { formatUnits } from "viem";
+import { POOL_ASSET } from "@/privacy/config";
 
 export function ethNumber(wei: bigint): number {
-  return Number(formatEther(wei));
+  return Number(formatUnits(wei, POOL_ASSET.decimals));
 }
 
 /** Compact ETH amount. The dashboard shows ETH only: testnet ETH has no market value. */
 export function ethAmount(wei: bigint): string {
   const eth = ethNumber(wei);
   const digits = eth === 0 ? 0 : Math.abs(eth) >= 100 ? 2 : Math.abs(eth) >= 1 ? 3 : 4;
-  return `${eth.toLocaleString("en-US", { maximumFractionDigits: digits })} ETH`;
+  return `${eth.toLocaleString("en-US", { maximumFractionDigits: digits })} ${POOL_ASSET.symbol}`;
 }
 
 /** Signed ETH amount for net deposits: "+1.2 ETH", "−0.5 ETH". */

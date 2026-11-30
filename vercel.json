@@ -31,13 +31,182 @@
       "destination": "/pools/screening/index.html"
     },
     {
-      "source": "/:path((?!assets/).*)",
+      "source": "/pools/funds-origin",
+      "destination": "/pools/funds-origin/index.html"
+    },
+    {
+      "source": "/pools/funds-origin/create",
+      "destination": "/pools/funds-origin/create/index.html"
+    },
+    {
+      "source": "/create-origin",
+      "destination": "/create-origin/index.html"
+    },
+    {
+      "source": "/verify-origin",
+      "destination": "/verify-origin/index.html"
+    },
+    {
+      "source": "/funds-origin",
+      "destination": "/funds-origin/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pools/stealth",
+      "destination": "/pools/stealth/index.html"
+    },
+    {
+      "source": "/pools/monero",
+      "destination": "/pools/monero/index.html"
+    },
+    {
+      "source": "/pools/monero/local",
+      "destination": "/pools/monero/local/index.html"
+    },
+    {
+      "source": "/pools/:page(vault|portfolio|simulator|private-fund)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pools/:address(0x[0-9a-fA-F]{40})",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/pools/:network(ethereum-mainnet|robinhood-mainnet|robinhood-testnet|local-a|local-b|1|4663|46630|31337|31338)/:address(0x[0-9a-fA-F]{40})",
       "destination": "/index.html"
     }
   ],
   "headers": [
     {
-      "source": "/pools/:page(vault|portfolio)",
+      "source": "/pools/monero/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/monero/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src https:"
+        }
+      ]
+    },
+    {
+      "source": "/pools/stealth",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/pools/funds-origin/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/:page(create-origin|verify-origin)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/pools/:page(vault|portfolio|private-fund)",
       "headers": [
         {
           "key": "X-Robots-Tag",

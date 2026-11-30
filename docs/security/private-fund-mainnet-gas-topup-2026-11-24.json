@@ -1,0 +1,16 @@
+{
+  "clientDate": "2026-11-24",
+  "chainId": 1,
+  "phase": "confirmed",
+  "txHash": "0x3a8fc96f5225f2ffdf3acb9799ea67b0fd20bede1aa332f34b9b6da07862dddd",
+  "from": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "to": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+  "transferETH": "0.0002",
+  "gasCostETH": "0.000007340999463",
+  "aggregateBudgetUsedETH": "0.00091201398723",
+  "remainingApprovedBudgetETH": "0.00008798601277",
+  "approvedMaximumETH": "0.001",
+  "relayerBalanceETH": "0.0009",
+  "reason": "Current gas-price reserve exceeded the initial 0.0007 ETH; bounded topup within the already-approved total",
+  "userDepositsMoved": false
+}

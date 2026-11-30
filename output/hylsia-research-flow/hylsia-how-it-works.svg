@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2800" height="2080" viewBox="0 0 2800 2080">
+<rect width="2800" height="2080" fill="#FAFAF7"/>
+<text x="100" y="62" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#41657A" dominant-baseline="text-before-edge">HYLSIA  /  PROTOCOL RESEARCH</text>
+<text x="100" y="122" font-family="Georgia, serif" font-size="78" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">How HYLSIA works</text>
+<text x="100" y="227" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Native ETH privacy pool · Robinhood Chain Testnet · Chain ID 46630</text>
+<text x="2565.0" y="80" font-family="Menlo, monospace" font-size="25" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">FIGURE 01</text>
+<text x="2368.0625" y="124" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">IMPLEMENTATION OVERVIEW</text>
+<polyline points="100,303 2700,303" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<rect x="100" y="337" width="289" height="40" rx="5" fill="#EBF1EE" stroke="#EBF1EE" stroke-width="1"/>
+<text x="116" y="345" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#476855" dominant-baseline="text-before-edge">LOCAL COMPUTATION</text>
+<rect x="440" y="337" width="258" height="40" rx="5" fill="#F5EFE4" stroke="#F5EFE4" stroke-width="1"/>
+<text x="456" y="345" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#9B773B" dominant-baseline="text-before-edge">OFFCHAIN SERVICE</text>
+<rect x="770" y="337" width="278" height="40" rx="5" fill="#EAF0F5" stroke="#EAF0F5" stroke-width="1"/>
+<text x="786" y="345" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#41657A" dominant-baseline="text-before-edge">ONCHAIN CONTRACT</text>
+<polyline points="1300,357 1380,357" fill="none" stroke="#9B773B" stroke-width="4" stroke-linejoin="round"/>
+<polygon points="1380,357 1364.6923992600045,364.3944140798909 1364.6923992600045,349.6055859201091" fill="#9B773B"/>
+<text x="1395" y="344" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">ETH transfer</text>
+<polyline points="1820,357 1900,357" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1900,357 1884.6923992600045,364.3944140798909 1884.6923992600045,349.6055859201091" fill="#41657A"/>
+<text x="1915" y="344" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Protocol flow</text>
+<polyline points="2200,357 2280,357" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round" stroke-dasharray="11 10"/>
+<polygon points="2280,357 2264.6923992600045,364.3944140798909 2264.6923992600045,349.6055859201091" fill="#41657A"/>
+<text x="2295" y="344" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Data sync / alternate path</text>
+<rect x="100" y="430" width="740" height="430" rx="10" fill="#FFFFFF" stroke="#CFD5D7" stroke-width="2"/>
+<text x="130" y="458" font-family="Menlo, monospace" font-size="36" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">01</text>
+<text x="202" y="459" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Prepare a note</text>
+<rect x="130" y="521" width="283" height="40" rx="5" fill="#EBF1EE" stroke="#EBF1EE" stroke-width="1"/>
+<text x="146" y="529" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#476855" dominant-baseline="text-before-edge">USER DEVICE · VAULT</text>
+<polyline points="130,584 810,584" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="130" y="614" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Derive private nullifier n and secret s.</text>
+<text x="130" y="660" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Compute the deposit precommitment.</text>
+<rect x="130" y="720" width="680" height="65" rx="6" fill="#F4F6F4" stroke="#E4E8E5" stroke-width="1"/>
+<text x="150" y="739" font-family="Menlo, monospace" font-size="31" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">p = Poseidon(n, s)</text>
+<text x="130" y="813" font-family="Arial, sans-serif" font-size="27" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Note secrets remain on the user device.</text>
+<rect x="1030" y="430" width="740" height="430" rx="10" fill="#FFFFFF" stroke="#CFD5D7" stroke-width="2"/>
+<text x="1060" y="458" font-family="Menlo, monospace" font-size="36" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">02</text>
+<text x="1132" y="459" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Deposit ETH</text>
+<rect x="1060" y="521" width="327" height="40" rx="5" fill="#EAF0F5" stroke="#EAF0F5" stroke-width="1"/>
+<text x="1076" y="529" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#41657A" dominant-baseline="text-before-edge">ONCHAIN · PRIVACYPOOL</text>
+<polyline points="1060,584 1740,584" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="1060" y="611" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Wallet sends ETH + precommitment p.</text>
+<text x="1060" y="657" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Contract assigns deposit label L.</text>
+<rect x="1060" y="716" width="680" height="65" rx="6" fill="#F0F4F7" stroke="#E0E7EC" stroke-width="1"/>
+<text x="1080" y="737" font-family="Menlo, monospace" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">c = Poseidon(value, L, p)</text>
+<text x="1060" y="809" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Insert c into the state Merkle tree.</text>
+<rect x="1960" y="430" width="740" height="430" rx="10" fill="#FFFFFF" stroke="#CFD5D7" stroke-width="2"/>
+<text x="1990" y="458" font-family="Menlo, monospace" font-size="36" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">03</text>
+<text x="2062" y="459" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Publish an association set</text>
+<rect x="1990" y="521" width="357" height="40" rx="5" fill="#F5EFE4" stroke="#F5EFE4" stroke-width="1"/>
+<text x="2006" y="529" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#9B773B" dominant-baseline="text-before-edge">OFFCHAIN · ASP PUBLISHER</text>
+<polyline points="1990,584 2670,584" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="1990" y="610" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Observe public deposit events.</text>
+<text x="1990" y="655" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Default eligibility delay: 1 hour.</text>
+<text x="1990" y="700" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Apply the exclusion policy.</text>
+<text x="1990" y="745" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Publish an ASP root to PrivacyPool.</text>
+<text x="1990" y="813" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Eligibility is followed by published inclusion.</text>
+<polyline points="840,650 1030,650" fill="none" stroke="#9B773B" stroke-width="4" stroke-linejoin="round"/>
+<polygon points="1030,650 1014.6923992600045,657.3944140798909 1014.6923992600045,642.6055859201091" fill="#9B773B"/>
+<text x="865.0" y="587" font-family="Menlo, monospace" font-size="23" font-weight="400" fill="#9B773B" dominant-baseline="text-before-edge">deposit(p)</text>
+<text x="902.5" y="620" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#9B773B" dominant-baseline="text-before-edge">+ ETH</text>
+<polyline points="1770,650 1960,650" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round" stroke-dasharray="11 10"/>
+<polygon points="1960,650 1944.6923992600045,657.3944140798909 1944.6923992600045,642.6055859201091" fill="#41657A"/>
+<text x="1820.5" y="588" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Observe</text>
+<text x="1830.5" y="619" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">events</text>
+<polyline points="1400,860 1400,976 2100,976 2100,1090" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round" stroke-dasharray="11 10"/>
+<polygon points="2100,1090 2092.605585920109,1074.6923992600045 2107.394414079891,1074.6923992600045" fill="#41657A"/>
+<text x="1516.0" y="935" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">State tree + public events</text>
+<polyline points="2480,860 2480,1090" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round" stroke-dasharray="11 10"/>
+<polygon points="2480,1090 2472.605585920109,1074.6923992600045 2487.394414079891,1074.6923992600045" fill="#41657A"/>
+<text x="2348.0" y="930" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">ASP root</text>
+<text x="2361.0" y="968" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">+ labels</text>
+<text x="100" y="914" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#66717A" dominant-baseline="text-before-edge">WITHDRAWAL PREPARATION</text>
+<text x="100" y="954" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Reconstruct and check Merkle paths locally.</text>
+<rect x="1960" y="1090" width="740" height="430" rx="10" fill="#FFFFFF" stroke="#CFD5D7" stroke-width="2"/>
+<text x="1990" y="1118" font-family="Menlo, monospace" font-size="36" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">04</text>
+<text x="2062" y="1119" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Generate a withdrawal proof</text>
+<rect x="1990" y="1181" width="317" height="40" rx="5" fill="#EBF1EE" stroke="#EBF1EE" stroke-width="1"/>
+<text x="2006" y="1189" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#476855" dominant-baseline="text-before-edge">USER DEVICE · GROTH16</text>
+<polyline points="1990,1244 2670,1244" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="1990" y="1270" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Prove ownership of the unspent note.</text>
+<text x="1990" y="1315" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Prove note + deposit-label membership.</text>
+<text x="1990" y="1360" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Conserve value; derive fresh change.</text>
+<text x="1990" y="1405" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Bind recipient, relayer, fee, deadline + scope.</text>
+<text x="1990" y="1473" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Private witness: note secrets + Merkle paths.</text>
+<rect x="1030" y="1090" width="740" height="430" rx="10" fill="#FFFFFF" stroke="#CFD5D7" stroke-width="2"/>
+<text x="1060" y="1118" font-family="Menlo, monospace" font-size="36" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">05</text>
+<text x="1132" y="1119" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Submit the transaction</text>
+<rect x="1060" y="1181" width="406" height="40" rx="5" fill="#F5EFE4" stroke="#F5EFE4" stroke-width="1"/>
+<text x="1076" y="1189" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#9B773B" dominant-baseline="text-before-edge">OFFCHAIN · OPTIONAL RELAYER</text>
+<polyline points="1060,1244 1740,1244" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="1060" y="1273" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Receive proof + public parameters.</text>
+<text x="1060" y="1322" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Submit withdraw(...) to the pool.</text>
+<text x="1060" y="1371" font-family="Arial, sans-serif" font-size="29" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Receive the agreed fee from the pool.</text>
+<text x="1060" y="1473" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Alternative: the user wallet pays gas.</text>
+<rect x="100" y="1090" width="740" height="430" rx="10" fill="#FFFFFF" stroke="#CFD5D7" stroke-width="2"/>
+<text x="130" y="1118" font-family="Menlo, monospace" font-size="36" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">06</text>
+<text x="202" y="1119" font-family="Arial, sans-serif" font-size="36" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Verify and settle</text>
+<rect x="130" y="1181" width="487" height="40" rx="5" fill="#EAF0F5" stroke="#EAF0F5" stroke-width="1"/>
+<text x="146" y="1189" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#41657A" dominant-baseline="text-before-edge">ONCHAIN · POOL + WITHDRAWVERIFIER</text>
+<polyline points="130,1244 810,1244" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="130" y="1267" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Check roots, context and deadline.</text>
+<text x="130" y="1312" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Check nullifier; verify the Groth16 proof.</text>
+<text x="130" y="1357" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">Mark spent; insert change commitment.</text>
+<polyline points="130,1412 810,1412" fill="none" stroke="#CFD5D7" stroke-width="2" stroke-linejoin="round"/>
+<text x="130" y="1434" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#9B773B" dominant-baseline="text-before-edge">Recipient: amount − fee  |  Relayer: fee</text>
+<text x="130" y="1479" font-family="Arial, sans-serif" font-size="27" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">Change commitment → pool state tree</text>
+<polyline points="1960,1310 1770,1310" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1770,1310 1785.3076007399955,1302.605585920109 1785.3076007399955,1317.394414079891" fill="#41657A"/>
+<text x="1828.0" y="1248" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">Proof +</text>
+<text x="1828.5" y="1280" font-family="Arial, sans-serif" font-size="23" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">signals</text>
+<polyline points="1030,1310 840,1310" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="840,1310 855.3076007399955,1302.605585920109 855.3076007399955,1317.394414079891" fill="#41657A"/>
+<text x="879.0" y="1248" font-family="Menlo, monospace" font-size="23" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">withdraw</text>
+<text x="900.0" y="1280" font-family="Menlo, monospace" font-size="23" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">(...)</text>
+<polyline points="2330,1520 2330,1615 470,1615 470,1520" fill="none" stroke="#41657A" stroke-width="3" stroke-linejoin="round" stroke-dasharray="11 10"/>
+<polygon points="470,1520 477.3944140798909,1535.3076007399955 462.6055859201091,1535.3076007399955" fill="#41657A"/>
+<rect x="1050" y="1588" width="710" height="54" rx="0" fill="#FAFAF7" stroke="#FAFAF7" stroke-width="1"/>
+<text x="1155.5" y="1601" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#41657A" dominant-baseline="text-before-edge">Optional direct submission · wallet pays gas</text>
+<rect x="100" y="1710" width="2600" height="184" rx="8" fill="#F3F1EA" stroke="#D6D0C1" stroke-width="2"/>
+<text x="130" y="1735" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#9B773B" dominant-baseline="text-before-edge">ALTERNATIVE PATH  /  PUBLIC EXIT (RAGEQUIT)</text>
+<text x="130" y="1790" font-family="Arial, sans-serif" font-size="29" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">Original depositor + ownership proof</text>
+<polyline points="770,1808 920,1808" fill="none" stroke="#9B773B" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="920,1808 904.6923992600045,1815.394414079891 904.6923992600045,1800.605585920109" fill="#9B773B"/>
+<text x="960" y="1790" font-family="Menlo, monospace" font-size="30" font-weight="400" fill="#202C34" dominant-baseline="text-before-edge">CommitmentVerifier</text>
+<polyline points="1355,1808 1515,1808" fill="none" stroke="#9B773B" stroke-width="3" stroke-linejoin="round"/>
+<polygon points="1515,1808 1499.6923992600045,1815.394414079891 1499.6923992600045,1800.605585920109" fill="#9B773B"/>
+<text x="1550" y="1790" font-family="Arial, sans-serif" font-size="29" font-weight="700" fill="#202C34" dominant-baseline="text-before-edge">ETH returned to the original depositor</text>
+<text x="130" y="1848" font-family="Arial, sans-serif" font-size="27" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Requires a valid unspent note · no ASP approval · the deposit-to-exit link becomes public · subject to nullifier validity</text>
+<text x="100" y="1940" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#41657A" dominant-baseline="text-before-edge">TESTNET RESEARCH BUILD</text>
+<text x="550" y="1940" font-family="Arial, sans-serif" font-size="25" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Not independently audited · Development trusted setup · Known duplicate-note issue open (H-01)</text>
+<text x="100" y="1993" font-family="Arial, sans-serif" font-size="26" font-weight="400" fill="#66717A" dominant-baseline="text-before-edge">Public amounts, timing and service metadata can reveal links. The proof does not explicitly identify the spent note.</text>
+</svg>

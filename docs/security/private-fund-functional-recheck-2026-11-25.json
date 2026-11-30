@@ -1,0 +1,76 @@
+{
+  "clientDate": "2026-11-25",
+  "scope": "Functional recheck of the local Private Fund release, Ethereum USDC service, and public hosting status",
+  "dashboard": "http://127.0.0.1:4317/pools/private-fund?environment=ethereum-mainnet&asset=usdc",
+  "validation": {
+    "applicationTypecheck": "passed",
+    "operatorScriptsTypecheck": "passed",
+    "applicationTests": { "files": 62, "passed": 851 },
+    "solidityTests": {
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0,
+      "contracts": ["EthereumUSDCFinalKeysTest", "PrivacyPoolV2ERC20AccountingTest"],
+      "scope": "Local tests including six-decimal ERC20 accounting and actual final Groth16 verifiers"
+    },
+    "privateFundE2E": {
+      "command": "npm run private-fund:e2e",
+      "result": "passed",
+      "scope": "Native ETH on local Anvil with a local bridge receiver fixture; no public chain contacted",
+      "verified": [
+        "Real Circom/Groth16 proof and relayed withdrawal",
+        "Exact recipient net amount, fee, nullifier and source receipt",
+        "Encrypted backup and change-note recovery",
+        "Duplicate submission reservation and cancellation without broadcast",
+        "Own notes excluded from cover; absent cover and source-wallet reuse rejected",
+        "Wallet-only ASP publication and self-paid withdrawal without a server publisher key"
+      ],
+      "liveUsdcFundingTested": false,
+      "externalPolymarketCreditTested": false
+    },
+    "release": {
+      "directory": "output/private-fund-release-v14",
+      "verifiedFiles": 224,
+      "manifestSha256": "9c55863428360092c609ffb1d16fbeff8aa78bce81735a53c57a2e7d4cc9d0ed"
+    },
+    "browser": {
+      "usdcPoolAndRelayerQuoteVisible": true,
+      "usdtPendingViewWithoutDepositControls": true,
+      "returnToUsdcRestoredPoolAndQuote": true
+    },
+    "gitDiffWhitespaceCheck": "passed"
+  },
+  "localMainnetService": {
+    "health": "ok",
+    "chainId": 1,
+    "asset": "USDC",
+    "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+    "poolReadable": true,
+    "poolBalanceBaseUnits": "0",
+    "leafCount": "0",
+    "publishedAspRoot": "0",
+    "relayer": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+    "relayerAvailable": true,
+    "relayerFeeBps": 50,
+    "relayerMinimumFeeBaseUnits": "1000000",
+    "automaticPublisher": false,
+    "serverPublisherKeyAbsentByDesign": true,
+    "walletPublicationSupported": true
+  },
+  "publicHosting": {
+    "origin": "https://www.hylsiapools.tech",
+    "aspUnavailableReason": "rpc_error",
+    "relayerAvailable": false,
+    "relayerUnavailableReason": "no_relayer_key",
+    "deploymentChangedDuringRecheck": false
+  },
+  "remainingRequirements": [
+    "Public hosting needs working historical-log RPC configuration and a provisioned relayer",
+    "Mainnet funding requires eligible notes, other eligible cover deposits, and a published ASP root",
+    "USDT remains unavailable until its own pool and service are deployed and registered",
+    "Actual mainnet withdrawal and destination Polymarket credit remain unvalidated"
+  ],
+  "realFundsSentDuringRecheck": false,
+  "mainnetTransactionsSignedOrBroadcastDuringRecheck": 0,
+  "conclusion": "Local functional checks pass. Public hosting and end-to-end mainnet funding are not ready."
+}

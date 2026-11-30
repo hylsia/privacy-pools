@@ -2,9 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { DOC_PAGES, docHref } from "../../client/src/docs/content";
+import { DOC_PAGES, DOCS_SCOPE, docHref } from "../../client/src/docs/content";
 import {
   applySiteMetadata,
+  NOT_FOUND_METADATA,
+  NOT_FOUND_HTML,
+  ORIGIN_EXPLAINER_HTML,
   shouldIndexPath,
   SITE_DESCRIPTION,
   SITE_ORIGIN,
@@ -12,34 +15,107 @@ import {
   SHARE_IMAGE,
   type PageMetadata,
 } from "../../shared/siteMetadata";
+import {
+  isKnownSitePath,
+  ORIGIN_EXPLAINER_PATH,
+} from "../../shared/siteRoutes";
+import { ORIGIN_CREATE_PATH, ORIGIN_VERIFY_PATH } from "../../client/src/areas";
+import { applyInitialContent, publicProjectHtml } from "./publicProjectHtml";
+
+/** Certificate pages have dedicated entry HTML, but never enter the public sitemap. */
+export const CERTIFICATE_PAGES: PageMetadata[] = [
+  {
+    path: ORIGIN_CREATE_PATH,
+    title: "Create Funds Origin Certificate | Hylsia",
+    description:
+      "Create a recipient-signed Ethereum USDC withdrawal certificate locally. Keep your selected deposit and note secrets private.",
+    index: false,
+  },
+  {
+    path: ORIGIN_VERIFY_PATH,
+    title: "Verify Funds Origin Certificate | Hylsia",
+    description:
+      "Independently verify historical Ethereum USDC withdrawal evidence and a recipient signature using your chosen RPC.",
+    index: false,
+  },
+  {
+    path: "/create-origin",
+    title: "Create Funds Origin Certificate | Hylsia",
+    description:
+      "Create a recipient-signed Ethereum USDC withdrawal certificate locally.",
+    index: false,
+  },
+  {
+    path: "/verify-origin",
+    title: "Verify Funds Origin Certificate | Hylsia",
+    description:
+      "Verify a funds origin certificate independently without a vault or wallet connection.",
+    index: false,
+  },
+];
 
 export const PUBLIC_PAGES: PageMetadata[] = [
   { path: "/", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  {
+    path: ORIGIN_EXPLAINER_PATH,
+    title:
+      "Funds Origin: Explain a Withdrawal, Keep Note Secrets Private | Hylsia",
+    description:
+      "Understand Ethereum USDC withdrawal certificates, their privacy boundaries, and the challenge/share/verify workflow. Try a wallet-free educational example.",
+  },
   ...DOC_PAGES.map(page => ({
     path: docHref(page.slug),
     title: `${page.title} | Hylsia Docs`,
-    description: `${page.description} Built for Robinhood Chain Testnet. Testnet only. Not audited.`,
+    description: `${page.description} ${DOCS_SCOPE}`,
   })),
   {
     path: "/pools",
-    title: "Explore ETH Privacy Pools | Hylsia Testnet",
+    title: "Explore Privacy Pools | Hylsia",
     description:
-      "Explore the native ETH privacy pool, public contract data and privacy estimates on Robinhood Chain Testnet. Testnet only. Not audited.",
+      "Explore configured ETH and stablecoin pools, public contract data and privacy estimates on Ethereum and Robinhood Chain. Not independently audited.",
   },
   {
     path: "/pools/screening",
     title: "Screening Policy | Hylsia Privacy Pools",
     description:
-      "Read Hylsia's association-set inclusion delay, exclusion policy and old-root limits on Robinhood Chain Testnet. Testnet only. Not audited.",
+      "Read Hylsia's association-set inclusion delays, exclusion policy and root requirements for mainnet and testnet pools. Not independently audited.",
   },
 ];
+export const STEALTH_PAGES: PageMetadata[] = [
+  {
+    path: "/pools/stealth",
+    title: "Hylsia Stealth | Ethereum USDC & Robinhood USDG",
+    description:
+      "Create a local stealth receive profile, recover Ethereum USDC or Robinhood USDG payments and review transfers with independent encrypted keys.",
+    index: false,
+  },
+];
+export const MONERO_PAGES: PageMetadata[] = [{
+  path: "/pools/monero",
+  title: "Monero | Hylsia Browser Wallet",
+  description: "Create or restore an encrypted Monero wallet in your browser to receive XMR, synchronize and review native payments.",
+  index: false,
+}, { path: "/pools/monero/local", title: "Monero Local Wallet | Hylsia", description: "Advanced connection to your local Monero Wallet RPC.", index: false }];
 export const metadataForPath = (pathname: string): PageMetadata =>
-  PUBLIC_PAGES.find(
-    page => page.path === pathname.replace(/\/+$/, "") || page.path === pathname
+  [
+    ...PUBLIC_PAGES,
+    ...CERTIFICATE_PAGES,
+    ...STEALTH_PAGES,
+    ...MONERO_PAGES,
+  ].find(
+    page =>
+      page.path ===
+        (pathname.replace(/\/+$/, "") === "/docs/introduction"
+          ? "/docs"
+          : pathname.replace(/\/+$/, "")) || page.path === pathname
   ) ?? {
     path: pathname,
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    title: isKnownSitePath(pathname)
+      ? "Hylsia Privacy Workspace"
+      : NOT_FOUND_METADATA.title,
+    description: isKnownSitePath(pathname)
+      ? "Manage privacy pool notes, deposits and withdrawals locally."
+      : NOT_FOUND_METADATA.description,
     index: false,
   };
 export const htmlFileForPath = (pathname: string) =>
@@ -92,7 +168,16 @@ export function siteSeoPlugin(root: string): Plugin {
           ? new URL(context.originalUrl ?? context.path, "http://localhost")
               .pathname
           : "/";
-        return applySiteMetadata(html, metadataForPath(pathname));
+        const content =
+          pathname === ORIGIN_EXPLAINER_PATH
+            ? ORIGIN_EXPLAINER_HTML
+            : !isKnownSitePath(pathname)
+              ? NOT_FOUND_HTML
+              : publicProjectHtml(pathname);
+        return applySiteMetadata(
+          applyInitialContent(html, content),
+          metadataForPath(pathname)
+        );
       },
     },
     generateBundle() {
@@ -128,14 +213,50 @@ export function siteSeoPlugin(root: string): Plugin {
       const file = path.join(outputDirectory, "index.html");
       if (!fs.existsSync(file)) return;
       const html = fs.readFileSync(file, "utf8");
-      for (const page of PUBLIC_PAGES.filter(page => page.path !== "/")) {
+      fs.writeFileSync(
+        file,
+        applySiteMetadata(
+          applyInitialContent(html, publicProjectHtml("/")),
+          metadataForPath("/")
+        )
+      );
+      for (const page of [
+        ...PUBLIC_PAGES,
+        ...CERTIFICATE_PAGES,
+        ...STEALTH_PAGES,
+        ...MONERO_PAGES,
+      ].filter(page => page.path !== "/")) {
         const destination = path.join(
           outputDirectory,
           htmlFileForPath(page.path)
         );
         fs.mkdirSync(path.dirname(destination), { recursive: true });
-        fs.writeFileSync(destination, applySiteMetadata(html, page));
+        const content =
+          page.path === ORIGIN_EXPLAINER_PATH
+            ? ORIGIN_EXPLAINER_HTML
+            : publicProjectHtml(page.path);
+        fs.writeFileSync(
+          destination,
+          applySiteMetadata(applyInitialContent(html, content), page)
+        );
       }
+      const introduction = path.join(
+        outputDirectory,
+        "docs/introduction/index.html"
+      );
+      fs.mkdirSync(path.dirname(introduction), { recursive: true });
+      fs.writeFileSync(
+        introduction,
+        applySiteMetadata(
+          applyInitialContent(html, ""),
+          metadataForPath("/docs")
+        )
+      );
+      const notFound = applySiteMetadata(
+        applyInitialContent(html, NOT_FOUND_HTML),
+        NOT_FOUND_METADATA
+      ).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+      fs.writeFileSync(path.join(outputDirectory, "404.html"), notFound);
     },
   };
 }

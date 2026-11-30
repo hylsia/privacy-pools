@@ -1,0 +1,38 @@
+Generation mode: built-in image_gen (imagegen skill).
+Reference: user-supplied Hylsia landing-page screenshot, used for website palette, mascot and illustration style.
+Output: client/public/illustrations/funds-origin-explainer-v1.png
+
+Use case: infographic-diagram / branded website illustration.
+Create a refined English educational illustration for the Hylsia website explaining Funds Origin through the analogy of an exit receipt from a shared vault.
+
+REFERENCE IMAGE: the latest attached screenshot of the Hylsia landing page. Use it as the visual style and character reference only. Match its near-black background, lavender typography and accents, restrained gold details, generous spacing, thin violet orbit lines, rounded dark cards and sophisticated white fox mascot. Preserve the fox's recognizable design: fluffy white/lavender fur, blue-violet eyes, dark indigo cape with gold celestial trim, violet bow and small gold-edged diamond ornaments. The fox is an elegant small fantasy fox, NOT a human, not a teddy bear. Render it in the same polished softly shaded anime/fantasy illustration style as the screenshot. Do not redraw the website navigation or recreate the full landing-page screenshot.
+
+OUTPUT: one finished, wide landscape website infographic, approximately 16:10, with an opaque uniform background close to #0F1115. It must feel native to the supplied dark website, with no white frame. Premium, calm, minimal, spacious; high legibility at website section width. Large white/lavender headings with typography resembling Space Grotesk; small clean Inter-like supporting type. No all-caps poster headline. No cartoon people, no bright pastel card backgrounds, no giant bank vault taking over the composition.
+
+LAYOUT:
+Top left, small lavender eyebrow:
+"ETHEREUM USDC"
+Main title:
+"Funds Origin"
+Subtitle:
+"A verifiable receipt for your withdrawal."
+
+Below, a coherent three-step horizontal illustrated story with subtle connecting arrows:
+LEFT: a restrained charcoal and lavender shared-vault portal containing several identical blue USDC token discs; three short token streams enter and disappear into the same pool with no identifiable individual route through it. Small lock icon represents deposit privacy.
+MIDDLE: the reference white fox, the hero of the composition, holds a signed certificate and a small violet pen. A few blue USDC discs rest beside the exit, separate from the note secrets. The certificate has the clearly readable title "Withdrawal receipt" and just three short rows: "Public transaction", "Historical screening set", "Recipient signature". Subtle lavender glow, fine gold details; no sweeping flashy effects. The fox represents the recipient signing, not the publisher, regulator or auditor.
+RIGHT: a dark glass public-blockchain ledger card, a second copy of the receipt and a magnifying-glass/check icon represent an independent verifier, with a small separate chip reading "Fresh challenge". Show review, not a guaranteed approval stamp.
+
+Under the artwork, three equal rounded dark caption cards with very subtle borders. Exact text:
+Card 1 heading: "1. Shared pool"
+Card 1 body: "The certificate keeps your selected deposit and note secrets private."
+Card 2 heading: "2. Signed receipt"
+Card 2 body: "The recipient signs public withdrawal evidence for a fresh verifier challenge."
+Card 3 heading: "3. Independent check"
+Card 3 body: "The verifier checks the blockchain record, historical screening set and recipient signature."
+
+At the bottom, one quiet but clearly readable line:
+"Historical acceptance and recipient control. Not a guarantee of clean funds or current screening status."
+
+ACCURACY:
+Keep the distinction between public withdrawal evidence and private deposit selection. This certificate shows acceptance under the historical association set used for the withdrawal, plus control of the recipient account for the verifier's challenge. It does not identify a selected source deposit or guarantee legitimate/clean provenance, all incoming deposits being screened, or current approval. Do not show note secrets uploaded, a central Hylsia server, money being signed away, KYC passports, regulator stamps or all-private blockchain transactions.
+Render supplied English text exactly. Plenty of clear dark negative space around the fox, text and cards; coherent lighting and perspective. All text and artwork must remain fully within comfortable margins.

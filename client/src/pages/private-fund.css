@@ -1,0 +1,481 @@
+/* Private Fund uses one responsive inset for card headings and content. */
+.private-fund-page {
+  --fund-panel-padding: 1rem;
+  --fund-inset-padding: 1rem;
+  --fund-section-gap: 1.25rem;
+  width: 100%;
+  padding-bottom: 0.5rem;
+}
+
+.fund-page-header {
+  margin-bottom: 1.75rem;
+}
+
+.private-fund-page .fund-pool-summary {
+  gap: 1.25rem;
+  border-radius: 1rem;
+  padding: var(--fund-panel-padding);
+  background: var(--card);
+}
+
+.private-fund-page .pool-summary-figures {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.private-fund-page .pool-summary-figures > div {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.private-fund-page .pool-summary-figures > div + div {
+  border-top: 1px solid var(--border);
+}
+
+.private-fund-page .pool-summary-figures > div > p:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.fund-workspace,
+.fund-guide-card {
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.fund-workspace-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  padding: 1.25rem var(--fund-panel-padding);
+}
+
+.fund-workspace-body,
+.fund-guide-card {
+  min-width: 0;
+  padding: var(--fund-panel-padding);
+}
+
+.fund-card-content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: var(--fund-panel-padding);
+}
+
+.fund-inset {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+  padding: var(--fund-inset-padding);
+}
+
+.fund-asset-options {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fund-asset-option {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--background);
+  padding: var(--fund-inset-padding);
+  text-align: left;
+  cursor: pointer;
+}
+
+.fund-asset-option[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--background));
+}
+
+.fund-asset-option:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.fund-asset-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.fund-asset-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.fund-asset-mark {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+}
+
+.fund-asset-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.fund-asset-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.fund-asset-description {
+  display: block;
+  margin-top: 0.375rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.fund-asset-state {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--primary);
+  font-size: 0.8125rem;
+  line-height: 1.75;
+}
+
+@media (max-width: 479px) {
+  .fund-asset-option {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .fund-asset-state {
+    width: 100%;
+    padding-left: 3.25rem;
+  }
+}
+
+.fund-readiness-checks {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.fund-readiness-checks > div + div {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+}
+
+.fund-readiness-checks > div,
+.fund-readiness-checks > div > div {
+  min-width: 0;
+}
+
+.fund-balance-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding: var(--fund-inset-padding);
+}
+
+.fund-history-summary {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fund-history-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.fund-action-panel {
+  padding-top: 1.5rem;
+}
+
+.fund-vault-link,
+.fund-guide-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-underline-offset: 0.25rem;
+}
+
+.fund-vault-link:hover,
+.fund-guide-link:hover {
+  text-decoration: underline;
+}
+
+.private-fund-page a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+
+.fund-eyebrow {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.fund-destination-mark {
+  display: flex;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+  border-radius: 0.875rem;
+  background: var(--secondary);
+  color: var(--primary);
+}
+
+.fund-destination-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-block: 1.5rem 1rem;
+  border-block: 1px solid var(--border);
+  padding-block: 1rem;
+  font-size: 0.875rem;
+}
+
+.fund-destination-facts dt {
+  margin-bottom: 0.375rem;
+  color: var(--muted-foreground);
+}
+
+.fund-destination-facts dd {
+  font-weight: 500;
+}
+
+.fund-guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.fund-guide-steps li,
+.fund-unlock-note {
+  display: flex;
+  min-width: 0;
+  align-items: start;
+  gap: 0.875rem;
+}
+
+.fund-step-icon {
+  display: flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+
+.fund-privacy-note {
+  padding: 0.25rem 0.375rem;
+}
+
+.fund-unlock-note {
+  border-radius: 0.75rem;
+  background: var(--background);
+  padding: 1rem;
+  font-size: 0.875rem;
+}
+
+.fund-unlock-note,
+.fund-submission label,
+.fund-consent,
+.fund-bridge-support {
+  padding-inline: var(--fund-inset-padding);
+}
+
+.fund-setup > div:last-child,
+.fund-setup form {
+  gap: 1.25rem;
+}
+
+.fund-setup {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.fund-setup form p,
+.fund-setup label,
+.fund-form > p,
+.fund-form label,
+.fund-form [role="radiogroup"] .text-xs,
+.fund-form label + p {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.fund-form {
+  gap: 1.5rem;
+}
+
+.fund-source-fields,
+.fund-plan-fields,
+.fund-privacy-facts {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.fund-plan-fields input,
+.fund-plan-fields select {
+  min-height: 3rem;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+.fund-form #wd-note,
+.fund-form #wd-amount,
+.fund-form #fund-wallet,
+.fund-setup input:not([type="file"]) {
+  font-size: 1rem;
+}
+
+.fund-form #wd-note {
+  height: 3rem;
+}
+
+.fund-submission,
+.fund-destination {
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
+}
+
+.fund-submission > p {
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.fund-submission [role="radiogroup"] {
+  gap: 0.75rem;
+}
+
+.fund-submission label {
+  border-radius: 0.75rem;
+  padding: 1rem var(--fund-inset-padding);
+}
+
+.fund-form .fund-destination {
+  gap: 1.25rem;
+}
+
+.fund-wallet-field {
+  height: 3rem;
+}
+
+.fund-consent {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--background);
+  padding: 1rem var(--fund-inset-padding);
+}
+
+.fund-form .fund-secondary-action {
+  min-height: 2.75rem;
+  height: auto;
+  border-radius: 0.625rem;
+  padding: 0.75rem 1rem;
+  white-space: normal;
+}
+
+.fund-review,
+.fund-tracking {
+  border-radius: 0.875rem;
+  padding: var(--fund-inset-padding);
+}
+
+.fund-review dl {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.fund-review dl > div {
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+  padding-block: 1rem;
+}
+
+.fund-review dl > div:first-child {
+  padding-top: 0.25rem;
+}
+
+.fund-review dd,
+.fund-tracking .font-mono {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.fund-form .fund-amount-summary {
+  border-radius: 0.75rem;
+  padding: 1rem var(--fund-inset-padding);
+}
+
+.fund-amount-summary > div {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+  padding-block: 0.375rem;
+}
+
+.fund-form > button[type="submit"] {
+  min-height: 3rem;
+  height: auto;
+  border-radius: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.fund-setup button[type="submit"] {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .private-fund-page {
+    --fund-panel-padding: 1.5rem;
+    --fund-inset-padding: 1.25rem;
+    --fund-section-gap: 1.5rem;
+  }
+}

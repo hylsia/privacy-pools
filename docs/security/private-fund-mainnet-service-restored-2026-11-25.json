@@ -1,0 +1,74 @@
+{
+  "clientDate": "2026-11-25",
+  "scope": "Restored loopback Ethereum USDC dashboard and existing dedicated relayer; public hosting unchanged",
+  "dashboard": "http://127.0.0.1:4317/pools/private-fund?environment=ethereum-mainnet&asset=usdc",
+  "startCommand": "npm run private-fund:mainnet",
+  "bind": "127.0.0.1",
+  "chainId": 1,
+  "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+  "rpc": {
+    "previous": "https://ethereum-rpc.publicnode.com",
+    "confirmedFailure": "eth_getLogs returned -32602: Archive requests require a personal token",
+    "replacement": "https://rpc.mevblocker.io",
+    "chainIdVerified": true,
+    "historicalLogsRead": true,
+    "fullAspStatusRead": true
+  },
+  "relayer": {
+    "address": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+    "existingSignerReused": true,
+    "keyFileMode": "0600",
+    "balanceETHObserved": "0.0009",
+    "quoteAvailable": true,
+    "feeBps": 50,
+    "minimumFeeUSDC": "1",
+    "newGasFundingSent": false
+  },
+  "eligibility": {
+    "unavailablePools": 0,
+    "stateLeaves": "0",
+    "poolBalanceUSDC": "0",
+    "eligibleMembers": 0,
+    "onChainAspRoot": "0",
+    "snapshotBlock": "26487404",
+    "confirmations": 12,
+    "inclusionDelaySeconds": 3600,
+    "walletPublishable": true,
+    "rootDue": false,
+    "automaticPublisher": false,
+    "serverPublishBlock": "no_key",
+    "serverPublishBlockMeaning": "The relayer runtime intentionally has no ASP publisher signer; actual eligibility publication uses the authorized wallet"
+  },
+  "validation": {
+    "dashboardHttpStatus": 200,
+    "healthHttpStatus": 200,
+    "relayerQuoteHttpStatus": 200,
+    "aspStatusHttpStatus": 200,
+    "networksHttpStatus": 200,
+    "applicationTypecheck": "passed",
+    "operatorScriptsTypecheck": "passed",
+    "productionBuild": "passed with the public VITE_PRIVACY_RPC_URL_1 override",
+    "targetedTests": { "files": 4, "passed": 41 },
+    "packagedFileHashesVerified": 223
+  },
+  "release": {
+    "directory": "output/private-fund-release-v12",
+    "manifestSha256": "efbf6907620fc38589501992700eab867e54f5cb160cb4b36e002da7c15b1701",
+    "files": 223,
+    "includesCurrentSingleColumnUiAndPadding": true,
+    "publiclyDeployed": false
+  },
+  "transactionsSigned": 0,
+  "transactionsBroadcast": 0,
+  "publisherRootTransactionsSent": 0,
+  "userDepositsSent": 0,
+  "bridgeDepositAddressesRequested": 0,
+  "polymarketFundingSent": false,
+  "mainnetFundingValidated": false,
+  "remainingConditions": [
+    "Real user USDC deposits and other eligible participants providing sufficient cover",
+    "The policy's 12 confirmations and one-hour inclusion delay",
+    "Authorized wallet publication of an actually due eligibility root",
+    "User-reviewed live funding attempt and separate destination-credit verification"
+  ]
+}

@@ -14,3 +14,11 @@ export const PRIVACY_POOL_V2_ABI = [
     "event Deposited(address indexed depositor, uint256 commitment, uint256 label, uint256 value, uint256 precommitment, uint256 recoveryNonce, uint32 leafIndex)",
   ]),
 ] as const;
+
+export const PRIVACY_POOL_V2_ERC20_ABI = [
+  ...PRIVACY_POOL_V2_ABI.filter(item => !(item.type === "function" && item.name === "deposit")),
+  ...parseAbi([
+    "function ASSET() view returns (address)",
+    "function deposit(uint256 value, uint256 precommitment, uint256 recoveryNonce) returns (uint256 commitment)",
+  ]),
+] as const;

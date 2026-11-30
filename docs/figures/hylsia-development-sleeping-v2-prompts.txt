@@ -1,0 +1,28 @@
+Generation mode: built-in image_gen using the imagegen skill.
+Revision: Hylsia is a fox curled up asleep, with animal paws and no writing pose, pen or books.
+
+HERO
+Input: client/public/illustrations/hylsia-development-hero-2026-11-26-v1.png
+Output: client/public/illustrations/hylsia-development-hero-2026-11-26-sleeping-v2.png
+Use case: precise-object-edit. Edit the supplied Hylsia development hero banner.
+Main change: Hylsia is a fox. Replace the upright writing pose with an irresistibly cute SLEEPING FOX curled up naturally in the lower-right illustration area. She lies on her belly and side, eyes peacefully closed, small relaxed smile, head resting on her soft front paws, huge fluffy white/lavender tail curled around her body. Natural fox proportions and animal paws, no human hands or human-like working posture. Preserve her recognizable white/lavender fur, violet ear bow with gold diamond ornament, indigo cape and gold celestial trim; the cape rests softly over her back like a light blanket. Same refined anime fantasy art style and lavender lighting.
+
+Remove the pen, open notebook and stack of books entirely. Replace their lower foreground area with a subtle dark violet resting cushion under her. No writing, reading, tools or laptop manipulation. The floating certificate, network, shield and planning panel may remain as background symbols; she is asleep and does not interact with any object.
+
+Keep the existing dark background, orbital lines, stars, palette, landscape framing, typography, brand heading, date, all English wording and their positions unchanged. In particular preserve:
+"HYLSIA DEVELOPMENT"
+"Building the next chapter of Hylsia."
+"Privacy. Reliability. Security."
+"Planned work · 26 November 2026"
+Do not add new text or Zzz lettering. Edit only the mascot and her immediate foreground props; preserve the rest of the banner.
+
+AGENDA
+Input: client/public/illustrations/hylsia-development-agenda-2026-11-26-v1.png
+Output: client/public/illustrations/hylsia-development-agenda-2026-11-26-sleeping-v2.png
+Use case: precise-object-edit.
+Edit this existing Hylsia Development Agenda infographic. Change ONLY the fox's pose and the writing props in the upper-right header illustration. Preserve all eight agenda cards, every word, numbering, icons, typography, positions, title, date, footer, background, dark lavender/gold palette and overall canvas size exactly.
+
+The Hylsia mascot is a female FOX, not a human working at a desk. Make her adorably asleep, curled naturally on her side on a small dark-violet cushion in the existing upper-right mascot area. Eyes peacefully closed, cute relaxed expression, head resting on her small front animal paws, huge fluffy white/lavender tail wrapped around her body. Preserve her recognizable violet bow with gold diamond, white fur, and indigo cape with celestial gold trim. The cape lies softly across her curled back as a light blanket. Natural fox anatomy; no human hands or upright writing posture. Same polished, softly shaded anime fantasy style.
+
+Remove the pen, open notebook and book stack entirely. The decorative "Development Plan" board may remain behind her as a background element; she is asleep and does not touch it. Keep all artwork inside the header region, clear of the agenda cards and title. No new text or Zzz lettering.
+The rest of the existing infographic must remain unchanged.

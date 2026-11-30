@@ -4,9 +4,10 @@ The deployer now supports Ethereum mainnet (1) and Robinhood Chain mainnet (4663
 [two-network guide](dual-mainnet.md) for explicit network selection and environment signing.
 
 `hylsia-pp-v2-eth` is the production-target identity for Hylsia's native ETH pool. The contract, application
-runtime, release-packaging pipeline and dedicated deployment entry are implemented. **Ethereum mainnet
-now has a deployed native ETH v2 contract using an explicitly authorized single-operator final setup.**
-See the [actual deployment and trust model](single-operator-mainnet.md). No independent audit or
+runtime, release-packaging pipeline and dedicated deployment entry are implemented. **Ethereum and Robinhood mainnet
+have deployed native ETH v2 contracts using separately authorized packages from a single-operator final setup.**
+See the [Ethereum deployment and trust model](single-operator-mainnet.md) and
+[Robinhood deployment](robinhood-mainnet.md). No independent audit or
 reviewed application release is claimed, and the hosted application/services are not activated for it.
 
 ## Pool behavior

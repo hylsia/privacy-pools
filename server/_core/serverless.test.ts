@@ -48,6 +48,9 @@ describe("Vercel production artifact", () => {
             return response.json();
           };
           assert.equal((await request("/api/health")).ok, true);
+          const monero = await fetch(base + "/api/monero/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+          assert.equal(monero.status, 404);
+          await monero.text();
           const pools = await request("/api/trpc/privacy.pools");
           assert.deepEqual(pools.result.data.json.pools, []);
           assert.deepEqual(pools.result.data.json.unavailable, []);
@@ -56,6 +59,13 @@ describe("Vercel production artifact", () => {
           const batch = await request("/api/trpc/privacy.pools,privacy.asp.status?batch=1");
           assert.equal(batch.length, 2);
           for (const entry of batch) assert.deepEqual(entry.result.data.json.pools, []);
+          const aztec = (await request("/api/trpc/aztec.settlement.readiness")).result.data.json;
+          assert.equal(aztec.transfersEnabled, false);
+          assert.deepEqual(aztec.networks.map(({ network, settlement }) => ({ network, settlement })), [
+            { network: "mainnet", settlement: "unconfigured" },
+            { network: "testnet", settlement: "unconfigured" },
+          ]);
+          assert.doesNotMatch(JSON.stringify(aztec), /privateKey|recipient|account|rpcUrl/i);
           const preflight = await fetch(base + "/api/trpc/privacy.relayer.submit", {
             method: "OPTIONS",
             headers: { Origin: "https://client.example", "Access-Control-Request-Method": "POST" },
@@ -68,7 +78,18 @@ describe("Vercel production artifact", () => {
             signal: AbortSignal.timeout(5000),
           });
           assert.equal(publicQuery.headers.get("access-control-allow-origin"), null);
+          assert.match(publicQuery.headers.get("vary"), /x-hylsia-asset/i);
+          assert.match(publicQuery.headers.get("vary"), /trpc-accept/i);
+          assert.equal(publicQuery.headers.get("cache-control"), "no-store");
           await publicQuery.text();
+          const stable = await fetch(base + "/api/trpc/privacy.pools", { headers: { "x-hylsia-asset": "usdc" } });
+          assert.equal(stable.status, 200);
+          assert.match(stable.headers.get("vary"), /x-hylsia-asset/i);
+          assert.equal(stable.headers.get("cache-control"), "no-store");
+          await stable.text();
+          const invalidAsset = await fetch(base + "/api/trpc/privacy.pools", { headers: { "x-hylsia-asset": "unsupported" } });
+          assert.equal(invalidAsset.status, 400);
+          await invalidAsset.text();
           console.log("Native serverless health, pools, networks and batched ASP requests passed");
         } finally {
           server.closeAllConnections();

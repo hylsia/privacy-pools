@@ -1,15 +1,19 @@
+import { ASSET_SYMBOL } from "@/privacy/format";
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, DoorOpen, ExternalLink, History, Lock, Trash2 } from "@/components/icons";
 import { NetworkLabel } from "@/components/brand/NetworkMark";
 import { Button } from "@/components/ui/button";
 import { explorerTxUrl, MULTI_NETWORK, PRIVACY_NETWORKS } from "@/privacy/config";
-import { formatEth, shortHex } from "@/privacy/format";
+import { formatPoolAmount, shortHex } from "@/privacy/format";
 import { usePrivacy, type Activity } from "@/privacy/PrivacyProvider";
 import { networkById } from "@shared/privacy/networks";
 import { ACTIVITY_LOG_TEXT } from "./VaultPanel";
 import { EmptyState, InfoNote, Pill, QUIET_HOVER, type PillTone } from "./ui";
+import { readFundingTransfer } from "@/privacy/privateFundHistory";
+import PrivateFundHistory from "./PrivateFundHistory";
 
 const STATUS: Record<string, PillTone> = {
   pending: "warning",
+  unknown: "warning",
   confirmed: "profit",
   failed: "destructive",
 };
@@ -59,7 +63,7 @@ function LogNotices() {
  * several networks each entry names its network; with one, only an entry from another network (an older build's) does.
  */
 export default function ActivityPanel() {
-  const { activity, vault } = usePrivacy();
+  const { activity, vault, sync } = usePrivacy();
   const named = (chainId: number) => MULTI_NETWORK || !PRIVACY_NETWORKS.some((n) => n.network.chainId === chainId);
 
   if (vault.status === "none") {
@@ -83,6 +87,11 @@ export default function ActivityPanel() {
         Your deposits, withdrawals and exits from this browser{MULTI_NETWORK ? ", on every network," : ","} kept so an interrupted operation can be
         checked after a reload. {ACTIVITY_LOG_TEXT} {WHY}
       </p>
+      {activity.some(a => a.kind === "withdraw" && a.status === "unknown") && (
+        <Button type="button" size="sm" variant="outline" className="self-start rounded-full" onClick={() => void sync()}>
+          Sync withdrawal status
+        </Button>
+      )}
       <LogNotices />
       {activity.length === 0 ? (
         <EmptyState icon={History} title="Nothing yet" />
@@ -102,12 +111,13 @@ export default function ActivityPanel() {
                   {K.label}
                 </span>
                 {network && named(a.chainId) && <NetworkLabel network={network} short className="text-xs font-medium text-muted-foreground" />}
-                <span className="font-mono">{formatEth(a.amountWei)} ETH</span>
-                {a.feeWei !== undefined && a.feeWei > 0n && <span className="text-xs text-muted-foreground">fee {formatEth(a.feeWei)}</span>}
+                <span className="font-mono">{formatPoolAmount(a.amountWei)} {ASSET_SYMBOL}</span>
+                {a.feeWei !== undefined && a.feeWei > 0n && <span className="text-xs text-muted-foreground">fee {formatPoolAmount(a.feeWei)}</span>}
                 {a.recipient && <span className="font-mono text-xs text-muted-foreground">→ {shortHex(a.recipient)}</span>}
                 {via && <span className="text-xs text-muted-foreground">{via}</span>}
+                {readFundingTransfer(a) && <a href="#funding-history" className="text-xs text-primary hover:underline">Polymarket funding · track bridge</a>}
                 <Pill small tone={STATUS[a.status] ?? "muted"}>
-                  {a.status}
+                  {a.status === "unknown" ? "Checking chain" : a.status}
                 </Pill>
                 <span className="text-xs text-muted-foreground">{new Date(a.createdAt).toLocaleString("en-US")}</span>
                 {a.txHash &&
@@ -124,12 +134,13 @@ export default function ActivityPanel() {
                   ) : (
                     <span className="font-mono text-xs">{shortHex(a.txHash, 5)}</span>
                   ))}
-                {a.error && <span className="basis-full break-words text-xs text-destructive">{a.error}</span>}
+                {a.error && <span className={`basis-full break-words text-xs ${a.status === "unknown" ? "text-muted-foreground" : "text-destructive"}`}>{a.error}</span>}
               </li>
             );
           })}
         </ul>
       )}
+      {activity.some(entry => !!readFundingTransfer(entry)) && <PrivateFundHistory />}
     </div>
   );
 }

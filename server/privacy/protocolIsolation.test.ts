@@ -6,6 +6,7 @@ import {
   resolveViteNetworks,
 } from "../../shared/privacy/networks";
 import { V2_PROTOCOL } from "../../shared/privacy/protocols";
+import { LEGACY_DEPOSIT_DISABLED } from "../../shared/privacy/applicationPolicy";
 
 const calls = vi.hoisted(() => ({
   getPublicClient: vi.fn(() => {
@@ -87,6 +88,7 @@ describe("active runtime protocol isolation", () => {
         available: false,
         pool: deployments[46630].pool,
         reason: "config_error",
+        appDeposits: { state: "maintenance", allowed: false, reason: LEGACY_DEPOSIT_DISABLED },
       },
     ]);
     expect(calls.getPublicClient).not.toHaveBeenCalled();

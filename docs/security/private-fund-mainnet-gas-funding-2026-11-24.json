@@ -1,0 +1,27 @@
+{
+  "approval": {
+    "clientDate": "2026-11-24",
+    "approvedMaximumETH": "0.001",
+    "approvedTransferETH": "0.0007",
+    "chainId": 1,
+    "owner": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+    "relayer": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+    "purpose": "Dedicated USDC relayer gas plus eligible ASP publication",
+    "source": "Explicit user reply: Setuju, maksimum 0,001 ETH"
+  },
+  "phase": "confirmed",
+  "chainId": 1,
+  "txHash": "0xb65048bc5283b9a8f06f9035b78f1640d6c994d2c541b2130f14f9d058f6047a",
+  "blockNumber": "26485445",
+  "from": "0x5636835544d9D49f43dfDA695a51dcB398dDE6cF",
+  "to": "0x4Ba481345707fF70FEE3e2D873381b8dCE916055",
+  "transferredETH": "0.0007",
+  "gasUsed": "21000",
+  "gasCostETH": "0.000004672987767",
+  "actualBudgetUsedETH": "0.000704672987767",
+  "remainingApprovedBudgetETH": "0.000295327012233",
+  "relayerBalanceETH": "0.0007",
+  "hostingChanged": false,
+  "userDepositsMoved": false,
+  "polymarketFundingTested": false
+}
