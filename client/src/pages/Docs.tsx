@@ -148,7 +148,15 @@ function Blocks({ blocks }: { blocks: DocBlock[] }) {
               {block.rows.map((row, rowIndex) => (
                 <tr key={rowIndex}>
                   {row.map((cell, cellIndex) => (
-                    <td key={cellIndex}>{cell}</td>
+                    <td key={cellIndex} data-label={block.headings[cellIndex]}>
+                      {typeof cell === "string" ? (
+                        cell
+                      ) : (
+                        <DocLink className="hd-table-link" href={cell.href}>
+                          {cell.text}
+                        </DocLink>
+                      )}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -623,7 +631,7 @@ export default function Docs() {
                       {page.readTime} min read
                     </span>
                     <span className="hd-reviewed">
-                      Reviewed {DOCS_REVIEW_DATE}
+                      Reviewed {page.reviewed ?? DOCS_REVIEW_DATE}
                     </span>
                   </div>
                 </header>

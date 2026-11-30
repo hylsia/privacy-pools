@@ -19,6 +19,10 @@ import {
 } from "../../shared/siteRoutes";
 import { shouldIndexPath } from "../../shared/siteMetadata";
 import {
+  BETA_POOL_CONTRACTS,
+  PUBLIC_POOL_CONTRACTS,
+} from "../../shared/privacy/publicPoolContracts";
+import {
   metadataForPath,
   siteSeoPlugin,
   sitemapText,
@@ -95,11 +99,22 @@ describe("document routing and true 404 responses", () => {
       expect(home).toContain("$HYL contract address");
       expect(home).toContain("0xaecf9909e55f5e98b84a9a737db0238b87393e1a</a>");
       expect(home).toContain('href="https://github.com/hylsia/privacy-pools"');
+      expect(home).toContain("<h2>Privacy Pool contracts</h2>");
+      for (const pool of BETA_POOL_CONTRACTS) {
+        expect(home).toContain(
+          `href="${pool.contractUrl}">${pool.network.name} · ${pool.asset.symbol}</a>`
+        );
+      }
       const contracts = readFileSync(
         path.join(directory, "docs/deployment/index.html"),
         "utf8"
       );
       expect(contracts).toContain("Contract source and explorer links</h2>");
+      for (const pool of PUBLIC_POOL_CONTRACTS) {
+        expect(contracts).toContain(
+          `href="${pool.contractUrl}">${pool.deployment.pool}</a>`
+        );
+      }
       expect(contracts).toContain(
         'href="https://eth.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract"'
       );

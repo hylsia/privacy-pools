@@ -109,8 +109,8 @@ describe("documentation and website safety alignment", () => {
       const available = POOL_ASSET_IDS.filter(asset =>
         applicationProfileAvailable(profile, asset)
       );
-      expect(row![2].split(", ")).toEqual(
-        available.map(asset => POOL_ASSETS[asset].symbol)
+      expect(row![2]).toEqual(
+        available.map(asset => POOL_ASSETS[asset].symbol).join(", ")
       );
       for (const asset of available) {
         const record = applicationDeploymentsForAsset(asset)[info.chainId];

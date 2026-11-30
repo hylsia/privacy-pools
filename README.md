@@ -60,16 +60,18 @@ Public exit does not require ASP approval, but reveals the deposit label and can
 
 ## Networks and deployments
 
-The table describes the application policy in this checkout. A running website needs the matching client/server build, configuration, RPC access, and operational services. Each chain and asset has its own pool and anonymity set.
+Each address links to the Privacy Pool contract on its network's block explorer. The deposit column shows the application policy in this checkout. Each chain and asset has its own pool and anonymity set.
 
-| Network                 | Chain ID | Asset                   | Recorded pool                                                                                                          | New app deposits |
-| ----------------------- | -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Ethereum                | `1`      | USDC                    | [`0x0284…7fFA`](https://eth.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract)            | Beta             |
-| Ethereum                | `1`      | ETH                     | [`0xAC84…Cfea`](https://eth.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract)            | Maintenance      |
-| Ethereum                | `1`      | USDG                    | [`0x5F69…Ca83`](https://eth.blockscout.com/address/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83?tab=contract)            | Maintenance      |
-| Robinhood Chain         | `4663`   | USDG                    | [`0x0284…7fFA`](https://robinhoodchain.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract) | Beta             |
-| Robinhood Chain         | `4663`   | ETH                     | [`0xAC84…Cfea`](https://robinhoodchain.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract) | Maintenance      |
-| Robinhood Chain Testnet | `46630`  | Testnet ETH · legacy v1 | [`0xbBc4…913f`](contracts/deployments/46630.json)                                                                      | Disabled: H-01   |
+| Network (chain ID) | Asset | Privacy Pool contract | Source verification | New app deposits |
+| --- | --- | --- | --- | --- |
+| Ethereum (1) | USDC | [`0x02845158aef237047B741af64178494fe2757fFA`](https://eth.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract) | Fully verified on Blockscout | Beta |
+| Ethereum (1) | ETH | [`0xAC84cFAC0a7C55760197b0681576CD27837cCfea`](https://eth.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract) | Fully verified on Blockscout | Maintenance |
+| Ethereum (1) | USDG | [`0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83`](https://eth.blockscout.com/address/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83?tab=contract) | Fully verified on Blockscout | Maintenance |
+| Robinhood Chain (4663) | USDG | [`0x02845158aef237047B741af64178494fe2757fFA`](https://robinhoodchain.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract) | Fully verified on Blockscout | Beta |
+| Robinhood Chain (4663) | ETH | [`0xAC84cFAC0a7C55760197b0681576CD27837cCfea`](https://robinhoodchain.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract) | Fully verified on Blockscout | Maintenance |
+| Robinhood Chain Testnet (46630) | Testnet ETH · legacy v1 | [`0xbBc4362133e4d50157206Cc907909d0C0211913f`](https://explorer.testnet.chain.robinhood.com/address/0xbBc4362133e4d50157206Cc907909d0C0211913f?tab=contract) | Fully verified on Blockscout | Disabled (H-01) |
+
+Source status checked on 30 November 2026. [Explorer verification evidence](docs/security/pool-explorer-verification-2026-11-30.json)
 
 The beta accepts custom positive amounts with up to six decimal places, subject to the contract minimum, wallet balance, and available capacity. Both enabled pools have a **100-token per-deposit maximum** and a **1,000-token pool-balance soft cap**. These limits are application checks; direct calls, direct token transfers, or concurrent activity can exceed or consume the configured capacity. Maintenance disables new app deposits; existing withdrawals and public exits retain their normal conditions.
 
@@ -78,6 +80,7 @@ Full addresses, deployment records, source references, and trust models are avai
 - [Contract documentation](https://hylsiapools.tech/docs/deployment) and [deployment records](contracts/deployments/).
 - [Ethereum and Robinhood application profiles](docs/privacy-pools/application-mainnet.md).
 - [Stablecoin pools](docs/privacy-pools/erc20-mainnet.md) and [beta deposit limits](docs/privacy-pools/flagship-deposit-limits.md).
+- [Robinhood Chain USDG Privacy Pool v2 release](https://github.com/hylsia/privacy-pools/releases/tag/robinhood-mainnet-usdg-v2-2026-11-23) with its deployment receipt and artifact manifest.
 - [Ethereum single-operator setup](docs/privacy-pools/single-operator-mainnet.md) and [Robinhood mainnet deployment](docs/privacy-pools/robinhood-mainnet.md).
 
 ### $HYL project token
