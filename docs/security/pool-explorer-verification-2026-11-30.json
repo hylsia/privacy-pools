@@ -1,0 +1,87 @@
+{
+  "checkedAt": "2026-11-30T12:43:17.717Z",
+  "provider": "Blockscout",
+  "scope": "Source verification of deployed Privacy Pool contracts",
+  "pools": [
+    {
+      "chainId": 1,
+      "asset": "USDC",
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "explorerUrl": "https://eth.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract",
+      "sourceStatusUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x02845158aef237047B741af64178494fe2757fFA",
+      "contractName": "PrivacyPoolV2ERC20",
+      "isVerified": true,
+      "isFullyVerified": true,
+      "verifiedAt": "2026-11-23T17:34:07.005892Z",
+      "compiler": "v0.8.28+commit.7893614a",
+      "deploymentRecord": "contracts/deployments/erc20/1-usdc.json"
+    },
+    {
+      "chainId": 1,
+      "asset": "ETH",
+      "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+      "explorerUrl": "https://eth.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract",
+      "sourceStatusUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+      "contractName": "PrivacyPoolV2ETH",
+      "isVerified": true,
+      "isFullyVerified": true,
+      "verifiedAt": "2026-11-21T18:53:18.620424Z",
+      "compiler": "v0.8.28+commit.7893614a",
+      "deploymentRecord": "contracts/deployments/1.json"
+    },
+    {
+      "chainId": 1,
+      "asset": "USDG",
+      "pool": "0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+      "explorerUrl": "https://eth.blockscout.com/address/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83?tab=contract",
+      "sourceStatusUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x5F6979743D0e7B69D4Ae11Ae039f780Fbbd4Ca83",
+      "contractName": "PrivacyPoolV2ERC20",
+      "isVerified": true,
+      "isFullyVerified": true,
+      "verifiedAt": "2026-11-23T17:34:09.283178Z",
+      "compiler": "v0.8.28+commit.7893614a",
+      "deploymentRecord": "contracts/deployments/erc20/1-usdg.json"
+    },
+    {
+      "chainId": 4663,
+      "asset": "USDG",
+      "pool": "0x02845158aef237047B741af64178494fe2757fFA",
+      "explorerUrl": "https://robinhoodchain.blockscout.com/address/0x02845158aef237047B741af64178494fe2757fFA?tab=contract",
+      "sourceStatusUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0x02845158aef237047B741af64178494fe2757fFA",
+      "contractName": "PrivacyPoolV2ERC20",
+      "isVerified": true,
+      "isFullyVerified": true,
+      "verifiedAt": "2026-11-23T17:34:09.438493Z",
+      "compiler": "v0.8.28+commit.7893614a",
+      "deploymentRecord": "contracts/deployments/erc20/4663-usdg.json"
+    },
+    {
+      "chainId": 4663,
+      "asset": "ETH",
+      "pool": "0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+      "explorerUrl": "https://robinhoodchain.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract",
+      "sourceStatusUrl": "https://robinhoodchain.blockscout.com/api/v2/smart-contracts/0xAC84cFAC0a7C55760197b0681576CD27837cCfea",
+      "contractName": "PrivacyPoolV2ETH",
+      "isVerified": true,
+      "isFullyVerified": true,
+      "verifiedAt": "2026-11-22T13:55:35.678605Z",
+      "compiler": "v0.8.28+commit.7893614a",
+      "deploymentRecord": "contracts/deployments/4663.json"
+    },
+    {
+      "chainId": 46630,
+      "asset": "ETH",
+      "pool": "0xbBc4362133e4d50157206Cc907909d0C0211913f",
+      "explorerUrl": "https://explorer.testnet.chain.robinhood.com/address/0xbBc4362133e4d50157206Cc907909d0C0211913f?tab=contract",
+      "sourceStatusUrl": "https://explorer.testnet.chain.robinhood.com/api/v2/smart-contracts/0xbBc4362133e4d50157206Cc907909d0C0211913f",
+      "contractName": "PrivacyPool",
+      "isVerified": true,
+      "isFullyVerified": true,
+      "verifiedAt": "2026-11-30T12:41:19.511252Z",
+      "compiler": "v0.8.28+commit.7893614a",
+      "deploymentRecord": "contracts/deployments/46630.json",
+      "verificationGuid": "bbc4362133e4d50157206cc907909d0c0211913f6b0d6ed2",
+      "standardJsonInputSha256": "cd71deefd014e087bc0733b939ab843d523a18f199ad55e4723266d8623e4c63"
+    }
+  ]
+}

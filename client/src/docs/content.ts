@@ -3,39 +3,15 @@ import {
   DUPLICATE_NOTE_RISK,
   PUBLIC_VALIDATION_STATUS,
 } from "../privacy/safetyCopy";
+import { APPLICATION_PROFILES } from "../../../shared/privacy/applicationProfiles";
 import {
-  APPLICATION_PROFILES,
-  applicationDeploymentsForAsset,
-  applicationProfileAvailable,
-  type ApplicationProfile,
-} from "../../../shared/privacy/applicationProfiles";
-import { POOL_ASSETS, POOL_ASSET_IDS } from "../../../shared/privacy/assets";
+  PUBLIC_POOL_CONTRACTS,
+  PUBLIC_POOL_PROFILES,
+} from "../../../shared/privacy/publicPoolContracts";
 import { networkById } from "../../../shared/privacy/networks";
 import { HYL_TOKEN, PROJECT_REPOSITORY } from "../../../shared/projectIdentity";
 
-const DOC_PROFILES: ApplicationProfile[] = [
-  "robinhood-mainnet",
-  "ethereum-mainnet",
-  "robinhood-testnet",
-];
-// Use the same exact-release availability checks as the application's selectors.
-const DOCUMENTED_POOLS = DOC_PROFILES.flatMap(profile => {
-  const info = APPLICATION_PROFILES[profile];
-  return POOL_ASSET_IDS.flatMap(assetId => {
-    if (!applicationProfileAvailable(profile, assetId)) return [];
-    const deployment = applicationDeploymentsForAsset(assetId)[info.chainId];
-    return [
-      {
-        profile,
-        label: info.label,
-        network: networkById(info.chainId)!,
-        asset: POOL_ASSETS[assetId],
-        deployment,
-      },
-    ];
-  });
-});
-const MAINNET_POOLS = DOCUMENTED_POOLS.filter(
+const MAINNET_POOLS = PUBLIC_POOL_CONTRACTS.filter(
   pool => !pool.network.chain.testnet
 );
 const CONTRACT_SOURCES = [
@@ -66,27 +42,25 @@ const CONTRACT_SOURCES = [
               ...contract,
               chainId: pool.network.chainId,
               network: pool.label,
-              explorer:
-                pool.network.chainId === 1
-                  ? "https://eth.blockscout.com"
-                  : pool.network.explorer!.url,
+              explorer: pool.sourceExplorer,
             },
           ] as const
       )
     )
   ).values(),
 ];
-const TESTNET_POOL = DOCUMENTED_POOLS.find(
+const TESTNET_POOL = PUBLIC_POOL_CONTRACTS.find(
   pool => pool.profile === "robinhood-testnet"
 )!;
 export const DOCS_SCOPE =
   "Experimental mainnet and testnet pools. Single-operator mainnet trusted setup. Not independently audited.";
 
+type DocCell = string | { text: string; href: string };
 export type DocBlock =
   | { kind: "text"; text: string }
   | { kind: "callout"; tone: "note" | "warning"; title: string; text: string }
   | { kind: "list" | "steps"; items: { title: string; text: string }[] }
-  | { kind: "table"; headings: string[]; rows: string[][] }
+  | { kind: "table"; headings: string[]; rows: DocCell[][] }
   | {
       kind: "cards";
       items: {
@@ -109,6 +83,7 @@ export interface DocPage {
   title: string;
   description: string;
   readTime: number;
+  reviewed?: string;
   sections: DocSection[];
 }
 const text = (value: string): DocBlock => ({ kind: "text", text: value });
@@ -1080,9 +1055,46 @@ export const DOC_PAGES: DocPage[] = [
     group: "Project",
     title: "Networks, assets & deployments",
     readTime: 5,
+    reviewed: "30 November 2026",
     description:
       "The pools available in the application, drawn from the same release records and asset checks as its selectors.",
     sections: [
+      {
+        id: "mainnet-preparation",
+        title: "Recorded mainnet privacy pools",
+        blocks: [
+          {
+            kind: "table",
+            headings: [
+              "Network and asset",
+              "Privacy Pool contract",
+              "Protocol",
+              "App deposits",
+            ],
+            rows: MAINNET_POOLS.map(pool => [
+              pool.label + " · " + pool.asset.symbol,
+              { text: pool.deployment.pool, href: pool.contractUrl },
+              pool.protocol,
+              pool.depositPolicy.allowed
+                ? "Beta deposits open"
+                : "New deposits disabled",
+            ]),
+          },
+          text(
+            "These are committed deployment records for exact owner-authorized releases. They establish the recorded pool identity, not a live report of publisher or relayer readiness. Native ETH and stablecoin pools use separately identified packages and are not independently audited."
+          ),
+          {
+            kind: "cards",
+            items: MAINNET_POOLS.map(pool => ({
+              title: pool.label + " · " + pool.asset.symbol,
+              text: "Inspect this pool's public transactions and contract on the network explorer.",
+              href:
+                pool.network.explorer!.url + "/address/" + pool.deployment.pool,
+              icon: "pool" as const,
+            })),
+          },
+        ],
+      },
       {
         id: "network",
         title: "Networks and supported assets",
@@ -1095,13 +1107,13 @@ export const DOC_PAGES: DocPage[] = [
               "Available assets",
               "Confirmations",
             ],
-            rows: DOC_PROFILES.map(profile => {
+            rows: PUBLIC_POOL_PROFILES.map(profile => {
               const info = APPLICATION_PROFILES[profile];
               const network = networkById(info.chainId)!;
               return [
                 info.label,
                 String(info.chainId),
-                DOCUMENTED_POOLS.filter(pool => pool.profile === profile)
+                PUBLIC_POOL_CONTRACTS.filter(pool => pool.profile === profile)
                   .map(pool => pool.asset.symbol)
                   .join(", "),
                 String(network.aspConfirmations),
@@ -1156,39 +1168,11 @@ export const DOC_PAGES: DocPage[] = [
         ],
       },
       {
-        id: "mainnet-preparation",
-        title: "Recorded mainnet privacy pools",
-        blocks: [
-          {
-            kind: "table",
-            headings: ["Network and asset", "Privacy pool address", "Protocol"],
-            rows: MAINNET_POOLS.map(pool => [
-              pool.label + " · " + pool.asset.symbol,
-              pool.deployment.pool,
-              String(pool.deployment.protocol),
-            ]),
-          },
-          text(
-            "These are committed deployment records for exact owner-authorized releases. They establish the recorded pool identity, not a live report of publisher or relayer readiness. Native ETH and stablecoin pools use separately identified packages and are not independently audited."
-          ),
-          {
-            kind: "cards",
-            items: MAINNET_POOLS.map(pool => ({
-              title: pool.label + " · " + pool.asset.symbol,
-              text: "Inspect this pool's public transactions and contract on the network explorer.",
-              href:
-                pool.network.explorer!.url + "/address/" + pool.deployment.pool,
-              icon: "pool" as const,
-            })),
-          },
-        ],
-      },
-      {
         id: "verified-contract-source",
         title: "Contract source and explorer links",
         blocks: [
           text(
-            "Open the contract tab to inspect published source, compiler settings and the explorer's verification status. Ethereum pool and verifier source verification was confirmed on Blockscout on 29 November 2026. Robinhood pools and verifiers have public Sourcify records. Their explorer verification status has not been independently rechecked. Source verification is separate from an independent security audit."
+            "On 30 November 2026, Ethereum Blockscout reported full source verification for all three Ethereum Privacy Pool contracts. Robinhood Chain Blockscout reported exact source matches for its ETH and USDG Privacy Pool contracts. Sourcify also reported exact deployed runtime matches for both Robinhood Chain mainnet pools. The contract tabs below show each explorer’s current record."
           ),
           {
             kind: "cards",
@@ -1244,13 +1228,29 @@ export const DOC_PAGES: DocPage[] = [
               ["Network", TESTNET_POOL.label],
               ["Chain ID", String(TESTNET_POOL.network.chainId)],
               ["Asset", "Testnet ETH"],
-              ["Pool", TESTNET_POOL.deployment.pool],
+              [
+                "Privacy Pool contract",
+                {
+                  text: TESTNET_POOL.deployment.pool,
+                  href: TESTNET_POOL.contractUrl,
+                },
+              ],
+              [
+                "Pool source verification",
+                "Fully verified on Robinhood Chain Testnet Blockscout on 30 November 2026.",
+              ],
+              [
+                "App deposits",
+                TESTNET_POOL.depositPolicy.allowed
+                  ? "Open"
+                  : "New deposits disabled",
+              ],
               ["Withdraw verifier", TESTNET_POOL.deployment.withdrawVerifier],
               [
                 "Commitment verifier",
                 TESTNET_POOL.deployment.commitmentVerifier,
               ],
-              ["Protocol", String(TESTNET_POOL.deployment.protocol)],
+              ["Protocol", TESTNET_POOL.protocol],
             ],
           },
           note(
@@ -1441,7 +1441,12 @@ function blockText(block: DocBlock): string {
   if (block.kind === "flow")
     return "Deposit Prove Withdraw zero knowledge proof";
   if (block.kind === "table")
-    return [...block.headings, ...block.rows.flat()].join(" ");
+    return [
+      ...block.headings,
+      ...block.rows
+        .flat()
+        .map(cell => (typeof cell === "string" ? cell : cell.text)),
+    ].join(" ");
   if ("items" in block)
     return block.items.map(item => `${item.title} ${item.text}`).join(" ");
   return `${"title" in block ? block.title : ""} ${block.text}`;

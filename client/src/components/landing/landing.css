@@ -1098,10 +1098,21 @@
   font-size: 12px;
 }
 .home-project-identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1.5rem 3rem;
   padding-block: 0 24px;
   color: #a198aa;
   font-size: 12px;
   line-height: 1.9;
+}
+.home-pool-contracts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1.15rem;
+  margin-top: .35rem;
+  padding: 0;
+  list-style: none;
 }
 .home-project-identity strong {
   color: #d0c5df;

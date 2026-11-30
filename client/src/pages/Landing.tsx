@@ -20,6 +20,7 @@ import {
 import { SectionLink, useHashLanding } from "@/components/landing/system";
 import { X_URL } from "@/components/landing/links";
 import { HYL_TOKEN, PROJECT_REPOSITORY } from "@shared/projectIdentity";
+import { BETA_POOL_CONTRACTS } from "@shared/privacy/publicPoolContracts";
 import { profileHref } from "@/privacy/applicationProfile";
 import { DUPLICATE_NOTE_RISK } from "@/privacy/safetyCopy";
 import {
@@ -834,16 +835,37 @@ function Footer() {
         </nav>
       </div>
       <div className="home-project-identity">
-        <p>
-          <strong>$HYL contract address</strong> · {HYL_TOKEN.network} · Chain{" "}
-          {HYL_TOKEN.chainId}
-        </p>
-        <a href={HYL_TOKEN.explorer} target="_blank" rel="noopener noreferrer">
-          <code>{HYL_TOKEN.address}</code>
-        </a>
-        <p>
-          The $HYL token address is separate from the privacy pool contracts.
-        </p>
+        <div>
+          <strong>Privacy Pool contracts</strong>
+          <ul className="home-pool-contracts">
+            {BETA_POOL_CONTRACTS.map(({ network, asset, contractUrl }) => (
+              <li key={contractUrl}>
+                <a href={contractUrl} target="_blank" rel="noopener noreferrer">
+                  {network.name} · {asset.symbol}
+                </a>
+              </li>
+            ))}
+            <li>
+              <Link href="/docs/deployment">All deployments</Link>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p>
+            <strong>$HYL contract address</strong> · {HYL_TOKEN.network} · Chain{" "}
+            {HYL_TOKEN.chainId}
+          </p>
+          <a
+            href={HYL_TOKEN.explorer}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <code>{HYL_TOKEN.address}</code>
+          </a>
+          <p>
+            The $HYL token address is separate from the privacy pool contracts.
+          </p>
+        </div>
       </div>
       <div className="home-footer-bottom">
         <span>© {new Date().getFullYear()} Hylsia</span>

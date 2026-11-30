@@ -1,6 +1,7 @@
 /** Public evidence in initial HTML, including for readers that do not execute the application. */
 import { DOC_PAGES, type DocBlock } from "../../client/src/docs/content";
 import { HYL_TOKEN, PROJECT_REPOSITORY } from "../../shared/projectIdentity";
+import { BETA_POOL_CONTRACTS } from "../../shared/privacy/publicPoolContracts";
 
 const START = "<!-- hylsia:content:start -->";
 const END = "<!-- hylsia:content:end -->";
@@ -14,15 +15,42 @@ const escape = (value: string) =>
   );
 const link = (href: string, title: string) =>
   `<a href="${escape(href)}">${escape(title)}</a>`;
-const projectLinks = () =>
-  `<footer><h2>Project links</h2><p>${link(PROJECT_REPOSITORY, "Source code on GitHub")} · ${link("/docs/deployment", "Contracts and deployments")}</p><p>$HYL contract address · ${escape(HYL_TOKEN.network)} · Chain ${HYL_TOKEN.chainId}</p><p>${link(HYL_TOKEN.explorer, HYL_TOKEN.address)}</p><p>The $HYL token address is separate from the privacy pool contracts.</p></footer>`;
+function projectLinks(): string {
+  const poolLinks = BETA_POOL_CONTRACTS.map(
+    pool =>
+      `<li>${link(pool.contractUrl, pool.network.name + " · " + pool.asset.symbol)}</li>`
+  ).join("");
+  return `<footer>
+    <h2>Privacy Pool contracts</h2><ul>${poolLinks}</ul>
+    <p>${link("/docs/deployment", "All deployments")}</p>
+    <h2>Project links</h2><p>${link(PROJECT_REPOSITORY, "Source code on GitHub")}</p>
+    <p>$HYL contract address · ${escape(HYL_TOKEN.network)} · Chain ${HYL_TOKEN.chainId}</p>
+    <p>${link(HYL_TOKEN.explorer, HYL_TOKEN.address)}</p>
+    <p>The $HYL token address is separate from the privacy pool contracts.</p>
+  </footer>`;
+}
 const frame = (body: string) =>
   `<main style="max-width:68rem;margin:3rem auto;padding:1.5rem;font:1rem/1.7 system-ui;overflow-wrap:anywhere">${body}</main>`;
 
 function blockHtml(block: DocBlock): string {
   if (block.kind === "flow") return "";
-  if (block.kind === "table")
-    return `<table><thead><tr>${block.headings.map(h => `<th>${escape(h)}</th>`).join("")}</tr></thead><tbody>${block.rows.map(row => `<tr>${row.map(cell => `<td>${escape(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  if (block.kind === "table") {
+    const headers = block.headings
+      .map(label => `<th scope="col">${escape(label)}</th>`)
+      .join("");
+    const rows = block.rows
+      .map(row => {
+        const cells = row
+          .map(
+            cell =>
+              `<td>${typeof cell === "string" ? escape(cell) : link(cell.href, cell.text)}</td>`
+          )
+          .join("");
+        return `<tr>${cells}</tr>`;
+      })
+      .join("");
+    return `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+  }
   if (block.kind === "cards")
     return `<ul>${block.items.map(item => `<li>${link(item.href, item.title)}<p>${escape(item.text)}</p></li>`).join("")}</ul>`;
   if (block.kind === "list" || block.kind === "steps") {

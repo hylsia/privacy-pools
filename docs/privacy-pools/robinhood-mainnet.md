@@ -37,8 +37,9 @@ creation matches are also exact; the pool's creation match is `match`. The
 [Sourcify results](../security/robinhood-mainnet-sourcify-results.json) preserve those precise outcomes.
 Only source already public in the Ethereum Sourcify verification was submitted; all eight files were
 compared byte-for-byte with the packaged source in the [provenance report](../security/robinhood-mainnet-public-source-provenance.json).
-Source verification does not establish an audit. Direct Blockscout API requests returned an HTTP 403
-Cloudflare challenge; completion of Sourcify's forwarded explorer jobs is not claimed here.
+Direct Blockscout API requests returned HTTP 403 during the original source publication check.
+On 30 November 2026, Robinhood Chain Blockscout displayed an exact source match for the
+[native ETH pool](https://robinhoodchain.blockscout.com/address/0xAC84cFAC0a7C55760197b0681576CD27837cCfea?tab=contract).
 
 The deployer originally reached five successful receipts but did not finish its explorer/verification
 run cleanly. Read-only `--reconcile` completed all receipt and runtime checks without resending any
